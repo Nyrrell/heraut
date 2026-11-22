@@ -1,0 +1,32 @@
+# Example OpenID Connect client for notifier, to merge into Authelia's
+# configuration (identity_providers.oidc.clients). Syntax of Authelia 4.38+;
+# check against the version you run.
+#
+# Generate the secret and its hash with:
+#   authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 64
+# The plain secret goes to notifier (Podman secret notifier-oidc-secret),
+# the hash goes here.
+#
+# Used from MVP step 4 (login); notifier does not read it before.
+
+identity_providers:
+  oidc:
+    clients:
+      - client_id: notifier
+        client_name: notifier
+        client_secret: '$pbkdf2-sha512$310000$REPLACE_WITH_GENERATED_HASH'
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://notify.example.org/api/v1/auth/callback
+        scopes:
+          - openid
+          - profile
+          - groups
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        token_endpoint_auth_method: client_secret_basic
