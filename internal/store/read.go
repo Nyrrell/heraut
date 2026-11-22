@@ -374,3 +374,91 @@ func (s *Store) Prune(ctx context.Context) (PruneResult, error) {
 	})
 	return res, err
 }
+
+// --- Gotify-style access ---
+
+// MessagesBefore returns messages newest first, with an id below before
+// (0: no bound), in one channel or in all of them (channelID 0). It also
+// tells whether older messages remain. This is Gotify's paging.
+func (s *Store) MessagesBefore(ctx context.Context, channelID, before int64, limit int) ([]Message, bool, error) {
+	query := "SELECT " + messageColumns + " FROM messages WHERE 1 = 1"
+	var args []any
+	if channelID != 0 {
+		query += " AND channel_id = ?"
+		args = append(args, channelID)
+	}
+	if before > 0 {
+		query += " AND id < ?"
+		args = append(args, before)
+	}
+	query += " ORDER BY id DESC LIMIT ?"
+	args = append(args, limit+1)
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	var out []Message
+	for rows.Next() {
+		m, err := scanMessage(rows)
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	more := len(out) > limit
+	if more {
+		out = out[:limit]
+	}
+	return out, more, nil
+}
+
+// DeleteAllMessages deletes every message of one channel, or of all
+// channels (channelID 0), with one channel.pruned event per channel.
+func (s *Store) DeleteAllMessages(ctx context.Context, channelID int64) (int, error) {
+	deleted := 0
+	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
+		query := "SELECT channel_id, MAX(id) FROM messages"
+		var args []any
+		if channelID != 0 {
+			query += " WHERE channel_id = ?"
+			args = append(args, channelID)
+		}
+		rows, err := tx.QueryContext(ctx, query+" GROUP BY channel_id", args...)
+		if err != nil {
+			return err
+		}
+		type last struct{ channel, upTo int64 }
+		var lasts []last
+		for rows.Next() {
+			var l last
+			if err := rows.Scan(&l.channel, &l.upTo); err != nil {
+				rows.Close()
+				return err
+			}
+			lasts = append(lasts, l)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		now := s.nowMs()
+		for _, l := range lasts {
+			res, err := tx.ExecContext(ctx, "DELETE FROM messages WHERE channel_id = ? AND id <= ?", l.channel, l.upTo)
+			if err != nil {
+				return err
+			}
+			n, _ := res.RowsAffected()
+			deleted += int(n)
+			if _, err := appendEvent(ctx, tx, now, EventChannelPruned,
+				map[string]any{"channel_id": l.channel, "up_to_id": l.upTo}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return deleted, err
+}

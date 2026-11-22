@@ -59,6 +59,9 @@ type NewSession struct {
 	ExpiresAt  *time.Time
 	UserAgent  string
 	OIDCSub    string // empty for a rescue login or a pairing
+	// Transport, when set, is registered for the device in the same
+	// transaction (e.g. "gotify_ws" for a paired Gotify app).
+	Transport string
 }
 
 func truncate(s string, n int) string {
@@ -123,6 +126,13 @@ func (s *Store) CreateDeviceSession(ctx context.Context, ns NewSession) (Device,
 			return err
 		}
 		sess.DeviceID = d.ID
+		if ns.Transport != "" {
+			if _, err := tx.ExecContext(ctx,
+				"INSERT INTO device_transports (device_id, kind, created_at) VALUES (?, ?, ?)",
+				d.ID, ns.Transport, nowMs); err != nil {
+				return err
+			}
+		}
 		detail := fmt.Sprintf("device=%d kind=%s name=%q", d.ID, d.Kind, d.Name)
 		if ns.OIDCSub != "" {
 			detail += fmt.Sprintf(" sub=%q", ns.OIDCSub)
@@ -294,6 +304,18 @@ func (s *Store) CreateOneTimeCode(ctx context.Context, kind string, hash []byte,
 		return audit(ctx, tx, now.UnixMilli(), "code.created", "kind="+kind)
 	})
 	return expires, err
+}
+
+// CheckOneTimeCode reports whether a code is valid, without using it. The
+// Gotify app checks its credentials (GET /current/user) before it creates
+// its client (POST /client): only the second call consumes the code.
+func (s *Store) CheckOneTimeCode(ctx context.Context, kind string, hash []byte) (bool, error) {
+	var ok bool
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM one_time_codes
+		               WHERE code_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?)`,
+		hash, kind, s.nowMs()).Scan(&ok)
+	return ok, err
 }
 
 // ConsumeOneTimeCode marks a code as used and returns the device name it
