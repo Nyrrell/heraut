@@ -1,0 +1,216 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import { app } from "../lib/app.svelte";
+  import { effectiveMode } from "../lib/model";
+  import { cssColor, dayLabel, sameDay } from "../lib/format";
+  import type { ChannelState } from "../lib/types";
+  import MessageItem from "./MessageItem.svelte";
+
+  let { channel }: { channel: ChannelState } = $props();
+
+  let scroller: HTMLDivElement | undefined = $state();
+  let atBottom = $state(true);
+  let visible = $state(document.visibilityState === "visible" && document.hasFocus());
+
+  const cm = $derived(app.state.messages[channel.id]);
+  const mode = $derived(effectiveMode(app.state, channel));
+  // The "new messages" line stays where it was when the channel opened.
+  // svelte-ignore state_referenced_locally
+  const firstUnreadAfter = channel.last_read_id;
+
+  const BOTTOM_SLACK = 48;
+
+  function onScroll() {
+    if (!scroller) return;
+    atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK;
+    if (scroller.scrollTop < 200 && cm?.more) void older();
+  }
+
+  // older keeps the visible messages in place while the page above loads.
+  async function older() {
+    if (!scroller) return;
+    const before = scroller.scrollHeight - scroller.scrollTop;
+    await app.loadOlder(channel.id);
+    await tick();
+    scroller.scrollTop = scroller.scrollHeight - before;
+  }
+
+  function toBottom() {
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  // First page: start at the first unread message, else at the bottom.
+  let placed = false;
+  $effect(() => {
+    if (!cm || placed || !scroller) return;
+    placed = true;
+    void tick().then(() => {
+      const line = scroller?.querySelector<HTMLElement>("[data-unread-line]");
+      if (line && scroller) scroller.scrollTop = Math.max(0, line.offsetTop - 80);
+      else toBottom();
+      onScroll();
+    });
+  });
+
+  // New message while at the bottom: follow it.
+  $effect(() => {
+    void cm?.messages.length;
+    if (placed && atBottom) void tick().then(toBottom);
+  });
+
+  // Seen = loaded, scrolled to the bottom, window visible and focused.
+  $effect(() => {
+    if (cm && atBottom && visible && channel.last_message_id > channel.last_read_id) void app.markRead(channel);
+  });
+
+  onMount(() => {
+    const update = () => (visible = document.visibilityState === "visible" && document.hasFocus());
+    window.addEventListener("focus", update);
+    window.addEventListener("blur", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("blur", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  });
+</script>
+
+<section class="channel-view" aria-label={channel.name}>
+  <header>
+    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
+    <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
+    <h1>{channel.name}</h1>
+    {#if mode !== "normal"}
+      <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>
+    {/if}
+  </header>
+
+  <div class="scroller" bind:this={scroller} onscroll={onScroll}>
+    {#if !cm}
+      <p class="hint">Chargement…</p>
+    {:else}
+      {#if cm.more}
+        <p class="hint">Chargement des messages plus anciens…</p>
+      {:else}
+        <p class="hint start">Début du salon <strong>{channel.name}</strong>.</p>
+      {/if}
+      {#each cm.messages as m, i (m.id)}
+        {@const prev = cm.messages[i - 1]}
+        {#if !prev || !sameDay(prev.created_at, m.created_at)}
+          <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+        {/if}
+        {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
+          <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
+        {/if}
+        <MessageItem message={m} />
+      {/each}
+      {#if cm.messages.length === 0}
+        <p class="hint">Aucun message pour l'instant.</p>
+      {/if}
+    {/if}
+  </div>
+
+  {#if !atBottom}
+    <button class="jump" onclick={toBottom}>
+      {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
+    </button>
+  {/if}
+</section>
+
+<style>
+  .channel-view {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 48px;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bg-deep);
+    flex: none;
+  }
+  .back {
+    display: none;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 0 0.5rem 0.2rem 0;
+    color: var(--text-muted);
+  }
+  .icon {
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mode {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .scroller {
+    flex: 1;
+    overflow-y: auto;
+    overflow-anchor: none;
+    padding: 0 0 1.5rem;
+  }
+  .hint {
+    color: var(--text-muted);
+    padding: 1rem;
+    margin: 0;
+  }
+  .hint.start {
+    padding-top: 2rem;
+  }
+  .day,
+  .unread-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 1rem 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .day::before,
+  .day::after,
+  .unread-line::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .unread-line {
+    color: var(--unread-line);
+    margin-top: 0.25rem;
+  }
+  .unread-line::after {
+    background: var(--unread-line);
+    order: -1;
+  }
+  .jump {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  }
+  @media (max-width: 760px) {
+    .back {
+      display: block;
+    }
+  }
+</style>

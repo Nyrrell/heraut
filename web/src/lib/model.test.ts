@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { applyEvent, effectiveMode, emptyState, groups, load, prependOlder, setLatest, totalUnread, type State } from "./model";
+import type { Bootstrap, ChannelState, Message } from "./types";
+
+function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
+  return {
+    id, slug: "c" + id, name: "C" + id, category_id: null, color: null, position: id,
+    default_mode: "normal", retention_days: null, retention_count: null,
+    last_read_id: 0, last_message_id: 0, unread: 0, ...over,
+  };
+}
+
+function msg(id: number, channel_id: number): Message {
+  return { id, channel_id, priority: "normal", content: "m" + id, content_format: "markdown", embeds: null, created_at: id * 1000 };
+}
+
+function boot(): State {
+  const s = emptyState();
+  const b: Bootstrap = {
+    seq: 10,
+    device: { id: 7, name: "PC", kind: "web" },
+    categories: [{ id: 2, name: "Infra", position: 1 }, { id: 1, name: "Maison", position: 0 }],
+    channels: [chan(1, { category_id: 2 }), chan(2, { last_read_id: 5, last_message_id: 6, unread: 1 }), chan(3, { category_id: 1, default_mode: "mute", unread: 4 })],
+    channel_settings: {},
+  };
+  load(s, b);
+  return s;
+}
+
+describe("model", () => {
+  it("groups the sidebar", () => {
+    const g = groups(boot());
+    expect(g.map((x) => x.category?.name ?? null)).toEqual([null, "Maison", "Infra"]);
+    expect(g[0].channels.map((c) => c.id)).toEqual([2]);
+  });
+
+  it("does not count muted channels", () => {
+    const s = boot();
+    expect(totalUnread(s)).toBe(1);
+    s.settings["3"] = "normal";
+    expect(effectiveMode(s, s.channels[2])).toBe("normal");
+    expect(totalUnread(s)).toBe(5);
+  });
+
+  it("applies message.created once", () => {
+    const s = boot();
+    setLatest(s, 2, [msg(6, 2)], false);
+    const ev = { type: "message.created", data: { message: msg(8, 2) } } as const;
+    expect(applyEvent(s, 11, ev)).toBe("ok");
+    expect(applyEvent(s, 11, ev)).toBe("ok"); // replayed: ignored
+    const ch = s.channels.find((c) => c.id === 2)!;
+    expect(ch.unread).toBe(2);
+    expect(ch.last_message_id).toBe(8);
+    expect(s.messages[2].messages.map((m) => m.id)).toEqual([6, 8]);
+    expect(s.seq).toBe(11);
+  });
+
+  it("asks for a refresh on an unknown channel or a prune", () => {
+    const s = boot();
+    expect(applyEvent(s, 11, { type: "message.created", data: { message: msg(9, 99) } })).toBe("refresh");
+    setLatest(s, 2, [msg(5, 2), msg(6, 2)], false);
+    expect(applyEvent(s, 12, { type: "channel.pruned", data: { channel_id: 2, up_to_id: 5 } })).toBe("refresh");
+    expect(s.messages[2].messages.map((m) => m.id)).toEqual([6]);
+  });
+
+  it("applies deletions and read markers", () => {
+    const s = boot();
+    setLatest(s, 2, [msg(5, 2), msg(6, 2)], false);
+    applyEvent(s, 11, { type: "message.deleted", data: { id: 6, channel_id: 2 } });
+    const ch = s.channels.find((c) => c.id === 2)!;
+    expect(ch.unread).toBe(0);
+    expect(ch.last_message_id).toBe(5);
+    applyEvent(s, 12, { type: "channel.read", data: { channel_id: 3, last_read_id: 40, unread: 0 } });
+    expect(s.channels.find((c) => c.id === 3)!.unread).toBe(0);
+  });
+
+  it("applies channel and category changes", () => {
+    const s = boot();
+    applyEvent(s, 11, { type: "category.deleted", data: { category_id: 2 } });
+    expect(s.channels.find((c) => c.id === 1)!.category_id).toBeNull();
+    applyEvent(s, 12, { type: "channel.created", data: { channel: chan(4) } });
+    applyEvent(s, 13, { type: "channel.deleted", data: { channel_id: 1 } });
+    expect(s.channels.map((c) => c.id).sort()).toEqual([2, 3, 4]);
+    applyEvent(s, 14, { type: "settings.updated", data: { device_id: 8, channel_modes: { "2": "mute" } } });
+    expect(s.settings).toEqual({});
+    applyEvent(s, 15, { type: "settings.updated", data: { device_id: 7, channel_modes: { "2": "mute" } } });
+    expect(effectiveMode(s, s.channels.find((c) => c.id === 2)!)).toBe("mute");
+  });
+
+  it("prepends older pages without duplicates", () => {
+    const s = boot();
+    setLatest(s, 2, [msg(5, 2), msg(6, 2)], true);
+    prependOlder(s, 2, [msg(3, 2), msg(4, 2), msg(5, 2)], false);
+    expect(s.messages[2].messages.map((m) => m.id)).toEqual([3, 4, 5, 6]);
+    expect(s.messages[2].more).toBe(false);
+  });
+});
