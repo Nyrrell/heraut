@@ -8,9 +8,10 @@ GO = podman run --rm \
 	-v heraut-gocache:/root/.cache \
 	-w /src \
 	-e CGO_ENABLED=0 \
+	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check build image clean
+.PHONY: test vet fmt-check check tidy build image clean
 
 test:
 	$(GO) test ./...
@@ -24,6 +25,9 @@ fmt-check:
 		sh -c 'out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi'
 
 check: fmt-check vet test
+
+tidy:
+	$(GO) mod tidy
 
 build:
 	$(GO) build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o bin/heraut ./cmd/heraut

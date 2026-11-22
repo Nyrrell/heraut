@@ -1,0 +1,85 @@
+// Package tokens generates and hashes ingest tokens.
+//
+// Formats (the secret part carries 256 bits or more of randomness):
+//
+//	native   nt_<prefix>_<secret>          Authorization: Bearer
+//	gotify   gt_<prefix>_<secret>          X-Gotify-Key, ?token= or Bearer
+//	discord  /api/webhooks/<id>/<token>    id: 19 digits, token: 68 chars
+//
+// <prefix> is 8 lowercase base32 characters (for discord, the first 8
+// characters of the token). It is not secret: it is shown
+// in listings and used to name a token on the command line. Only the
+// SHA-256 of the secret part sent by the client is stored. A slow hash
+// (Argon2, bcrypt) would add nothing for random 256-bit secrets.
+package tokens
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
+	"encoding/base64"
+	"fmt"
+	"math/big"
+)
+
+// Token kinds.
+const (
+	KindNative  = "native"
+	KindGotify  = "gotify"
+	KindDiscord = "discord"
+)
+
+// Generated is a new token. Plain is shown once to the user and never
+// stored.
+type Generated struct {
+	Kind string
+	// Plain is what the client sends: the full token for native and gotify,
+	// the {token} path segment for discord.
+	Plain     string
+	Prefix    string
+	WebhookID string // discord only
+	Hash      []byte // SHA-256 of Plain
+}
+
+var lowerBase32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
+
+// Generate returns a new random token of the given kind.
+func Generate(kind string) (Generated, error) {
+	g := Generated{Kind: kind}
+	switch kind {
+	case KindNative, KindGotify:
+		g.Prefix = lowerBase32.EncodeToString(randomBytes(5)) // 8 characters
+		tag := "nt_"
+		if kind == KindGotify {
+			tag = "gt_"
+		}
+		g.Plain = tag + g.Prefix + "_" + base64.RawURLEncoding.EncodeToString(randomBytes(32))
+	case KindDiscord:
+		// Discord webhook ids are 64-bit snowflakes, written in decimal.
+		// Some client libraries check that the id is numeric, so keep the
+		// same shape: 19 digits without a leading zero.
+		n, err := rand.Int(rand.Reader, big.NewInt(8e18))
+		if err != nil {
+			panic(err) // crypto/rand never fails on supported platforms
+		}
+		g.WebhookID = n.Add(n, big.NewInt(1e18)).String()
+		g.Plain = base64.RawURLEncoding.EncodeToString(randomBytes(51)) // 68 characters
+		g.Prefix = g.Plain[:8]
+	default:
+		return Generated{}, fmt.Errorf("unknown token kind %q (want native, gotify or discord)", kind)
+	}
+	g.Hash = Hash(g.Plain)
+	return g, nil
+}
+
+// Hash returns the value stored for a token.
+func Hash(plain string) []byte {
+	sum := sha256.Sum256([]byte(plain))
+	return sum[:]
+}
+
+func randomBytes(n int) []byte {
+	b := make([]byte, n)
+	_, _ = rand.Read(b) // never returns an error (Go ≥ 1.24)
+	return b
+}
