@@ -2,13 +2,16 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -324,5 +327,59 @@ func tokenDelete(ctx context.Context, st *store.Store, args []string, _ Env, out
 		return err
 	}
 	fmt.Fprintf(out, "Token %s (%q) deleted.\n", t.Prefix, t.Name)
+	return nil
+}
+
+// --- devices and rescue login ---
+
+func loginLink(ctx context.Context, st *store.Store, args []string, env Env, out io.Writer) error {
+	fs := flag.NewFlagSet("login-link", flag.ContinueOnError)
+	name := fs.String("device-name", "", "")
+	if _, err := parse(fs, args, ""); err != nil {
+		return err
+	}
+	if env.PublicURL == "" {
+		return errors.New("HERAUT_PUBLIC_URL is not set: cannot build the link")
+	}
+	code, expires, err := auth.CreateLoginLink(ctx, st, *name)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Rescue login link, single use, valid until %s:\n\n  %s/api/v1/auth/login-link?code=%s\n",
+		expires.UTC().Format("15:04:05Z"), strings.TrimSuffix(env.PublicURL, "/"), code)
+	return nil
+}
+
+func deviceList(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
+	if _, err := parse(flag.NewFlagSet("device list", flag.ContinueOnError), args, ""); err != nil {
+		return err
+	}
+	devices, err := st.Devices(ctx)
+	if err != nil {
+		return err
+	}
+	w := newTable(out)
+	fmt.Fprintln(w, "ID\tNAME\tKIND\tCREATED\tLAST SEEN\tREVOKED")
+	for _, d := range devices {
+		created := d.CreatedAt
+		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%s\t%s\n", d.ID, d.Name, d.Kind,
+			dateOrDash(&created), dateOrDash(d.LastSeenAt), dateOrDash(d.RevokedAt))
+	}
+	return w.Flush()
+}
+
+func deviceRevoke(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
+	raw, err := parse(flag.NewFlagSet("device revoke", flag.ContinueOnError), args, "id")
+	if err != nil {
+		return err
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return fmt.Errorf("%w: device id must be a number", errUsage)
+	}
+	if err := st.RevokeDevice(ctx, id); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Device %d revoked; its sessions are closed.\n", id)
 	return nil
 }

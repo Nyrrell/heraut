@@ -40,8 +40,13 @@ const usage = `usage: heraut admin <command>
   token revoke <prefix>
   token delete <prefix>     (revoked tokens only)
 
+  login-link [--device-name NAME]   one-time login URL, valid 5 minutes,
+                                    for when Authelia is unavailable
+  device list
+  device revoke <id>
+
 Environment: HERAUT_DATA_DIR (database location), HERAUT_PUBLIC_URL
-(optional, used to print full webhook URLs).`
+(used to print full URLs; required by login-link).`
 
 // Env is what the admin commands read from the environment.
 type Env struct {
@@ -72,6 +77,9 @@ func Run(ctx context.Context, args []string, env Env, stdout, stderr io.Writer) 
 }
 
 func run(ctx context.Context, args []string, env Env, out io.Writer) error {
+	if args[0] == "login-link" {
+		args = append([]string{"login-link", ""}, args[1:]...)
+	}
 	if len(args) < 2 {
 		return fmt.Errorf("%w: missing subcommand for %q", errUsage, args[0])
 	}
@@ -87,6 +95,9 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 		"token list":      tokenList,
 		"token revoke":    tokenRevoke,
 		"token delete":    tokenDelete,
+		"login-link ":     loginLink,
+		"device list":     deviceList,
+		"device revoke":   deviceRevoke,
 	}
 	h, ok := handlers[args[0]+" "+args[1]]
 	if !ok {
