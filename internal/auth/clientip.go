@@ -1,0 +1,100 @@
+package auth
+
+import (
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// ClientIP returns the address of the client. X-Forwarded-For is only
+// believed when the connection comes from a trusted proxy, and then read
+// from the right: the rightmost address that is not itself a trusted proxy
+// is the client (anything further left can be forged by the client).
+func ClientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	remote, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}
+	}
+	remote = remote.Unmap()
+	if !isTrusted(remote, trusted) {
+		return remote
+	}
+	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(hops) - 1; i >= 0; i-- {
+		addr, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if err != nil {
+			break
+		}
+		addr = addr.Unmap()
+		if !isTrusted(addr, trusted) {
+			return addr
+		}
+	}
+	return remote
+}
+
+func isTrusted(addr netip.Addr, trusted []netip.Prefix) bool {
+	for _, p := range trusted {
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// ipLimiter limits attempts per client IP on the unauthenticated routes
+// that check a secret (OIDC callback, rescue link, and later pairing):
+// 5 per minute.
+type ipLimiter struct {
+	mu      sync.Mutex
+	now     func() time.Time
+	buckets map[netip.Addr]*rate.Limiter
+}
+
+const (
+	attemptsPerMinute = 5
+	maxTrackedIPs     = 10000
+)
+
+func newIPLimiter(now func() time.Time) *ipLimiter {
+	return &ipLimiter{now: now, buckets: make(map[netip.Addr]*rate.Limiter)}
+}
+
+func (l *ipLimiter) allow(ip netip.Addr) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	b := l.buckets[ip]
+	if b == nil {
+		if len(l.buckets) >= maxTrackedIPs {
+			// Forget the IPs whose bucket is full again: they are not
+			// being limited anymore.
+			for k, v := range l.buckets {
+				if v.TokensAt(now) >= attemptsPerMinute {
+					delete(l.buckets, k)
+				}
+			}
+		}
+		b = rate.NewLimiter(rate.Every(time.Minute/attemptsPerMinute), attemptsPerMinute)
+		l.buckets[ip] = b
+	}
+	return b.AllowN(now, 1)
+}
+
+func (s *Service) allowAttempt(w http.ResponseWriter, r *http.Request) bool {
+	if s.ipLimit.allow(ClientIP(r, s.trusted)) {
+		return true
+	}
+	w.Header().Set("Retry-After", "60")
+	writePage(w, http.StatusTooManyRequests, page{Title: "Trop de tentatives", Message: "Réessaie dans une minute."})
+	return false
+}

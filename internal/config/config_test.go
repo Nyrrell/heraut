@@ -132,3 +132,62 @@ func TestHealthcheckURL(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadOIDC(t *testing.T) {
+	base := map[string]string{"HERAUT_PUBLIC_URL": "https://heraut.example.org"}
+	with := func(extra map[string]string) map[string]string {
+		m := map[string]string{}
+		for k, v := range base {
+			m[k] = v
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	full := map[string]string{
+		"HERAUT_OIDC_ISSUER":          "https://auth.example.org/",
+		"HERAUT_OIDC_CLIENT_ID":       "heraut",
+		"HERAUT_OIDC_CLIENT_SECRET":   "s3cret",
+		"HERAUT_OIDC_ALLOWED_SUBJECT": "uuid-1",
+	}
+
+	cfg, err := Load(env(base))
+	if err != nil || cfg.OIDC.Enabled() {
+		t.Fatalf("without OIDC: enabled=%v, err=%v", cfg.OIDC.Enabled(), err)
+	}
+
+	cfg, err = Load(env(with(full)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.OIDC.Enabled() || cfg.OIDC.Issuer != "https://auth.example.org" || cfg.OIDC.AllowedSubject != "uuid-1" {
+		t.Errorf("OIDC = %+v", cfg.OIDC)
+	}
+
+	pathIssuer := with(full)
+	pathIssuer["HERAUT_OIDC_ISSUER"] = "https://example.org/authelia"
+	if _, err := Load(env(pathIssuer)); err != nil {
+		t.Errorf("issuer with a path: %v", err)
+	}
+
+	partial := with(map[string]string{"HERAUT_OIDC_ISSUER": "https://auth.example.org"})
+	_, err = Load(env(partial))
+	for _, want := range []string{"HERAUT_OIDC_CLIENT_ID", "HERAUT_OIDC_CLIENT_SECRET", "HERAUT_OIDC_ALLOWED_SUBJECT"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("partial config: err = %v, want mention of %s", err, want)
+		}
+	}
+
+	plain := with(full)
+	plain["HERAUT_OIDC_ISSUER"] = "http://auth.example.org"
+	if _, err := Load(env(plain)); err == nil {
+		t.Error("http issuer: want an error")
+	}
+
+	noIssuer := with(full)
+	delete(noIssuer, "HERAUT_OIDC_ISSUER")
+	if _, err := Load(env(noIssuer)); err == nil || !strings.Contains(err.Error(), "HERAUT_OIDC_ISSUER") {
+		t.Errorf("missing issuer: err = %v", err)
+	}
+}

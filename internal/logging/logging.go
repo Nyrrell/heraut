@@ -16,10 +16,13 @@ import (
 // Redacted replaces every masked secret.
 const Redacted = "***"
 
-// secretQueryKeys are query parameters that carry a credential.
-// Keys are compared case-insensitively.
+// secretQueryKeys are query parameters that carry a credential: ingest
+// tokens (Gotify ?token=), the OIDC authorization code and state, and the
+// rescue login code. Keys are compared case-insensitively.
 var secretQueryKeys = map[string]bool{
 	"token": true,
+	"code":  true,
+	"state": true,
 }
 
 // New returns a JSON logger writing to w.

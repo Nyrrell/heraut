@@ -58,3 +58,25 @@ func TestGenerateUnknownKind(t *testing.T) {
 		t.Error("want an error for an unknown kind")
 	}
 }
+
+func TestNewSecret(t *testing.T) {
+	s := NewSecret("hs")
+	if !regexp.MustCompile(`^hs_[A-Za-z0-9_-]{43}$`).MatchString(s) || s == NewSecret("hs") {
+		t.Errorf("NewSecret = %q", s)
+	}
+}
+
+func TestPairingCode(t *testing.T) {
+	c := NewPairingCode()
+	if !regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$`).MatchString(c) {
+		t.Errorf("code = %q", c)
+	}
+	for _, typed := range []string{c, strings.ToLower(c), strings.ReplaceAll(c, "-", ""), strings.ReplaceAll(c, "-", " ")} {
+		if got := NormalizePairingCode(typed); got != c {
+			t.Errorf("NormalizePairingCode(%q) = %q, want %q", typed, got, c)
+		}
+	}
+	if got := NormalizePairingCode("o1lI-0000-0000-0000"); got != "0111-0000-0000-0000" {
+		t.Errorf("look-alike letters: %q", got)
+	}
+}

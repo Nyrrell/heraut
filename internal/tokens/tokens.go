@@ -21,6 +21,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"math/big"
+	"strings"
 )
 
 // Token kinds.
@@ -81,4 +82,44 @@ func randomBytes(n int) []byte {
 	b := make([]byte, n)
 	_, _ = rand.Read(b) // never returns an error (Go ≥ 1.24)
 	return b
+}
+
+// NewSecret returns tag + "_" + 256 random bits in base64url, for session
+// tokens and login links.
+func NewSecret(tag string) string {
+	return tag + "_" + base64.RawURLEncoding.EncodeToString(randomBytes(32))
+}
+
+// pairingAlphabet is Crockford's base32: no I, L, O or U, so that a code
+// read on one screen and typed on another is not misread.
+var pairingAlphabet = base32.NewEncoding("0123456789ABCDEFGHJKMNPQRSTVWXYZ").WithPadding(base32.NoPadding)
+
+// NewPairingCode returns a code to type into an app, e.g.
+// "7KQ2-M9XD-4TBN-W3HF" (80 bits; it is single-use and expires in minutes).
+func NewPairingCode() string {
+	s := pairingAlphabet.EncodeToString(randomBytes(10)) // 16 characters
+	return s[0:4] + "-" + s[4:8] + "-" + s[8:12] + "-" + s[12:16]
+}
+
+// NormalizePairingCode undoes what a user may do when typing a code:
+// lowercase, spaces or missing dashes, and the letters Crockford's base32
+// reads as digits (O → 0, I and L → 1).
+func NormalizePairingCode(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToUpper(s) {
+		switch r {
+		case ' ', '-', '\t':
+			continue
+		case 'O':
+			r = '0'
+		case 'I', 'L':
+			r = '1'
+		}
+		b.WriteRune(r)
+	}
+	n := b.String()
+	if len(n) != 16 {
+		return n
+	}
+	return n[0:4] + "-" + n[4:8] + "-" + n[8:12] + "-" + n[12:16]
 }

@@ -3,6 +3,7 @@ package admin
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -191,4 +192,36 @@ func TestUsageErrors(t *testing.T) {
 func TestRefusesMissingDatabase(t *testing.T) {
 	c := &cli{t: t, env: Env{DataDir: filepath.Join(t.TempDir(), "nope")}}
 	c.fails(1, "no database at", "channel", "list")
+}
+
+func TestLoginLinkAndDevices(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	out := c.ok("login-link", "--device-name", "Secours")
+	m := regexp.MustCompile(`(?m)^  https://heraut\.example\.org/api/v1/auth/login-link\?code=(ll_\S{43})$`).FindStringSubmatch(out)
+	if m == nil {
+		t.Fatalf("no link in output:\n%s", out)
+	}
+	name, err := c.store().ConsumeOneTimeCode(ctx, store.CodeLoginLink, tokens.Hash(m[1]))
+	if err != nil || name != "Secours" {
+		t.Errorf("printed code: %q, %v", name, err)
+	}
+
+	noURL := &cli{t: t, env: Env{DataDir: c.env.DataDir}}
+	noURL.fails(1, "HERAUT_PUBLIC_URL", "login-link")
+
+	dev, _, err := c.store().CreateDeviceSession(ctx, store.NewSession{DeviceName: "Pixel 8", DeviceKind: store.DeviceWeb,
+		TokenHash: []byte("h"), Kind: store.SessionCookie})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out := c.ok("device", "list"); !strings.Contains(out, "Pixel 8") {
+		t.Errorf("device list:\n%s", out)
+	}
+	c.ok("device", "revoke", fmt.Sprint(dev.ID))
+	if _, _, err := c.store().SessionByTokenHash(ctx, []byte("h")); err == nil {
+		t.Error("session survived the revocation")
+	}
+	c.fails(2, "must be a number", "device", "revoke", "pixel")
+	c.fails(1, "not found", "device", "revoke", "999")
 }

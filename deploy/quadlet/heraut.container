@@ -7,6 +7,7 @@
 # Administration runs inside the container, on the same database:
 #   podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
 #   podman exec heraut /heraut admin token create backup-nas --channel backups
+#   podman exec heraut /heraut admin login-link       (if Authelia is down)
 
 [Unit]
 Description=heraut - personal notification hub
@@ -28,6 +29,17 @@ Environment=HERAUT_PUBLIC_URL=https://heraut.example.org
 # Caddy's address range on that network: X-Forwarded-For is only trusted from there.
 Environment=HERAUT_TRUSTED_PROXIES=10.89.0.0/24
 Environment=HERAUT_LOG_LEVEL=info
+
+# Login through Authelia (OIDC). Without these settings, only rescue links
+# (podman exec heraut /heraut admin login-link) can open a session.
+Environment=HERAUT_OIDC_ISSUER=https://auth.example.org
+Environment=HERAUT_OIDC_CLIENT_ID=heraut
+# The "sub" claim of your account. At the first login with a wrong value,
+# heraut refuses it and logs the sub it received ("login refused").
+Environment=HERAUT_OIDC_ALLOWED_SUBJECT=REPLACE_WITH_YOUR_SUB
+# The plain client secret, as a Podman secret:
+#   printf '%s' "<secret>" | podman secret create heraut-oidc-secret -
+Secret=heraut-oidc-secret,type=env,target=HERAUT_OIDC_CLIENT_SECRET
 
 # Hardening: read-only root filesystem, no capabilities, no privilege gain.
 ReadOnly=true
