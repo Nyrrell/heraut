@@ -6,8 +6,9 @@
 //	gotify   gt_<prefix>_<secret>          X-Gotify-Key, ?token= or Bearer
 //	discord  /api/webhooks/<id>/<token>    id: 19 digits, token: 68 chars
 //
-// <prefix> is 8 lowercase base32 characters (for discord, the first 8
-// characters of the token). It is not secret: it is shown
+// <prefix> is 8 lowercase base32 characters, random and independent of the
+// secret (for discord it appears nowhere in the URL). It is not secret: it
+// is shown
 // in listings and used to name a token on the command line. Only the
 // SHA-256 of the secret part sent by the client is stored. A slow hash
 // (Argon2, bcrypt) would add nothing for random 256-bit secrets.
@@ -45,10 +46,9 @@ var lowerBase32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPad
 
 // Generate returns a new random token of the given kind.
 func Generate(kind string) (Generated, error) {
-	g := Generated{Kind: kind}
+	g := Generated{Kind: kind, Prefix: lowerBase32.EncodeToString(randomBytes(5))} // 8 characters
 	switch kind {
 	case KindNative, KindGotify:
-		g.Prefix = lowerBase32.EncodeToString(randomBytes(5)) // 8 characters
 		tag := "nt_"
 		if kind == KindGotify {
 			tag = "gt_"
@@ -64,7 +64,6 @@ func Generate(kind string) (Generated, error) {
 		}
 		g.WebhookID = n.Add(n, big.NewInt(1e18)).String()
 		g.Plain = base64.RawURLEncoding.EncodeToString(randomBytes(51)) // 68 characters
-		g.Prefix = g.Plain[:8]
 	default:
 		return Generated{}, fmt.Errorf("unknown token kind %q (want native, gotify or discord)", kind)
 	}
