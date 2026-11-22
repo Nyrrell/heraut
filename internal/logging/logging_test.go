@@ -23,6 +23,8 @@ func TestRedactURL(t *testing.T) {
 		{"/api/webhooks/123", "/api/webhooks/123"},
 		{"/api/webhooks/123/", "/api/webhooks/123/"},
 		{"/api/v1/messages", "/api/v1/messages"},
+		{"/api/v1/auth/callback?code=AuThCoDe&state=StAtE", "/api/v1/auth/callback?code=***&state=***"},
+		{"/api/v1/auth/login-link?code=ReScUe", "/api/v1/auth/login-link?code=***"},
 	}
 	for _, tt := range tests {
 		u, err := url.Parse(tt.in)

@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -33,6 +34,23 @@ type Config struct {
 	TrustedProxies []netip.Prefix
 	// LogLevel is the minimum level written to the logs.
 	LogLevel slog.Level
+	// OIDC is the login through Authelia. When it is not configured, only
+	// the rescue login link (heraut admin login-link) can open a session.
+	OIDC OIDC
+}
+
+// OIDC configures the OpenID Connect client (HERAUT_OIDC_*).
+type OIDC struct {
+	Issuer       string
+	ClientID     string
+	ClientSecret string
+	// AllowedSubject is the "sub" claim of the only account let in.
+	AllowedSubject string
+}
+
+// Enabled reports whether OIDC login is configured.
+func (o OIDC) Enabled() bool {
+	return o.Issuer != ""
 }
 
 // Load reads and validates the configuration. It reports every invalid
@@ -67,10 +85,44 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	cfg.OIDC = OIDC{
+		Issuer:         strings.TrimSuffix(getenv("HERAUT_OIDC_ISSUER"), "/"),
+		ClientID:       getenv("HERAUT_OIDC_CLIENT_ID"),
+		ClientSecret:   getenv("HERAUT_OIDC_CLIENT_SECRET"),
+		AllowedSubject: getenv("HERAUT_OIDC_ALLOWED_SUBJECT"),
+	}
+	errs = append(errs, validateOIDC(cfg.OIDC)...)
+
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// validateOIDC requires every setting once the issuer is set, so that a
+// half-configured login fails at startup rather than at the first login.
+func validateOIDC(o OIDC) []error {
+	set := o.Issuer != "" || o.ClientID != "" || o.ClientSecret != "" || o.AllowedSubject != ""
+	if !set {
+		return nil
+	}
+	var errs []error
+	if o.Issuer == "" {
+		errs = append(errs, errors.New("HERAUT_OIDC_ISSUER: required when another HERAUT_OIDC_* setting is set"))
+	} else if err := checkIssuer(o.Issuer); err != nil {
+		errs = append(errs, fmt.Errorf("HERAUT_OIDC_ISSUER: %w", err))
+	}
+	for name, v := range map[string]string{
+		"HERAUT_OIDC_CLIENT_ID":       o.ClientID,
+		"HERAUT_OIDC_CLIENT_SECRET":   o.ClientSecret,
+		"HERAUT_OIDC_ALLOWED_SUBJECT": o.AllowedSubject,
+	} {
+		if v == "" {
+			errs = append(errs, fmt.Errorf("%s: required when HERAUT_OIDC_ISSUER is set", name))
+		}
+	}
+	slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+	return errs
 }
 
 // parsePublicURL requires an absolute https URL without path, query or
@@ -84,17 +136,8 @@ func parsePublicURL(raw string) (*url.URL, error) {
 	if err != nil {
 		return nil, err
 	}
-	if u.Host == "" {
-		return nil, errors.New("must be an absolute URL with a host")
-	}
-	switch u.Scheme {
-	case "https":
-	case "http":
-		if !isLoopbackHost(u.Hostname()) {
-			return nil, errors.New("must use https (http is only allowed for localhost)")
-		}
-	default:
-		return nil, fmt.Errorf("unsupported scheme %q", u.Scheme)
+	if err := checkSchemeAndHost(u); err != nil {
+		return nil, err
 	}
 	if strings.TrimSuffix(u.Path, "/") != "" {
 		return nil, errors.New("must not contain a path: heraut is served at the root of its domain")
@@ -104,6 +147,40 @@ func parsePublicURL(raw string) (*url.URL, error) {
 	}
 	u.Path = ""
 	return u, nil
+}
+
+// checkSchemeAndHost requires an absolute https URL; plain http is
+// accepted only for loopback hosts (local development and tests).
+func checkSchemeAndHost(u *url.URL) error {
+	if u.Host == "" {
+		return errors.New("must be an absolute URL with a host")
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		if !isLoopbackHost(u.Hostname()) {
+			return errors.New("must use https (http is only allowed for localhost)")
+		}
+	default:
+		return fmt.Errorf("unsupported scheme %q", u.Scheme)
+	}
+	return nil
+}
+
+// checkIssuer validates an OIDC issuer URL. Unlike the public URL, it may
+// have a path.
+func checkIssuer(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	if err := checkSchemeAndHost(u); err != nil {
+		return err
+	}
+	if u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return errors.New("must not contain credentials, a query or a fragment")
+	}
+	return nil
 }
 
 func isLoopbackHost(host string) bool {
