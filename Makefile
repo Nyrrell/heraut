@@ -1,11 +1,11 @@
 # Go is not required on the host: every Go command runs in a container.
 GO_IMAGE ?= docker.io/library/golang:1.27-alpine
-IMAGE    ?= localhost/notifier:latest
+IMAGE    ?= localhost/heraut:latest
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 GO = podman run --rm \
 	-v $(CURDIR):/src:Z \
-	-v notifier-gocache:/root/.cache \
+	-v heraut-gocache:/root/.cache \
 	-w /src \
 	-e CGO_ENABLED=0 \
 	$(GO_IMAGE) go
@@ -26,7 +26,7 @@ fmt-check:
 check: fmt-check vet test
 
 build:
-	$(GO) build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o bin/notifier ./cmd/notifier
+	$(GO) build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o bin/heraut ./cmd/heraut
 
 image:
 	podman build --build-arg VERSION=$(VERSION) -t $(IMAGE) .

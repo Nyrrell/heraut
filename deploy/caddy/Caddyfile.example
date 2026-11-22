@@ -1,7 +1,7 @@
-# Example Caddy site for notifier (Caddy in a container on the same Podman
-# network as notifier).
+# Example Caddy site for heraut (Caddy in a container on the same Podman
+# network as heraut).
 
-notify.example.org {
+heraut.example.org {
 	encode zstd gzip
 
 	# Discord-style webhook URLs carry the token in the path
@@ -9,7 +9,7 @@ notify.example.org {
 	@webhooks path /api/webhooks/*
 	log_skip @webhooks
 
-	reverse_proxy notifier:8080 {
+	reverse_proxy heraut:8080 {
 		# Server-Sent Events: send each event as soon as it is written.
 		flush_interval -1
 	}

@@ -1,10 +1,10 @@
-// Command notifier is a self-hosted personal notification hub.
+// Command heraut is a self-hosted personal notification hub.
 //
 // Usage:
 //
-//	notifier [serve]      start the HTTP server (default)
-//	notifier healthcheck  probe the local server; exit 0 when healthy
-//	notifier version      print the build version
+//	heraut [serve]      start the HTTP server (default)
+//	heraut healthcheck  probe the local server; exit 0 when healthy
+//	heraut version      print the build version
 package main
 
 import (
@@ -17,15 +17,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nyrrell/notifier/internal/config"
-	"github.com/nyrrell/notifier/internal/logging"
-	"github.com/nyrrell/notifier/internal/server"
+	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/logging"
+	"github.com/nyrrell/heraut/internal/server"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-const usage = "usage: notifier [serve|healthcheck|version]"
+const usage = "usage: heraut [serve|healthcheck|version]"
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -101,11 +101,11 @@ func serve() int {
 }
 
 // healthcheck is run by the container runtime inside the distroless image,
-// which has no shell or curl. It only needs NOTIFIER_LISTEN.
+// which has no shell or curl. It only needs HERAUT_LISTEN.
 func healthcheck() int {
-	url, err := config.HealthcheckURL(os.Getenv("NOTIFIER_LISTEN"))
+	url, err := config.HealthcheckURL(os.Getenv("HERAUT_LISTEN"))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "NOTIFIER_LISTEN: %v\n", err)
+		fmt.Fprintf(os.Stderr, "HERAUT_LISTEN: %v\n", err)
 		return 1
 	}
 	client := &http.Client{Timeout: 3 * time.Second}

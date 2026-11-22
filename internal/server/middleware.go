@@ -8,7 +8,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/nyrrell/notifier/internal/logging"
+	"github.com/nyrrell/heraut/internal/logging"
 )
 
 // statusRecorder captures the status code and body size of a response.

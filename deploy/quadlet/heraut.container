@@ -1,39 +1,39 @@
-# Example rootless Quadlet for notifier.
+# Example rootless Quadlet for heraut.
 # Copy to ~/.config/containers/systemd/ then: systemctl --user daemon-reload
 #
 # The real deployment lives in the infrastructure repository; this file
 # documents the expected settings.
 
 [Unit]
-Description=notifier - personal notification hub
+Description=heraut - personal notification hub
 After=network-online.target
 
 [Container]
-Image=localhost/notifier:latest
-ContainerName=notifier
+Image=localhost/heraut:latest
+ContainerName=heraut
 
 # Data (database, image cache, VAPID keys) in a bind mount, so the host
 # backup job can copy it. Must be writable by the host user (see UserNS).
-Volume=/var/lib/notifier:/data:Z
+Volume=/var/lib/heraut:/data:Z
 
 # Join the Podman network of the Caddy container: no published port.
 # Replace with the name of Caddy's .network unit (or network name).
 Network=caddy.network
 
-Environment=NOTIFIER_PUBLIC_URL=https://notify.example.org
+Environment=HERAUT_PUBLIC_URL=https://heraut.example.org
 # Caddy's address range on that network: X-Forwarded-For is only trusted from there.
-Environment=NOTIFIER_TRUSTED_PROXIES=10.89.0.0/24
-Environment=NOTIFIER_LOG_LEVEL=info
+Environment=HERAUT_TRUSTED_PROXIES=10.89.0.0/24
+Environment=HERAUT_LOG_LEVEL=info
 
 # Hardening: read-only root filesystem, no capabilities, no privilege gain.
 ReadOnly=true
 NoNewPrivileges=true
 DropCapability=ALL
 # Map the host user to the image's non-root user (65532), so files written
-# to /var/lib/notifier belong to the host user.
+# to /var/lib/heraut belong to the host user.
 UserNS=keep-id:uid=65532,gid=65532
 
-HealthCmd=/notifier healthcheck
+HealthCmd=/heraut healthcheck
 HealthInterval=60s
 HealthTimeout=5s
 HealthRetries=3
