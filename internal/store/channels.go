@@ -26,24 +26,24 @@ const maxNameLen = 100
 
 // Category groups channels in the sidebar.
 type Category struct {
-	ID       int64
-	Name     string
-	Position int
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Position int    `json:"position"`
 }
 
 // Channel is a thematic stream of messages.
 type Channel struct {
-	ID             int64
-	Slug           string
-	Name           string
-	CategoryID     *int64
-	Icon           string
-	Color          *int // 0xRRGGBB
-	Position       int
-	DefaultMode    string
-	RetentionDays  *int
-	RetentionCount *int
-	CreatedAt      time.Time
+	ID             int64     `json:"id"`
+	Slug           string    `json:"slug"`
+	Name           string    `json:"name"`
+	CategoryID     *int64    `json:"category_id"`
+	Icon           string    `json:"icon,omitempty"`
+	Color          *int      `json:"color"` // 0xRRGGBB
+	Position       int       `json:"position"`
+	DefaultMode    string    `json:"default_mode"`
+	RetentionDays  *int      `json:"retention_days"`
+	RetentionCount *int      `json:"retention_count"`
+	CreatedAt      time.Time `json:"-"`
 }
 
 // NewChannel holds the fields set when a channel is created.
@@ -99,7 +99,7 @@ func (s *Store) CreateCategory(ctx context.Context, name string, position int) (
 		return Category{}, err
 	}
 	c := Category{Name: name, Position: position}
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
+	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
 		now := s.nowMs()
 		res, err := tx.ExecContext(ctx,
 			"INSERT INTO categories (name, position, created_at) VALUES (?, ?, ?)", name, position, now)
@@ -110,6 +110,9 @@ func (s *Store) CreateCategory(ctx context.Context, name string, position int) (
 			return err
 		}
 		if c.ID, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		if _, err := appendEvent(ctx, tx, now, EventCategoryCreated, map[string]any{"category": c}); err != nil {
 			return err
 		}
 		return audit(ctx, tx, now, "category.created", fmt.Sprintf("id=%d name=%q", c.ID, name))
@@ -149,13 +152,16 @@ func (s *Store) CategoryByName(ctx context.Context, name string) (Category, erro
 
 // DeleteCategory removes a category. Its channels become uncategorised.
 func (s *Store) DeleteCategory(ctx context.Context, id int64) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, "DELETE FROM categories WHERE id = ?", id)
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
 			return fmt.Errorf("category %d: %w", id, ErrNotFound)
+		}
+		if _, err := appendEvent(ctx, tx, s.nowMs(), EventCategoryDeleted, map[string]any{"category_id": id}); err != nil {
+			return err
 		}
 		return audit(ctx, tx, s.nowMs(), "category.deleted", fmt.Sprintf("id=%d", id))
 	})
@@ -204,7 +210,7 @@ func (s *Store) CreateChannel(ctx context.Context, nc NewChannel) (Channel, erro
 		RetentionDays: nc.RetentionDays, RetentionCount: nc.RetentionCount,
 		CreatedAt: time.UnixMilli(now.UnixMilli()),
 	}
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
+	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO channels (slug, name, category_id, icon, color, position, default_mode,
 			                      retention_days, retention_count, created_at)
@@ -220,6 +226,9 @@ func (s *Store) CreateChannel(ctx context.Context, nc NewChannel) (Channel, erro
 			return err
 		}
 		if ch.ID, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		if _, err := appendEvent(ctx, tx, now.UnixMilli(), EventChannelCreated, map[string]any{"channel": ch}); err != nil {
 			return err
 		}
 		return audit(ctx, tx, now.UnixMilli(), "channel.created", fmt.Sprintf("id=%d slug=%s", ch.ID, ch.Slug))
@@ -303,7 +312,7 @@ func (s *Store) ChannelByID(ctx context.Context, id int64) (Channel, error) {
 // even a revoked one, still uses it as its default channel: the token must
 // be moved or deleted first, so that no script silently loses its target.
 func (s *Store) DeleteChannel(ctx context.Context, id int64) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
 		var tokens int
 		if err := tx.QueryRowContext(ctx,
 			"SELECT COUNT(*) FROM ingest_tokens WHERE default_channel_id = ?", id).Scan(&tokens); err != nil {
@@ -325,6 +334,9 @@ func (s *Store) DeleteChannel(ctx context.Context, id int64) error {
 			UPDATE ingest_tokens
 			SET allowed_channels = (SELECT json_group_array(value) FROM json_each(allowed_channels) WHERE value IS NOT ?)
 			WHERE EXISTS (SELECT 1 FROM json_each(allowed_channels) WHERE value IS ?)`, id, id); err != nil {
+			return err
+		}
+		if _, err := appendEvent(ctx, tx, s.nowMs(), EventChannelDeleted, map[string]any{"channel_id": id}); err != nil {
 			return err
 		}
 		return audit(ctx, tx, s.nowMs(), "channel.deleted", fmt.Sprintf("id=%d", id))

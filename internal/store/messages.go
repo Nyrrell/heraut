@@ -24,7 +24,14 @@ const (
 
 // Event types written to the event log.
 const (
-	EventMessageCreated = "message.created"
+	EventMessageCreated  = "message.created"
+	EventMessageDeleted  = "message.deleted"
+	EventChannelRead     = "channel.read"
+	EventChannelCreated  = "channel.created"
+	EventChannelDeleted  = "channel.deleted"
+	EventChannelPruned   = "channel.pruned"
+	EventCategoryCreated = "category.created"
+	EventCategoryDeleted = "category.deleted"
 )
 
 // Message is a stored message. Its JSON form is the one sent to clients
@@ -111,7 +118,7 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		tokenID = &nm.TokenID
 	}
 	var out Created
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
+	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
 		if nm.DedupeKey != "" && tokenID != nil {
 			m, err := scanMessage(tx.QueryRowContext(ctx,
 				"SELECT "+messageColumns+" FROM messages WHERE token_id = ? AND dedupe_key = ?",
