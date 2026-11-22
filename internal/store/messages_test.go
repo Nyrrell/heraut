@@ -1,0 +1,138 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+)
+
+func TestCreateMessage(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "backups", Name: "Sauvegardes"})
+	tok, _ := s.CreateToken(ctx, newToken("aaaaaaaa", "native", ch.ID))
+
+	c, err := s.CreateMessage(ctx, NewMessage{
+		ChannelID: ch.ID, TokenID: tok.ID, Priority: PriorityUrgent,
+		Title: "Disque plein", Content: "/srv à **97 %**",
+		Embeds: json.RawMessage(`[{"title":"x"}]`), ClickURL: "https://nas.lan",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Duplicate || c.Seq == 0 || c.Message.ID == 0 {
+		t.Fatalf("created = %+v", c)
+	}
+
+	got, err := s.MessageByID(ctx, c.Message.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "Disque plein" || got.Content != "/srv à **97 %**" || got.ContentFormat != FormatMarkdown ||
+		got.Priority != PriorityUrgent || string(got.Embeds) != `[{"title":"x"}]` || string(got.Extras) != "{}" ||
+		got.ClickURL != "https://nas.lan" || *got.TokenID != tok.ID || !got.CreatedAt.Equal(s.now()) {
+		t.Errorf("message = %+v", got)
+	}
+
+	// The event carries the message in its client JSON form.
+	events, err := s.EventsSince(ctx, 0, 10)
+	if err != nil || len(events) != 1 {
+		t.Fatalf("events = %v, %v", events, err)
+	}
+	e := events[0]
+	if e.Seq != c.Seq || e.Type != EventMessageCreated {
+		t.Errorf("event = %+v", e)
+	}
+	var payload struct {
+		Message map[string]any `json:"message"`
+	}
+	if err := json.Unmarshal(e.Payload, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Message["id"] != float64(c.Message.ID) || payload.Message["created_at"] != float64(s.now().UnixMilli()) ||
+		payload.Message["content_format"] != "markdown" {
+		t.Errorf("payload = %s", e.Payload)
+	}
+	for _, hidden := range []string{"extras", "token_id", "dedupe_key"} {
+		if _, ok := payload.Message[hidden]; ok {
+			t.Errorf("payload exposes %s: %s", hidden, e.Payload)
+		}
+	}
+
+	tok, _ = s.TokenByPrefix(ctx, "aaaaaaaa")
+	if tok.LastUsedAt == nil {
+		t.Error("token last_used_at not updated")
+	}
+}
+
+func TestCreateMessageDedupe(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "backups", Name: "Sauvegardes"})
+	a, _ := s.CreateToken(ctx, newToken("aaaaaaaa", "native", ch.ID))
+	b, _ := s.CreateToken(ctx, newToken("bbbbbbbb", "native", ch.ID))
+
+	first, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, TokenID: a.ID, Priority: PriorityNormal, Content: "1", DedupeKey: "k"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, TokenID: a.ID, Priority: PriorityNormal, Content: "2", DedupeKey: "k"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !again.Duplicate || again.Message.ID != first.Message.ID || again.Message.Content != "1" || again.Seq != 0 {
+		t.Errorf("duplicate = %+v", again)
+	}
+
+	// The key is scoped to the token.
+	other, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, TokenID: b.ID, Priority: PriorityNormal, Content: "3", DedupeKey: "k"})
+	if err != nil || other.Duplicate {
+		t.Errorf("same key, other token: %+v, %v", other, err)
+	}
+
+	events, _ := s.EventsSince(ctx, 0, 10)
+	if len(events) != 2 {
+		t.Errorf("events = %d, want 2 (no event for a duplicate)", len(events))
+	}
+	if events[0].Seq >= events[1].Seq {
+		t.Errorf("seq not increasing: %d, %d", events[0].Seq, events[1].Seq)
+	}
+}
+
+func TestCreateMessageRejects(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "backups", Name: "Sauvegardes"})
+
+	tests := []struct {
+		name string
+		nm   NewMessage
+		want error
+	}{
+		{"bad priority", NewMessage{ChannelID: ch.ID, Priority: "loud"}, ErrInvalid},
+		{"bad format", NewMessage{ChannelID: ch.ID, Priority: PriorityNormal, ContentFormat: "html"}, ErrInvalid},
+		{"bad embeds", NewMessage{ChannelID: ch.ID, Priority: PriorityNormal, Embeds: json.RawMessage("[")}, ErrInvalid},
+		{"unknown channel", NewMessage{ChannelID: 999, Priority: PriorityNormal}, ErrNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := s.CreateMessage(ctx, tt.nm); !errors.Is(err, tt.want) {
+				t.Errorf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestDeleteChannelDeletesMessages(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "tmp", Name: "Tmp"})
+	c, _ := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, Priority: PriorityNormal, Content: "x"})
+	if err := s.DeleteChannel(ctx, ch.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.MessageByID(ctx, c.Message.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("message survived its channel: %v", err)
+	}
+}

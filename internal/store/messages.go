@@ -1,0 +1,244 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// Message priorities, as sent by the scripts.
+const (
+	PrioritySilent = "silent"
+	PriorityNormal = "normal"
+	PriorityUrgent = "urgent"
+)
+
+// Content formats.
+const (
+	FormatMarkdown = "markdown"
+	FormatText     = "text"
+)
+
+// Event types written to the event log.
+const (
+	EventMessageCreated = "message.created"
+)
+
+// Message is a stored message. Its JSON form is the one sent to clients
+// (events, API): dates in Unix milliseconds, empty fields left out.
+type Message struct {
+	ID            int64           `json:"id"`
+	ChannelID     int64           `json:"channel_id"`
+	TokenID       *int64          `json:"-"`
+	Priority      string          `json:"priority"`
+	Title         string          `json:"title,omitempty"`
+	Content       string          `json:"content,omitempty"`
+	ContentFormat string          `json:"content_format"`
+	Embeds        json.RawMessage `json:"embeds"`
+	AuthorName    string          `json:"author_name,omitempty"`
+	AuthorIcon    string          `json:"author_icon,omitempty"`
+	ClickURL      string          `json:"click_url,omitempty"`
+	Extras        json.RawMessage `json:"-"` // original Gotify extras, returned as is by the Gotify API
+	DedupeKey     string          `json:"-"`
+	CreatedAt     time.Time       `json:"-"`
+	CreatedAtMs   int64           `json:"created_at"`
+}
+
+// NewMessage holds a validated message to store. Validation of the content
+// (embeds, lengths, URLs) is the job of the ingest package.
+type NewMessage struct {
+	ChannelID     int64
+	TokenID       int64 // 0: no token (import, tests)
+	Priority      string
+	Title         string
+	Content       string
+	ContentFormat string // empty means FormatMarkdown
+	Embeds        json.RawMessage
+	AuthorName    string
+	AuthorIcon    string
+	ClickURL      string
+	Extras        json.RawMessage
+	DedupeKey     string
+}
+
+// Created is the result of CreateMessage.
+type Created struct {
+	Message Message
+	// Seq is the event log position of message.created. It is 0 when the
+	// message is a duplicate (Duplicate is then true and Message is the
+	// message stored the first time).
+	Seq       int64
+	Duplicate bool
+}
+
+func (nm *NewMessage) validate() error {
+	switch nm.Priority {
+	case PrioritySilent, PriorityNormal, PriorityUrgent:
+	default:
+		return fmt.Errorf("%w: priority %q", ErrInvalid, nm.Priority)
+	}
+	if nm.ContentFormat == "" {
+		nm.ContentFormat = FormatMarkdown
+	}
+	if nm.ContentFormat != FormatMarkdown && nm.ContentFormat != FormatText {
+		return fmt.Errorf("%w: content format %q", ErrInvalid, nm.ContentFormat)
+	}
+	if len(nm.Embeds) == 0 {
+		nm.Embeds = json.RawMessage("[]")
+	}
+	if len(nm.Extras) == 0 {
+		nm.Extras = json.RawMessage("{}")
+	}
+	if !json.Valid(nm.Embeds) || !json.Valid(nm.Extras) {
+		return fmt.Errorf("%w: embeds and extras must be JSON", ErrInvalid)
+	}
+	return nil
+}
+
+// CreateMessage stores a message and its message.created event in one
+// transaction, and records that the token was used. With a dedupe key
+// already seen for the same token, nothing is written and the first
+// message is returned.
+func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, error) {
+	if err := nm.validate(); err != nil {
+		return Created{}, err
+	}
+	var tokenID *int64
+	if nm.TokenID != 0 {
+		tokenID = &nm.TokenID
+	}
+	var out Created
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		if nm.DedupeKey != "" && tokenID != nil {
+			m, err := scanMessage(tx.QueryRowContext(ctx,
+				"SELECT "+messageColumns+" FROM messages WHERE token_id = ? AND dedupe_key = ?",
+				*tokenID, nm.DedupeKey))
+			if err == nil {
+				out = Created{Message: m, Duplicate: true}
+				return nil
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
+
+		now := s.now()
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO messages (channel_id, token_id, priority, title, content, content_format, embeds,
+			                      author_name, author_icon, click_url, extras, dedupe_key, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
+			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.ClickURL),
+			string(nm.Extras), nullString(nm.DedupeKey), now.UnixMilli())
+		if isForeignKeyViolation(err) {
+			return fmt.Errorf("channel %d or token: %w", nm.ChannelID, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		m := Message{
+			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority,
+			Title: nm.Title, Content: nm.Content, ContentFormat: nm.ContentFormat, Embeds: nm.Embeds,
+			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, ClickURL: nm.ClickURL,
+			Extras: nm.Extras, DedupeKey: nm.DedupeKey,
+			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
+		}
+		seq, err := appendEvent(ctx, tx, now.UnixMilli(), EventMessageCreated, map[string]any{"message": m})
+		if err != nil {
+			return err
+		}
+		if tokenID != nil {
+			if _, err := tx.ExecContext(ctx,
+				"UPDATE ingest_tokens SET last_used_at = ? WHERE id = ?", now.UnixMilli(), *tokenID); err != nil {
+				return err
+			}
+		}
+		out = Created{Message: m, Seq: seq}
+		return nil
+	})
+	return out, err
+}
+
+func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload any) (int64, error) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return 0, err
+	}
+	res, err := tx.ExecContext(ctx,
+		"INSERT INTO events (type, payload, created_at) VALUES (?, ?, ?)", typ, string(body), at)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+const messageColumns = `id, channel_id, token_id, priority, COALESCE(title, ''), COALESCE(content, ''),
+	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(click_url, ''),
+	extras, COALESCE(dedupe_key, ''), created_at`
+
+func scanMessage(r rowScanner) (Message, error) {
+	var (
+		m              Message
+		token          sql.NullInt64
+		embeds, extras string
+	)
+	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Title, &m.Content, &m.ContentFormat,
+		&embeds, &m.AuthorName, &m.AuthorIcon, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs); err != nil {
+		return Message{}, err
+	}
+	if token.Valid {
+		m.TokenID = &token.Int64
+	}
+	m.Embeds = json.RawMessage(embeds)
+	m.Extras = json.RawMessage(extras)
+	m.CreatedAt = time.UnixMilli(m.CreatedAtMs)
+	return m, nil
+}
+
+// MessageByID returns one message.
+func (s *Store) MessageByID(ctx context.Context, id int64) (Message, error) {
+	m, err := scanMessage(s.db.QueryRowContext(ctx, "SELECT "+messageColumns+" FROM messages WHERE id = ?", id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Message{}, fmt.Errorf("message %d: %w", id, ErrNotFound)
+	}
+	return m, err
+}
+
+// Event is one entry of the event log.
+type Event struct {
+	Seq       int64
+	Type      string
+	Payload   json.RawMessage
+	CreatedAt time.Time
+}
+
+// EventsSince returns up to limit events with a seq greater than since, in
+// order.
+func (s *Store) EventsSince(ctx context.Context, since int64, limit int) ([]Event, error) {
+	rows, err := s.db.QueryContext(ctx,
+		"SELECT seq, type, payload, created_at FROM events WHERE seq > ? ORDER BY seq LIMIT ?", since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Event
+	for rows.Next() {
+		var e Event
+		var payload string
+		var at int64
+		if err := rows.Scan(&e.Seq, &e.Type, &payload, &at); err != nil {
+			return nil, err
+		}
+		e.Payload = json.RawMessage(payload)
+		e.CreatedAt = time.UnixMilli(at)
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
