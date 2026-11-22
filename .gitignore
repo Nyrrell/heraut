@@ -1,0 +1,12 @@
+# Build output
+/bin/
+/web/dist/
+/web/node_modules/
+
+# Local data and secrets
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+.env
