@@ -191,3 +191,15 @@ func TestLoadOIDC(t *testing.T) {
 		t.Errorf("missing issuer: err = %v", err)
 	}
 }
+
+func TestLoadGotifyCompat(t *testing.T) {
+	for raw, want := range map[string]bool{"": false, "true": true, "1": true, "false": false} {
+		cfg, err := Load(env(map[string]string{"HERAUT_PUBLIC_URL": "https://h.example.org", "HERAUT_GOTIFY_CLIENT_COMPAT": raw}))
+		if err != nil || cfg.GotifyClientCompat != want {
+			t.Errorf("%q: compat = %v, err = %v; want %v", raw, cfg.GotifyClientCompat, err, want)
+		}
+	}
+	if _, err := Load(env(map[string]string{"HERAUT_PUBLIC_URL": "https://h.example.org", "HERAUT_GOTIFY_CLIENT_COMPAT": "yes please"})); err == nil {
+		t.Error("invalid value accepted")
+	}
+}

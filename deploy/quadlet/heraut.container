@@ -8,6 +8,7 @@
 #   podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
 #   podman exec heraut /heraut admin token create backup-nas --channel backups
 #   podman exec heraut /heraut admin login-link       (if Authelia is down)
+#   podman exec heraut /heraut admin device pair-gotify (password for the Gotify app)
 
 [Unit]
 Description=heraut - personal notification hub
@@ -29,6 +30,8 @@ Environment=HERAUT_PUBLIC_URL=https://heraut.example.org
 # Caddy's address range on that network: X-Forwarded-For is only trusted from there.
 Environment=HERAUT_TRUSTED_PROXIES=10.89.0.0/24
 Environment=HERAUT_LOG_LEVEL=info
+# Lets the Gotify Android app connect during the migration (transitional).
+Environment=HERAUT_GOTIFY_CLIENT_COMPAT=false
 
 # Login through Authelia (OIDC). Without these settings, only rescue links
 # (podman exec heraut /heraut admin login-link) can open a session.

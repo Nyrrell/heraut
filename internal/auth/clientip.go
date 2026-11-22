@@ -90,8 +90,20 @@ func (l *ipLimiter) allow(ip netip.Addr) bool {
 	return b.AllowN(now, 1)
 }
 
+// AllowAttempt takes one attempt from the client IP's budget (5 per
+// minute). Other packages call it before checking a secret sent without a
+// session (Gotify pairing codes).
+func (s *Service) AllowAttempt(r *http.Request) bool {
+	return s.ipLimit.allow(ClientIP(r, s.trusted))
+}
+
+// TrustedProxies returns the proxies whose X-Forwarded-For is believed.
+func (s *Service) TrustedProxies() []netip.Prefix {
+	return s.trusted
+}
+
 func (s *Service) allowAttempt(w http.ResponseWriter, r *http.Request) bool {
-	if s.ipLimit.allow(ClientIP(r, s.trusted)) {
+	if s.AllowAttempt(r) {
 		return true
 	}
 	w.Header().Set("Retry-After", "60")

@@ -44,6 +44,8 @@ const usage = `usage: heraut admin <command>
                                     for when Authelia is unavailable
   device list
   device revoke <id>
+  device pair-gotify [--device-name NAME]   pairing code for the Gotify app
+                                    (its password), valid 10 minutes
 
 Environment: HERAUT_DATA_DIR (database location), HERAUT_PUBLIC_URL
 (used to print full URLs; required by login-link).`
@@ -85,19 +87,20 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 	}
 	type handler func(context.Context, *store.Store, []string, Env, io.Writer) error
 	handlers := map[string]handler{
-		"category create": categoryCreate,
-		"category list":   categoryList,
-		"category delete": categoryDelete,
-		"channel create":  channelCreate,
-		"channel list":    channelList,
-		"channel delete":  channelDelete,
-		"token create":    tokenCreate,
-		"token list":      tokenList,
-		"token revoke":    tokenRevoke,
-		"token delete":    tokenDelete,
-		"login-link ":     loginLink,
-		"device list":     deviceList,
-		"device revoke":   deviceRevoke,
+		"category create":    categoryCreate,
+		"category list":      categoryList,
+		"category delete":    categoryDelete,
+		"channel create":     channelCreate,
+		"channel list":       channelList,
+		"channel delete":     channelDelete,
+		"token create":       tokenCreate,
+		"token list":         tokenList,
+		"token revoke":       tokenRevoke,
+		"token delete":       tokenDelete,
+		"login-link ":        loginLink,
+		"device list":        deviceList,
+		"device revoke":      deviceRevoke,
+		"device pair-gotify": devicePairGotify,
 	}
 	h, ok := handlers[args[0]+" "+args[1]]
 	if !ok {
