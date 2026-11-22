@@ -72,14 +72,26 @@ func (s *Service) handlePairingCode(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = k.defaultName
 	}
-	code := tokens.NewPairingCode()
-	expires, err := s.store.CreateOneTimeCode(r.Context(), k.code, tokens.Hash(code), name, pairingTTL)
+	code, expires, err := CreatePairingCode(r.Context(), s.store, k.code, name)
 	if err != nil {
 		s.log.Error("pairing code", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal", "internal error")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"code": code, "expires_at": expires.UnixMilli()})
+}
+
+// CreatePairingCode makes a pairing code of a kind (store.CodePair*),
+// valid 10 minutes. It is exported for the admin command.
+func CreatePairingCode(ctx context.Context, st *store.Store, kind, deviceName string) (string, time.Time, error) {
+	code := tokens.NewPairingCode()
+	expires, err := st.CreateOneTimeCode(ctx, kind, tokens.Hash(code), deviceName, pairingTTL)
+	return code, expires, err
+}
+
+// CheckPairingCode reports whether a typed code is valid, without using it.
+func (s *Service) CheckPairingCode(ctx context.Context, kind, typed string) (bool, error) {
+	return s.store.CheckOneTimeCode(ctx, kind, tokens.Hash(tokens.NormalizePairingCode(typed)))
 }
 
 // ConsumePairingCode checks a code typed into an app (step 5: Gotify
@@ -153,6 +165,16 @@ func (s *Service) handleDevices(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, len(devices))
 	for i, d := range devices {
 		out[i] = deviceJSON(d, p.Device.ID)
+		transports, err := s.store.DeviceTransports(r.Context(), d.ID)
+		if err != nil {
+			s.log.Error("device transports", "error", err)
+			writeError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if transports == nil {
+			transports = []store.DeviceTransport{}
+		}
+		out[i]["transports"] = transports
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"devices": out})
 }

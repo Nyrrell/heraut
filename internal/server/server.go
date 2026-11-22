@@ -13,11 +13,13 @@ import (
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
+	"github.com/nyrrell/heraut/internal/transport/gotifyws"
 )
 
 type options struct {
-	hub  *hub.Hub
-	ping time.Duration
+	hub     *hub.Hub
+	ping    time.Duration
+	version string
 }
 
 // Option changes how New builds the handler.
@@ -30,10 +32,13 @@ func WithHub(h *hub.Hub) Option { return func(o *options) { o.hub = h } }
 // WithPingInterval changes the SSE heartbeat (tests).
 func WithPingInterval(d time.Duration) Option { return func(o *options) { o.ping = d } }
 
+// WithVersion sets the build version shown by the Gotify GET /version.
+func WithVersion(v string) Option { return func(o *options) { o.version = v } }
+
 // New returns the root HTTP handler. It registers the hub as the store's
 // event notifier.
 func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option) http.Handler {
-	o := options{}
+	o := options{version: "dev"}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -52,6 +57,9 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 		clientAPI.SetPingInterval(o.ping)
 	}
 	clientAPI.Register(mux)
+	if cfg.GotifyClientCompat {
+		gotifyws.New(st, authSvc, o.hub, logger, cfg.PublicURL.String(), o.version).Register(mux)
+	}
 	mux.HandleFunc("GET /{$}", authSvc.HandleHome)
 
 	var h http.Handler = mux

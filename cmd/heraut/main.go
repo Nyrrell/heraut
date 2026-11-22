@@ -94,7 +94,7 @@ func serve() int {
 
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           server.New(cfg, logger, st, server.WithHub(realtime)),
+		Handler:           server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.
@@ -104,6 +104,9 @@ func serve() int {
 
 	errCh := make(chan error, 1)
 	go func() {
+		if cfg.GotifyClientCompat {
+			logger.Info("gotify client compatibility enabled")
+		}
 		logger.Info("listening", "addr", cfg.Listen, "public_url", cfg.PublicURL.String(), "version", version)
 		errCh <- srv.ListenAndServe()
 	}()
