@@ -3,6 +3,10 @@
 #
 # The real deployment lives in the infrastructure repository; this file
 # documents the expected settings.
+#
+# Administration runs inside the container, on the same database:
+#   podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
+#   podman exec heraut /heraut admin token create backup-nas --channel backups
 
 [Unit]
 Description=heraut - personal notification hub

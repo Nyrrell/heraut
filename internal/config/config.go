@@ -40,7 +40,7 @@ type Config struct {
 func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		Listen:  valueOr(getenv("HERAUT_LISTEN"), defaultListen),
-		DataDir: valueOr(getenv("HERAUT_DATA_DIR"), defaultDataDir),
+		DataDir: DataDir(getenv),
 	}
 
 	var errs []error
@@ -137,6 +137,12 @@ func parseTrustedProxies(raw string) ([]netip.Prefix, error) {
 		prefixes = append(prefixes, netip.PrefixFrom(addr, addr.BitLen()))
 	}
 	return prefixes, nil
+}
+
+// DataDir returns HERAUT_DATA_DIR or its default. The admin commands only
+// need this setting, so they do not go through Load.
+func DataDir(getenv func(string) string) string {
+	return valueOr(getenv("HERAUT_DATA_DIR"), defaultDataDir)
 }
 
 // HealthcheckURL returns the local URL the healthcheck command should probe

@@ -3,6 +3,7 @@
 // Usage:
 //
 //	heraut [serve]      start the HTTP server (default)
+//	heraut admin ...    manage channels, categories and ingest tokens
 //	heraut healthcheck  probe the local server; exit 0 when healthy
 //	heraut version      print the build version
 package main
@@ -14,18 +15,21 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/admin"
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/logging"
 	"github.com/nyrrell/heraut/internal/server"
+	"github.com/nyrrell/heraut/internal/store"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-const usage = "usage: heraut [serve|healthcheck|version]"
+const usage = "usage: heraut [serve|admin|healthcheck|version]"
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -39,6 +43,9 @@ func run(args []string) int {
 	switch cmd {
 	case "serve":
 		return serve()
+	case "admin":
+		env := admin.Env{DataDir: config.DataDir(os.Getenv), PublicURL: os.Getenv("HERAUT_PUBLIC_URL")}
+		return admin.Run(context.Background(), args[1:], env, os.Stdout, os.Stderr)
 	case "healthcheck":
 		return healthcheck()
 	case "version":
@@ -61,6 +68,25 @@ func serve() int {
 	}
 	logger := logging.New(os.Stderr, cfg.LogLevel)
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// Opening the store applies pending migrations, and fails early when
+	// the data directory is not writable (bind mount permissions).
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		logger.Error("data directory", "path", cfg.DataDir, "error", err)
+		return 1
+	}
+	dbPath := filepath.Join(cfg.DataDir, store.FileName)
+	st, err := store.Open(ctx, dbPath)
+	if err != nil {
+		logger.Error("open database", "path", dbPath, "error", err)
+		return 1
+	}
+	defer st.Close()
+	schema, _ := st.SchemaVersion(ctx)
+	logger.Info("database ready", "path", dbPath, "schema_version", schema)
+
 	srv := &http.Server{
 		Addr:              cfg.Listen,
 		Handler:           server.New(cfg, logger),
@@ -68,9 +94,6 @@ func serve() int {
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	errCh := make(chan error, 1)
 	go func() {
