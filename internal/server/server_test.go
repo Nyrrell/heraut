@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nyrrell/notifier/internal/config"
-	"github.com/nyrrell/notifier/internal/logging"
+	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/logging"
 )
 
 func newTestServer(t *testing.T) (http.Handler, *bytes.Buffer) {

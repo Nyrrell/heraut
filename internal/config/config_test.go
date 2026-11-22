@@ -13,7 +13,7 @@ func env(m map[string]string) func(string) string {
 
 func TestLoadDefaults(t *testing.T) {
 	cfg, err := Load(env(map[string]string{
-		"NOTIFIER_PUBLIC_URL": "https://notify.example.org/",
+		"HERAUT_PUBLIC_URL": "https://heraut.example.org/",
 	}))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -24,7 +24,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DataDir != "/data" {
 		t.Errorf("DataDir = %q, want /data", cfg.DataDir)
 	}
-	if got := cfg.PublicURL.String(); got != "https://notify.example.org" {
+	if got := cfg.PublicURL.String(); got != "https://heraut.example.org" {
 		t.Errorf("PublicURL = %q, want trailing slash removed", got)
 	}
 	if cfg.LogLevel != slog.LevelInfo {
@@ -37,11 +37,11 @@ func TestLoadDefaults(t *testing.T) {
 
 func TestLoadAllSettings(t *testing.T) {
 	cfg, err := Load(env(map[string]string{
-		"NOTIFIER_LISTEN":          "127.0.0.1:9000",
-		"NOTIFIER_PUBLIC_URL":      "https://notify.example.org",
-		"NOTIFIER_DATA_DIR":        "/var/lib/notifier",
-		"NOTIFIER_TRUSTED_PROXIES": "10.89.0.0/24, 192.168.1.10 ,fd00::1",
-		"NOTIFIER_LOG_LEVEL":       "DEBUG",
+		"HERAUT_LISTEN":          "127.0.0.1:9000",
+		"HERAUT_PUBLIC_URL":      "https://heraut.example.org",
+		"HERAUT_DATA_DIR":        "/var/lib/heraut",
+		"HERAUT_TRUSTED_PROXIES": "10.89.0.0/24, 192.168.1.10 ,fd00::1",
+		"HERAUT_LOG_LEVEL":       "DEBUG",
 	}))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -69,21 +69,21 @@ func TestLoadPublicURL(t *testing.T) {
 		raw     string
 		wantErr string // empty means valid
 	}{
-		{"https://notify.example.org", ""},
+		{"https://heraut.example.org", ""},
 		{"http://localhost:8080", ""},
 		{"http://127.0.0.1:8080", ""},
 		{"http://[::1]:8080", ""},
 		{"", "required"},
-		{"http://notify.example.org", "must use https"},
-		{"ftp://notify.example.org", "unsupported scheme"},
-		{"notify.example.org", "absolute URL"},
-		{"https://notify.example.org/notifier", "must not contain a path"},
-		{"https://notify.example.org/?a=b", "must not contain"},
-		{"https://user:pass@notify.example.org", "must not contain"},
+		{"http://heraut.example.org", "must use https"},
+		{"ftp://heraut.example.org", "unsupported scheme"},
+		{"heraut.example.org", "absolute URL"},
+		{"https://heraut.example.org/heraut", "must not contain a path"},
+		{"https://heraut.example.org/?a=b", "must not contain"},
+		{"https://user:pass@heraut.example.org", "must not contain"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.raw, func(t *testing.T) {
-			_, err := Load(env(map[string]string{"NOTIFIER_PUBLIC_URL": tt.raw}))
+			_, err := Load(env(map[string]string{"HERAUT_PUBLIC_URL": tt.raw}))
 			switch {
 			case tt.wantErr == "" && err != nil:
 				t.Errorf("unexpected error: %v", err)
@@ -98,14 +98,14 @@ func TestLoadPublicURL(t *testing.T) {
 
 func TestLoadReportsAllErrors(t *testing.T) {
 	_, err := Load(env(map[string]string{
-		"NOTIFIER_LISTEN":          "no-port",
-		"NOTIFIER_TRUSTED_PROXIES": "not-an-ip",
-		"NOTIFIER_LOG_LEVEL":       "verbose",
+		"HERAUT_LISTEN":          "no-port",
+		"HERAUT_TRUSTED_PROXIES": "not-an-ip",
+		"HERAUT_LOG_LEVEL":       "verbose",
 	}))
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	for _, name := range []string{"NOTIFIER_LISTEN", "NOTIFIER_PUBLIC_URL", "NOTIFIER_TRUSTED_PROXIES", "NOTIFIER_LOG_LEVEL"} {
+	for _, name := range []string{"HERAUT_LISTEN", "HERAUT_PUBLIC_URL", "HERAUT_TRUSTED_PROXIES", "HERAUT_LOG_LEVEL"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error does not mention %s: %v", name, err)
 		}

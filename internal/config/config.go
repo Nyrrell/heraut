@@ -1,6 +1,6 @@
-// Package config loads notifier's configuration from environment variables.
+// Package config loads heraut's configuration from environment variables.
 //
-// Every setting has the NOTIFIER_ prefix. Load never reads the process
+// Every setting has the HERAUT_ prefix. Load never reads the process
 // environment directly: it takes a getenv function so tests can pass a map.
 package config
 
@@ -23,7 +23,7 @@ const (
 type Config struct {
 	// Listen is the TCP address the HTTP server binds to, e.g. ":8080".
 	Listen string
-	// PublicURL is the external HTTPS URL users and scripts reach notifier at.
+	// PublicURL is the external HTTPS URL users and scripts reach heraut at.
 	// It has no trailing slash and no path.
 	PublicURL *url.URL
 	// DataDir holds the database, cached images and VAPID keys.
@@ -39,31 +39,31 @@ type Config struct {
 // setting at once rather than stopping at the first one.
 func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
-		Listen:  valueOr(getenv("NOTIFIER_LISTEN"), defaultListen),
-		DataDir: valueOr(getenv("NOTIFIER_DATA_DIR"), defaultDataDir),
+		Listen:  valueOr(getenv("HERAUT_LISTEN"), defaultListen),
+		DataDir: valueOr(getenv("HERAUT_DATA_DIR"), defaultDataDir),
 	}
 
 	var errs []error
 
 	if _, _, err := net.SplitHostPort(cfg.Listen); err != nil {
-		errs = append(errs, fmt.Errorf("NOTIFIER_LISTEN: %w", err))
+		errs = append(errs, fmt.Errorf("HERAUT_LISTEN: %w", err))
 	}
 
-	publicURL, err := parsePublicURL(getenv("NOTIFIER_PUBLIC_URL"))
+	publicURL, err := parsePublicURL(getenv("HERAUT_PUBLIC_URL"))
 	if err != nil {
-		errs = append(errs, fmt.Errorf("NOTIFIER_PUBLIC_URL: %w", err))
+		errs = append(errs, fmt.Errorf("HERAUT_PUBLIC_URL: %w", err))
 	}
 	cfg.PublicURL = publicURL
 
-	proxies, err := parseTrustedProxies(getenv("NOTIFIER_TRUSTED_PROXIES"))
+	proxies, err := parseTrustedProxies(getenv("HERAUT_TRUSTED_PROXIES"))
 	if err != nil {
-		errs = append(errs, fmt.Errorf("NOTIFIER_TRUSTED_PROXIES: %w", err))
+		errs = append(errs, fmt.Errorf("HERAUT_TRUSTED_PROXIES: %w", err))
 	}
 	cfg.TrustedProxies = proxies
 
-	if raw := getenv("NOTIFIER_LOG_LEVEL"); raw != "" {
+	if raw := getenv("HERAUT_LOG_LEVEL"); raw != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {
-			errs = append(errs, fmt.Errorf("NOTIFIER_LOG_LEVEL: %w", err))
+			errs = append(errs, fmt.Errorf("HERAUT_LOG_LEVEL: %w", err))
 		}
 	}
 
@@ -75,10 +75,10 @@ func Load(getenv func(string) string) (Config, error) {
 
 // parsePublicURL requires an absolute https URL without path, query or
 // fragment. Plain http is accepted only for loopback hosts, for local
-// development: notifier must never be exposed without TLS.
+// development: heraut must never be exposed without TLS.
 func parsePublicURL(raw string) (*url.URL, error) {
 	if raw == "" {
-		return nil, errors.New("required (e.g. https://notify.example.org)")
+		return nil, errors.New("required (e.g. https://heraut.example.org)")
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -97,7 +97,7 @@ func parsePublicURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("unsupported scheme %q", u.Scheme)
 	}
 	if strings.TrimSuffix(u.Path, "/") != "" {
-		return nil, errors.New("must not contain a path: notifier is served at the root of its domain")
+		return nil, errors.New("must not contain a path: heraut is served at the root of its domain")
 	}
 	if u.RawQuery != "" || u.Fragment != "" || u.User != nil {
 		return nil, errors.New("must not contain credentials, a query or a fragment")

@@ -1,5 +1,5 @@
 // Package logging builds the structured logger and masks secrets in the
-// values notifier logs.
+// values heraut logs.
 //
 // Rule: request headers are never logged, and URLs are always passed
 // through RedactURL first. Senders put their token in the query string

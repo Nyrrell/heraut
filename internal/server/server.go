@@ -1,4 +1,4 @@
-// Package server assembles notifier's HTTP handler: routes and the
+// Package server assembles heraut's HTTP handler: routes and the
 // middleware shared by every route.
 package server
 
@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/nyrrell/notifier/internal/config"
+	"github.com/nyrrell/heraut/internal/config"
 )
 
 // New returns the root HTTP handler.

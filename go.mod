@@ -1,3 +1,3 @@
-module github.com/nyrrell/notifier
+module github.com/nyrrell/heraut
 
 go 1.27
