@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
@@ -16,6 +17,9 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	ingest.New(st, logger).Register(mux)
+	authSvc := auth.New(cfg, st, logger)
+	authSvc.Register(mux)
+	mux.HandleFunc("GET /{$}", authSvc.HandleHome)
 
 	var h http.Handler = mux
 	h = logRequests(logger, h)
