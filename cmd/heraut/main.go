@@ -89,7 +89,7 @@ func serve() int {
 
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           server.New(cfg, logger),
+		Handler:           server.New(cfg, logger, st),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.

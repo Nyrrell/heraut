@@ -2,22 +2,30 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/logging"
+	"github.com/nyrrell/heraut/internal/store"
 )
 
 func newTestServer(t *testing.T) (http.Handler, *bytes.Buffer) {
 	t.Helper()
 	var logs bytes.Buffer
 	logger := logging.New(&logs, slog.LevelDebug)
-	return New(config.Config{}, logger), &logs
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), store.FileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	return New(config.Config{}, logger, st), &logs
 }
 
 func TestHealthz(t *testing.T) {

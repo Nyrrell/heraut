@@ -7,12 +7,15 @@ import (
 	"net/http"
 
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/ingest"
+	"github.com/nyrrell/heraut/internal/store"
 )
 
 // New returns the root HTTP handler.
-func New(cfg config.Config, logger *slog.Logger) http.Handler {
+func New(cfg config.Config, logger *slog.Logger, st *store.Store) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
+	ingest.New(st, logger).Register(mux)
 
 	var h http.Handler = mux
 	h = logRequests(logger, h)
