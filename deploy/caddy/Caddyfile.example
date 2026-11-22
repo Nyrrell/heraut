@@ -1,0 +1,28 @@
+# Example Caddy site for notifier (Caddy in a container on the same Podman
+# network as notifier).
+
+notify.example.org {
+	encode zstd gzip
+
+	# Discord-style webhook URLs carry the token in the path
+	# (/api/webhooks/{id}/{token}): do not write them to the access log.
+	@webhooks path /api/webhooks/*
+	log_skip @webhooks
+
+	reverse_proxy notifier:8080 {
+		# Server-Sent Events: send each event as soon as it is written.
+		flush_interval -1
+	}
+
+	log {
+		output stdout
+		format filter {
+			# Gotify scripts often pass ?token=...
+			request>uri query {
+				replace token REDACTED
+			}
+			# Caddy already redacts Authorization and Cookie; Gotify uses its own header.
+			request>headers>X-Gotify-Key delete
+		}
+	}
+}

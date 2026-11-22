@@ -1,0 +1,70 @@
+// Package logging builds the structured logger and masks secrets in the
+// values notifier logs.
+//
+// Rule: request headers are never logged, and URLs are always passed
+// through RedactURL first. Senders put their token in the query string
+// (Gotify ?token=) or in the path (Discord /api/webhooks/{id}/{token}).
+package logging
+
+import (
+	"io"
+	"log/slog"
+	"net/url"
+	"strings"
+)
+
+// Redacted replaces every masked secret.
+const Redacted = "***"
+
+// secretQueryKeys are query parameters that carry a credential.
+// Keys are compared case-insensitively.
+var secretQueryKeys = map[string]bool{
+	"token": true,
+}
+
+// New returns a JSON logger writing to w.
+func New(w io.Writer, level slog.Level) *slog.Logger {
+	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level}))
+}
+
+// RedactURL returns the path and query of u with credentials masked.
+// The scheme and host are left out: they carry no useful information for a
+// request log.
+func RedactURL(u *url.URL) string {
+	path := redactPath(u.EscapedPath())
+	if u.RawQuery == "" {
+		return path
+	}
+	return path + "?" + redactQuery(u.RawQuery)
+}
+
+// redactPath masks the token segment of Discord-style webhook paths:
+// /api/webhooks/{id}/{token}[/...].
+func redactPath(path string) string {
+	segments := strings.Split(path, "/")
+	// segments[0] is empty because the path starts with "/".
+	if len(segments) >= 5 && segments[1] == "api" && segments[2] == "webhooks" && segments[4] != "" {
+		segments[4] = Redacted
+		return strings.Join(segments, "/")
+	}
+	return path
+}
+
+// redactQuery masks the value of secret parameters. It works on the raw
+// query so that the order and encoding of other parameters are kept, and so
+// that a malformed query is still masked rather than dropped.
+func redactQuery(raw string) string {
+	parts := strings.Split(raw, "&")
+	for i, part := range parts {
+		key, _, hasValue := strings.Cut(part, "=")
+		if decoded, err := url.QueryUnescape(key); err == nil {
+			key = decoded
+		}
+		if secretQueryKeys[strings.ToLower(key)] {
+			if hasValue {
+				parts[i] = part[:strings.IndexByte(part, '=')] + "=" + Redacted
+			}
+		}
+	}
+	return strings.Join(parts, "&")
+}
