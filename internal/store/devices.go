@@ -172,6 +172,18 @@ func (s *Store) SessionByTokenHash(ctx context.Context, hash []byte) (Session, D
 	return sess, d, nil
 }
 
+// SessionValid reports whether a session still exists, has not expired,
+// and belongs to a device that was not revoked. Long-lived streams check
+// it to close as soon as a device is revoked.
+func (s *Store) SessionValid(ctx context.Context, id int64) (bool, error) {
+	var ok bool
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM sessions s JOIN devices d ON d.id = s.device_id
+		               WHERE s.id = ? AND d.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > ?))`,
+		id, s.nowMs()).Scan(&ok)
+	return ok, err
+}
+
 // TouchSession records activity. When newExpiry is not nil, the session
 // expiry slides to it.
 func (s *Store) TouchSession(ctx context.Context, sess Session, newExpiry *time.Time) error {
@@ -193,7 +205,8 @@ func (s *Store) TouchSession(ctx context.Context, sess Session, newExpiry *time.
 
 // DeleteSession closes one session (logout). The device stays listed.
 func (s *Store) DeleteSession(ctx context.Context, id int64) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
+	// inEventTx: wakes the open streams, which then see the session is gone.
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
 		var device int64
 		err := tx.QueryRowContext(ctx, "DELETE FROM sessions WHERE id = ? RETURNING device_id", id).Scan(&device)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -235,7 +248,8 @@ func (s *Store) Devices(ctx context.Context) ([]Device, error) {
 // RevokeDevice revokes a device and deletes all its sessions: every
 // request it makes afterwards gets a 401.
 func (s *Store) RevokeDevice(ctx context.Context, id int64) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
+	// inEventTx: wakes the open streams, which then see the device is revoked.
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
 		now := s.nowMs()
 		res, err := tx.ExecContext(ctx, "UPDATE devices SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?", now, id)
 		if err != nil {

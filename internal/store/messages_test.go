@@ -36,7 +36,7 @@ func TestCreateMessage(t *testing.T) {
 	}
 
 	// The event carries the message in its client JSON form.
-	events, err := s.EventsSince(ctx, 0, 10)
+	events, err := s.EventsSince(ctx, c.Seq-1, 10)
 	if err != nil || len(events) != 1 {
 		t.Fatalf("events = %v, %v", events, err)
 	}
@@ -91,7 +91,7 @@ func TestCreateMessageDedupe(t *testing.T) {
 		t.Errorf("same key, other token: %+v, %v", other, err)
 	}
 
-	events, _ := s.EventsSince(ctx, 0, 10)
+	events, _ := s.EventsSince(ctx, first.Seq-1, 10)
 	if len(events) != 2 {
 		t.Errorf("events = %d, want 2 (no event for a duplicate)", len(events))
 	}

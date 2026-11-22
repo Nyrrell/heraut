@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver (pure Go, no CGO)
@@ -42,6 +43,27 @@ var migrationFiles embed.FS
 type Store struct {
 	db  *sql.DB
 	now func() time.Time
+	// notify is called after a transaction that may have appended to the
+	// event log has committed (see SetNotifier).
+	notify atomic.Pointer[func()]
+}
+
+// SetNotifier registers the function called after every committed write
+// to the event log. The real-time hub uses it to wake its streams, which
+// then read the new events from the database.
+func (s *Store) SetNotifier(fn func()) {
+	s.notify.Store(&fn)
+}
+
+// inEventTx is inTx for writes that append events.
+func (s *Store) inEventTx(ctx context.Context, fn func(*sql.Tx) error) error {
+	if err := s.inTx(ctx, fn); err != nil {
+		return err
+	}
+	if fn := s.notify.Load(); fn != nil {
+		(*fn)()
+	}
+	return nil
 }
 
 // Open opens (or creates) the database at path and applies pending

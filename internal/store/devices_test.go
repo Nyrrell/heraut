@@ -97,8 +97,15 @@ func TestLogoutAndRevoke(t *testing.T) {
 		t.Errorf("second logout: %v", err)
 	}
 
+	_, sessB, _ := s.SessionByTokenHash(ctx, []byte("b"))
+	if ok, err := s.SessionValid(ctx, sessB.ID); !ok || err != nil {
+		t.Errorf("valid session reported invalid: %v", err)
+	}
 	if err := s.RevokeDevice(ctx, devB.ID); err != nil {
 		t.Fatal(err)
+	}
+	if ok, _ := s.SessionValid(ctx, sessB.ID); ok {
+		t.Error("session of a revoked device reported valid")
 	}
 	if _, _, err := s.SessionByTokenHash(ctx, []byte("b")); !errors.Is(err, ErrNotFound) {
 		t.Errorf("after revoke: %v", err)
