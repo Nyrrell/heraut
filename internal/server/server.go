@@ -14,6 +14,7 @@ import (
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/transport/gotifyws"
+	"github.com/nyrrell/heraut/web"
 )
 
 type options struct {
@@ -60,7 +61,8 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	if cfg.GotifyClientCompat {
 		gotifyws.New(st, authSvc, o.hub, logger, cfg.PublicURL.String(), o.version).Register(mux)
 	}
-	mux.HandleFunc("GET /{$}", authSvc.HandleHome)
+	// The web client; without a build, "/" shows the session placeholder.
+	api.NewSPA(web.Dist(), authSvc.HandleHome).Register(mux)
 
 	var h http.Handler = mux
 	h = logRequests(logger, h)
