@@ -1,0 +1,290 @@
+// Package ingest receives messages from scripts through three APIs:
+//
+//	POST /api/v1/messages                 native API (nt_ tokens)
+//	POST /message                         Gotify-compatible (gt_ tokens)
+//	POST /api/webhooks/{id}/{token}       Discord-compatible subset
+//
+// Each API only accepts tokens of its own kind. All three share the same
+// path: authenticate, rate limit, decode, validate, resolve the channel,
+// store. Only the request and response formats differ.
+package ingest
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/nyrrell/heraut/internal/store"
+	"github.com/nyrrell/heraut/internal/tokens"
+)
+
+const (
+	maxBody       = 256 << 10
+	maxTitle      = 1024
+	maxContent    = 20000
+	maxAuthor     = 80
+	maxDedupeKey  = 128
+	burstPerToken = 20
+)
+
+// Handler serves the ingest endpoints.
+type Handler struct {
+	store   *store.Store
+	log     *slog.Logger
+	limiter *limiter
+}
+
+// New returns the ingest handler.
+func New(st *store.Store, logger *slog.Logger) *Handler {
+	return &Handler{store: st, log: logger, limiter: newLimiter(time.Now)}
+}
+
+// Register adds the ingest routes to mux.
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/v1/messages", h.handleNative)
+	mux.HandleFunc("POST /message", h.handleGotify)
+	mux.HandleFunc("POST /api/webhooks/{id}/{token}", h.handleDiscord)
+}
+
+// apiError is an error answered to the client. Each API writes it in its
+// own format.
+type apiError struct {
+	status     int
+	code       string
+	message    string
+	field      string
+	retryAfter time.Duration
+}
+
+func (e *apiError) Error() string { return e.code + ": " + e.message }
+
+func errInvalid(v *validationError) *apiError {
+	return &apiError{status: http.StatusBadRequest, code: "invalid_request", message: v.message, field: v.field}
+}
+
+var (
+	errMissingToken = &apiError{status: http.StatusUnauthorized, code: "missing_token", message: "no token in the request"}
+	errBadToken     = &apiError{status: http.StatusUnauthorized, code: "invalid_token", message: "unknown token"}
+	errRevoked      = &apiError{status: http.StatusUnauthorized, code: "token_revoked", message: "this token was revoked"}
+	errInternal     = &apiError{status: http.StatusInternalServerError, code: "internal", message: "internal error"}
+)
+
+func errWrongKind(kind string) *apiError {
+	return &apiError{status: http.StatusUnauthorized, code: "wrong_token_kind",
+		message: fmt.Sprintf("this is a %s token: it cannot be used on this API", kind)}
+}
+
+// writeHerautError writes the native error format:
+// {"error": {"code", "message", "field"}}.
+func writeHerautError(w http.ResponseWriter, e *apiError) {
+	body := map[string]string{"code": e.code, "message": e.message}
+	if e.field != "" {
+		body["field"] = e.field
+	}
+	writeError(w, e, map[string]any{"error": body})
+}
+
+func writeError(w http.ResponseWriter, e *apiError, body any) {
+	if e.retryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.retryAfter.Seconds()))))
+	}
+	writeJSON(w, e.status, body)
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+// authenticate checks the presented secret and that the token belongs to
+// this API, then applies the token's rate limit.
+func (h *Handler) authenticate(ctx context.Context, kind, plain string) (store.IngestToken, *apiError) {
+	if plain == "" {
+		return store.IngestToken{}, errMissingToken
+	}
+	tok, err := h.store.TokenBySecretHash(ctx, tokens.Hash(plain))
+	return h.checkToken(tok, err, kind)
+}
+
+func (h *Handler) checkToken(tok store.IngestToken, err error, kind string) (store.IngestToken, *apiError) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return store.IngestToken{}, errBadToken
+	case err != nil:
+		h.log.Error("token lookup", "error", err)
+		return store.IngestToken{}, errInternal
+	case tok.Revoked():
+		return store.IngestToken{}, errRevoked
+	case tok.Kind != kind:
+		return store.IngestToken{}, errWrongKind(tok.Kind)
+	}
+	if ok, wait := h.limiter.allow(tok.ID, tok.RatePerMin); !ok {
+		return store.IngestToken{}, &apiError{status: http.StatusTooManyRequests, code: "rate_limited",
+			message: fmt.Sprintf("more than %d messages per minute for this token", tok.RatePerMin), retryAfter: wait}
+	}
+	return tok, nil
+}
+
+// bearer returns the token of an "Authorization: Bearer" header.
+func bearer(r *http.Request) string {
+	scheme, value, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	return strings.TrimSpace(value)
+}
+
+// limitBody caps the request body. A larger body makes the decoder fail
+// with *http.MaxBytesError, reported by decodeError as 413.
+func limitBody(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+}
+
+// decodeError turns a body decoding error into an API error.
+func decodeError(err error) *apiError {
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		return &apiError{status: http.StatusRequestEntityTooLarge, code: "body_too_large",
+			message: fmt.Sprintf("the body is larger than %d KiB", maxBody>>10)}
+	}
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) {
+		return &apiError{status: http.StatusBadRequest, code: "invalid_request",
+			message: fmt.Sprintf("expected %s, got %s", typeErr.Type, typeErr.Value), field: typeErr.Field}
+	}
+	var syntaxErr *json.SyntaxError
+	if errors.As(err, &syntaxErr) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
+		return &apiError{status: http.StatusBadRequest, code: "invalid_json", message: "the body is not valid JSON: " + err.Error()}
+	}
+	// Errors of custom decoders (Color, priority) and malformed forms.
+	return &apiError{status: http.StatusBadRequest, code: "invalid_request", message: err.Error()}
+}
+
+func decodeJSON(r *http.Request, v any) *apiError {
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		return decodeError(err)
+	}
+	return nil
+}
+
+// submission is a message as decoded from any of the three APIs, before
+// validation.
+type submission struct {
+	channel       string // slug requested by the sender; empty for the token's default
+	priority      string
+	title         string
+	content       string
+	contentFormat string
+	maxContent    int
+	embeds        []Embed
+	authorName    string
+	authorIcon    string
+	clickURL      string
+	extras        json.RawMessage
+	dedupeKey     string
+}
+
+// accept validates a submission, checks that the token may post to the
+// requested channel, and stores the message.
+func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submission) (store.Created, store.Channel, *apiError) {
+	nm, verr := sub.validate()
+	if verr != nil {
+		return store.Created{}, store.Channel{}, errInvalid(verr)
+	}
+	ch, aerr := h.resolveChannel(ctx, tok, sub.channel)
+	if aerr != nil {
+		return store.Created{}, store.Channel{}, aerr
+	}
+	nm.ChannelID = ch.ID
+	nm.TokenID = tok.ID
+	created, err := h.store.CreateMessage(ctx, nm)
+	if err != nil {
+		h.log.Error("store message", "error", err, "token", tok.Prefix)
+		return store.Created{}, store.Channel{}, errInternal
+	}
+	if created.Duplicate {
+		h.log.Info("duplicate message", "id", created.Message.ID, "channel", ch.Slug, "token", tok.Prefix)
+	} else {
+		h.log.Info("message created", "id", created.Message.ID, "seq", created.Seq, "channel", ch.Slug,
+			"priority", created.Message.Priority, "token", tok.Prefix)
+	}
+	return created, ch, nil
+}
+
+func (sub *submission) validate() (store.NewMessage, *validationError) {
+	sub.title = strings.TrimSpace(sub.title)
+	sub.content = strings.TrimSpace(sub.content)
+	sub.authorName = strings.TrimSpace(sub.authorName)
+	if sub.maxContent == 0 {
+		sub.maxContent = maxContent
+	}
+	if sub.priority == "" {
+		sub.priority = store.PriorityNormal
+	}
+	switch sub.priority {
+	case store.PrioritySilent, store.PriorityNormal, store.PriorityUrgent:
+	default:
+		return store.NewMessage{}, invalid("priority", "must be silent, normal or urgent")
+	}
+	for _, err := range []*validationError{
+		checkLen("title", sub.title, maxTitle),
+		checkLen("content", sub.content, sub.maxContent),
+		checkLen("username", sub.authorName, maxAuthor),
+		checkLen("dedupe_key", sub.dedupeKey, maxDedupeKey),
+		checkURL("click_url", sub.clickURL),
+		checkURL("avatar_url", sub.authorIcon),
+	} {
+		if err != nil {
+			return store.NewMessage{}, err
+		}
+	}
+	embeds, err := normalizeEmbeds(sub.embeds)
+	if err != nil {
+		return store.NewMessage{}, err
+	}
+	if sub.title == "" && sub.content == "" && len(sub.embeds) == 0 {
+		return store.NewMessage{}, invalid("", "the message is empty: give a title, a content or an embed")
+	}
+	return store.NewMessage{
+		Priority: sub.priority, Title: sub.title, Content: sub.content, ContentFormat: sub.contentFormat,
+		Embeds: embeds, AuthorName: sub.authorName, AuthorIcon: sub.authorIcon, ClickURL: sub.clickURL,
+		Extras: sub.extras, DedupeKey: sub.dedupeKey,
+	}, nil
+}
+
+// resolveChannel returns the channel a message goes to: the token's default
+// channel, or the requested one if the token's allow list permits it.
+func (h *Handler) resolveChannel(ctx context.Context, tok store.IngestToken, slug string) (store.Channel, *apiError) {
+	var (
+		ch  store.Channel
+		err error
+	)
+	if slug == "" {
+		ch, err = h.store.ChannelByID(ctx, tok.DefaultChannelID)
+	} else {
+		ch, err = h.store.ChannelBySlug(ctx, slug)
+	}
+	if errors.Is(err, store.ErrNotFound) {
+		return store.Channel{}, &apiError{status: http.StatusNotFound, code: "unknown_channel",
+			message: fmt.Sprintf("no channel %q", slug), field: "channel"}
+	}
+	if err != nil {
+		h.log.Error("channel lookup", "error", err)
+		return store.Channel{}, errInternal
+	}
+	if ch.ID != tok.DefaultChannelID && !tok.Allowed.Allows(ch.ID) {
+		return store.Channel{}, &apiError{status: http.StatusForbidden, code: "channel_forbidden",
+			message: fmt.Sprintf("this token may not post to %q", ch.Slug), field: "channel"}
+	}
+	return ch, nil
+}
