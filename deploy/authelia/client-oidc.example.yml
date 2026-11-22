@@ -7,7 +7,9 @@
 # The plain secret goes to heraut (Podman secret heraut-oidc-secret),
 # the hash goes here.
 #
-# Used from MVP step 4 (login); heraut does not read it before.
+# heraut only lets in the account whose "sub" claim equals
+# HERAUT_OIDC_ALLOWED_SUBJECT; other lldap accounts are refused with 403.
+# heraut asks for the openid and profile scopes.
 
 identity_providers:
   oidc:
