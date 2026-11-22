@@ -5,20 +5,53 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
+	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
 )
 
-// New returns the root HTTP handler.
-func New(cfg config.Config, logger *slog.Logger, st *store.Store) http.Handler {
+type options struct {
+	hub  *hub.Hub
+	ping time.Duration
+}
+
+// Option changes how New builds the handler.
+type Option func(*options)
+
+// WithHub uses h as the real-time hub (the caller closes it at shutdown).
+// Without it, New makes its own.
+func WithHub(h *hub.Hub) Option { return func(o *options) { o.hub = h } }
+
+// WithPingInterval changes the SSE heartbeat (tests).
+func WithPingInterval(d time.Duration) Option { return func(o *options) { o.ping = d } }
+
+// New returns the root HTTP handler. It registers the hub as the store's
+// event notifier.
+func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option) http.Handler {
+	o := options{}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	if o.hub == nil {
+		o.hub = hub.New()
+	}
+	st.SetNotifier(o.hub.Notify)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	ingest.New(st, logger).Register(mux)
 	authSvc := auth.New(cfg, st, logger)
 	authSvc.Register(mux)
+	clientAPI := api.New(st, authSvc, o.hub, logger)
+	if o.ping > 0 {
+		clientAPI.SetPingInterval(o.ping)
+	}
+	clientAPI.Register(mux)
 	mux.HandleFunc("GET /{$}", authSvc.HandleHome)
 
 	var h http.Handler = mux

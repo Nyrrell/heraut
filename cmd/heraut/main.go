@@ -21,6 +21,8 @@ import (
 
 	"github.com/nyrrell/heraut/internal/admin"
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/hub"
+	"github.com/nyrrell/heraut/internal/jobs"
 	"github.com/nyrrell/heraut/internal/logging"
 	"github.com/nyrrell/heraut/internal/server"
 	"github.com/nyrrell/heraut/internal/store"
@@ -87,13 +89,18 @@ func serve() int {
 	schema, _ := st.SchemaVersion(ctx)
 	logger.Info("database ready", "path", dbPath, "schema_version", schema)
 
+	realtime := hub.New()
+	go jobs.RunRetention(ctx, st, logger, jobs.RetentionEvery)
+
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           server.New(cfg, logger, st),
+		Handler:           server.New(cfg, logger, st, server.WithHub(realtime)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.
 	}
+	// Shutdown waits for active requests: end the SSE streams first.
+	srv.RegisterOnShutdown(realtime.Close)
 
 	errCh := make(chan error, 1)
 	go func() {
