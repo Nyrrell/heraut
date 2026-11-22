@@ -58,6 +58,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("POST /api/v1/read-all", h.handleReadAll)
 	route("GET /api/v1/events", h.handleEvents)
 	route("GET /api/v1/stream", h.handleStream)
+	route("GET /api/v1/devices/{id}/channel-settings", h.handleGetChannelSettings)
+	route("PUT /api/v1/devices/{id}/channel-settings", h.handlePutChannelSettings)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -116,6 +118,11 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "bootstrap", err)
 		return
 	}
+	modes, err := h.store.DeviceChannelModes(ctx, p.Device.ID)
+	if err != nil {
+		h.fail(w, "bootstrap", err)
+		return
+	}
 	if cats == nil {
 		cats = []store.Category{}
 	}
@@ -127,6 +134,8 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		"device":     map[string]any{"id": p.Device.ID, "name": p.Device.Name, "kind": p.Device.Kind},
 		"categories": cats,
 		"channels":   chans,
+		// The current device's overrides; other channels use default_mode.
+		"channel_settings": modesJSON(modes),
 	})
 }
 

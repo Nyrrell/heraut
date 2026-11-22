@@ -412,3 +412,28 @@ func TestStreamBadPosition(t *testing.T) {
 		t.Errorf("status %d: %s", resp.StatusCode, body)
 	}
 }
+
+func TestChannelSettingsAPI(t *testing.T) {
+	e := newEnv(t)
+	a, b := fmt.Sprint(e.a.ID), fmt.Sprint(e.b.ID)
+	if got := e.call("GET", "/api/v1/devices/current/channel-settings", "", 200); len(got) != 0 {
+		t.Errorf("initial = %v", got)
+	}
+	got := e.call("PUT", "/api/v1/devices/current/channel-settings", `{"`+a+`":"mute","`+b+`":"silent"}`, 200)
+	if got[a] != "mute" || got[b] != "silent" {
+		t.Errorf("put = %v", got)
+	}
+	got = e.call("PUT", fmt.Sprintf("/api/v1/devices/%d/channel-settings", e.device.ID), `{"`+b+`":null}`, 200)
+	if len(got) != 1 || got[a] != "mute" {
+		t.Errorf("reset = %v", got)
+	}
+	boot := e.call("GET", "/api/v1/bootstrap", "", 200)
+	if s, _ := boot["channel_settings"].(map[string]any); s[a] != "mute" {
+		t.Errorf("bootstrap settings = %v", boot["channel_settings"])
+	}
+	e.call("PUT", "/api/v1/devices/current/channel-settings", `{"`+a+`":"loud"}`, 400)
+	e.call("PUT", "/api/v1/devices/current/channel-settings", `{"x":"mute"}`, 400)
+	e.call("PUT", "/api/v1/devices/current/channel-settings", `{"999":"mute"}`, 404)
+	e.call("GET", "/api/v1/devices/999/channel-settings", "", 200) // no settings: empty
+	e.call("PUT", "/api/v1/devices/999/channel-settings", `{"`+a+`":"mute"}`, 404)
+}
