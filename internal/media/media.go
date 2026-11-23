@@ -105,7 +105,7 @@ func New(st *store.Store, logger *slog.Logger, opts Options) (*Fetcher, error) {
 		return nil, err
 	}
 	guard := Guard{Allowed: opts.Allowed}
-	dialer := &net.Dialer{Timeout: 5 * time.Second, Control: guard.control}
+	dialer := &net.Dialer{Timeout: 5 * time.Second, Control: guard.Control}
 	transport := &http.Transport{
 		Proxy:                  nil, // a proxy would hide the real destination from the guard
 		DialContext:            dialer.DialContext,

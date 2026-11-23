@@ -43,6 +43,10 @@ type Config struct {
 	// though they are private (a LAN with internal services). By default
 	// only public addresses are contacted (HERAUT_IMAGE_ALLOWED_NETS).
 	ImageAllowedNets []netip.Prefix
+	// VAPIDContact is the "sub" of the VAPID JWT, seen by push services
+	// (Google, Mozilla): a neutral mailto: or https: URL, not a personal
+	// address (HERAUT_VAPID_CONTACT).
+	VAPIDContact string
 	// OIDC is the login through Authelia. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
@@ -61,6 +65,9 @@ type OIDC struct {
 func (o OIDC) Enabled() bool {
 	return o.Issuer != ""
 }
+
+// DefaultVAPIDContact names no one (.invalid is a reserved domain).
+const DefaultVAPIDContact = "mailto:push@heraut.invalid"
 
 // Load reads and validates the configuration. It reports every invalid
 // setting at once rather than stopping at the first one.
@@ -93,6 +100,14 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, fmt.Errorf("HERAUT_IMAGE_ALLOWED_NETS: %w", err))
 	}
 	cfg.ImageAllowedNets = imageNets
+
+	cfg.VAPIDContact = DefaultVAPIDContact
+	if raw := getenv("HERAUT_VAPID_CONTACT"); raw != "" {
+		if !strings.HasPrefix(raw, "mailto:") && !strings.HasPrefix(raw, "https://") {
+			errs = append(errs, errors.New("HERAUT_VAPID_CONTACT: must start with mailto: or https://"))
+		}
+		cfg.VAPIDContact = raw
+	}
 
 	if raw := getenv("HERAUT_LOG_LEVEL"); raw != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {
