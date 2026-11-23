@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# notify: send a message to heraut from a shell script. Needs bash and curl.
+#
+#   notify -c backups -p silent -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
+#          --color green --field "Taille=12 Go" --field "Durée=3m" --url https://nas.lan
+#
+# Configuration: HERAUT_URL and HERAUT_TOKEN (a native token, nt_…), or the
+# same KEY=VALUE lines in ~/.config/heraut/notify.conf (mode 0600; a file
+# readable by others is refused). The environment wins over the file.
+set -euo pipefail
+
+usage() {
+	cat <<'EOF'
+usage: notify [options] [MESSAGE]
+
+  -c, --channel SLUG        channel (default: the token's channel)
+  -p, --priority LEVEL      silent | normal | urgent (default: normal)
+  -t, --title TEXT          title
+  -m, --message TEXT        content, Markdown ("-" reads standard input);
+                            also the first non-option argument
+  -d, --description TEXT    description of a rich message (embed), Markdown
+      --color COLOR         embed color: green red orange yellow blue purple
+                            grey, or #RRGGBB
+      --field NAME=VALUE    embed field, repeatable; append ":inline" to put
+                            fields side by side
+      --url URL             link of the title, opened by a click on the
+                            notification
+      --image URL           large image (http/https URL)
+      --thumbnail URL       small image at the top right
+      --author TEXT         author line of the embed
+      --footer TEXT         footer of the embed
+      --timestamp           show the current time in the embed footer
+      --dedupe-key KEY      send once: the same key is ignored afterwards
+  -q, --quiet               print nothing on success (default prints the id)
+  -h, --help
+
+Any of --description, --color, --field, --image, --thumbnail, --author,
+--footer or --timestamp makes a rich message (embed) whose title is --title.
+
+Exit status: 0 sent, 1 not sent (server error or unreachable after 3
+retries), 2 usage or configuration error.
+EOF
+}
+
+die() { # die STATUS MESSAGE
+	printf 'notify: %s\n' "$2" >&2
+	exit "$1"
+}
+
+# --- JSON ---
+
+# json_str writes $1 as a JSON string into the variable named $2.
+json_str() {
+	local s=$1 c i
+	s=${s//\\/\\\\}
+	s=${s//\"/\\\"}
+	s=${s//$'\n'/\\n}
+	s=${s//$'\r'/\\r}
+	s=${s//$'\t'/\\t}
+	# Other control characters (rare): \u00XX.
+	for i in 1 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 127; do
+		# shellcheck disable=SC2059 # the format builds the character
+		printf -v c "\\x$(printf '%02x' "$i")"
+		[[ $s == *"$c"* ]] && s=${s//"$c"/$(printf '\\u%04x' "$i")}
+	done
+	printf -v "$2" '"%s"' "$s"
+}
+
+# add appends "key": value (value already JSON) to the object named $1.
+add() {
+	local -n obj=$1
+	local k
+	json_str "$2" k
+	obj+="${obj:+,}$k:$3"
+}
+
+# add_str is add with a string value; empty values are left out.
+add_str() {
+	[[ -n $3 ]] || return 0
+	local v
+	json_str "$3" v
+	add "$1" "$2" "$v"
+}
+
+is_url() { [[ $1 =~ ^https?://[^[:space:]]+$ ]]; }
+
+# --- arguments ---
+
+channel="" priority="" title="" message="" description="" color="" url=""
+image="" thumbnail="" author="" footer="" timestamp="" dedupe="" quiet=""
+fields=()
+embed=""
+
+need() { [[ $# -ge 2 ]] || die 2 "$1 needs a value (see notify --help)"; }
+
+while [[ $# -gt 0 ]]; do
+	case $1 in
+	-c | --channel) need "$@"; channel=$2; shift 2 ;;
+	-p | --priority) need "$@"; priority=$2; shift 2 ;;
+	-t | --title) need "$@"; title=$2; shift 2 ;;
+	-m | --message) need "$@"; message=$2; shift 2 ;;
+	-d | --description) need "$@"; description=$2; embed=1; shift 2 ;;
+	--color) need "$@"; color=$2; embed=1; shift 2 ;;
+	--field) need "$@"; fields+=("$2"); embed=1; shift 2 ;;
+	--url) need "$@"; url=$2; shift 2 ;;
+	--image) need "$@"; image=$2; embed=1; shift 2 ;;
+	--thumbnail) need "$@"; thumbnail=$2; embed=1; shift 2 ;;
+	--author) need "$@"; author=$2; embed=1; shift 2 ;;
+	--footer) need "$@"; footer=$2; embed=1; shift 2 ;;
+	--timestamp) timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ); embed=1; shift ;;
+	--dedupe-key) need "$@"; dedupe=$2; shift 2 ;;
+	-q | --quiet) quiet=1; shift ;;
+	-h | --help) usage; exit 0 ;;
+	--) shift; break ;;
+	-?*) die 2 "unknown option $1 (see notify --help)" ;;
+	*) break ;;
+	esac
+done
+if [[ $# -gt 0 ]]; then
+	[[ -z $message ]] || die 2 "message given twice (-m and argument)"
+	message=$1
+	shift
+fi
+[[ $# -eq 0 ]] || die 2 "unexpected argument: $1"
+if [[ $message == - ]]; then
+	message=$(cat)
+fi
+
+case $priority in
+"" | silent | normal | urgent) ;;
+*) die 2 "priority must be silent, normal or urgent, not \"$priority\"" ;;
+esac
+case $color in
+"") ;;
+green) color="#2ecc71" ;;
+red) color="#e74c3c" ;;
+orange) color="#e67e22" ;;
+yellow) color="#f1c40f" ;;
+blue) color="#3498db" ;;
+purple) color="#9b59b6" ;;
+grey | gray) color="#95a5a6" ;;
+\#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]) ;;
+*) die 2 "color must be a name (green, red…) or #RRGGBB, not \"$color\"" ;;
+esac
+for u in "$url" "$image" "$thumbnail"; do
+	[[ -z $u ]] || is_url "$u" || die 2 "\"$u\" is not an http(s) URL (local images are not supported yet)"
+done
+if [[ -z $title && -z $message && -z $embed ]]; then
+	die 2 "nothing to send: give a title, a message or a description"
+fi
+
+# --- configuration ---
+
+conf=${HERAUT_NOTIFY_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/heraut/notify.conf}
+base=${HERAUT_URL:-}
+token=${HERAUT_TOKEN:-}
+if [[ (-z $base || -z $token) && -f $conf ]]; then
+	mode=$(stat -c %a "$conf" 2>/dev/null || stat -f %Lp "$conf")
+	if ((8#$mode & 8#077)); then
+		die 2 "$conf is readable by other users (mode $mode): run chmod 600 \"$conf\""
+	fi
+	while IFS= read -r line || [[ -n $line ]]; do
+		line=${line%$'\r'}
+		[[ $line =~ ^[[:space:]]*(HERAUT_URL|HERAUT_TOKEN)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+		key=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+		v=${v%"${v##*[![:space:]]}"}
+		if [[ $v =~ ^\"(.*)\"$ || $v =~ ^\'(.*)\'$ ]]; then v=${BASH_REMATCH[1]}; fi
+		case $key in
+		HERAUT_URL) [[ -n $base ]] || base=$v ;;
+		HERAUT_TOKEN) [[ -n $token ]] || token=$v ;;
+		esac
+	done <"$conf"
+fi
+[[ -n $base ]] || die 2 "HERAUT_URL is not set (environment or $conf)"
+[[ -n $token ]] || die 2 "HERAUT_TOKEN is not set (environment or $conf)"
+base=${base%/}
+
+# --- message ---
+
+body=""
+add_str body channel "$channel"
+add_str body priority "$priority"
+add_str body content "$message"
+add_str body click_url "$url"
+add_str body dedupe_key "$dedupe"
+if [[ -n $embed ]]; then
+	e=""
+	add_str e title "$title"
+	add_str e url "$url"
+	add_str e description "$description"
+	add_str e color "$color"
+	add_str e timestamp "$timestamp"
+	if [[ -n $author ]]; then a=""; add_str a name "$author"; add e author "{$a}"; fi
+	if [[ -n $footer ]]; then f=""; add_str f text "$footer"; add e footer "{$f}"; fi
+	if [[ -n $image ]]; then i=""; add_str i url "$image"; add e image "{$i}"; fi
+	if [[ -n $thumbnail ]]; then i=""; add_str i url "$thumbnail"; add e thumbnail "{$i}"; fi
+	if [[ ${#fields[@]} -gt 0 ]]; then
+		list=""
+		for fv in "${fields[@]}"; do
+			[[ $fv == *=* ]] || die 2 "field \"$fv\" must be NAME=VALUE"
+			name=${fv%%=*} value=${fv#*=} inline=false
+			if [[ $value == *:inline ]]; then value=${value%:inline}; inline=true; fi
+			[[ -n $name && -n $value ]] || die 2 "field \"$fv\" needs a name and a value"
+			o=""
+			add_str o name "$name"
+			add_str o value "$value"
+			add o inline "$inline"
+			list+="${list:+,}{$o}"
+		done
+		add e fields "[$list]"
+	fi
+	add body embeds "[{$e}]"
+else
+	add_str body title "$title"
+fi
+
+# --- send ---
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# The token goes through a file (mode 0600), never on curl's command line
+# where other users could read it in the process list.
+printf 'Authorization: Bearer %s\n' "$token" >"$tmp/auth"
+
+# Delays before the 3 retries (seconds): about a minute in all, enough for
+# the nightly backup stop of the server.
+read -ra delays <<<"${HERAUT_RETRY_DELAYS:-5 15 40}"
+attempt=0
+while :; do
+	status=$(curl -sS --max-time 30 -o "$tmp/resp" -D "$tmp/headers" -w '%{http_code}' \
+		-H @"$tmp/auth" -H 'Content-Type: application/json' -H 'User-Agent: heraut-notify' \
+		--data-binary @- "$base/api/v1/messages" <<<"{$body}" 2>"$tmp/err") || status=000
+	case $status in
+	200 | 201)
+		if [[ -z $quiet ]]; then
+			id=$(sed -n 's/.*"id": *\([0-9]*\).*/\1/p' "$tmp/resp")
+			echo "sent (id ${id:-?})"
+		fi
+		exit 0
+		;;
+	000 | 429 | 5??) ;; # unreachable, rate limited or server error: retry
+	*) break ;;
+	esac
+	((attempt < ${#delays[@]})) || break
+	wait=${delays[attempt]}
+	retry_after=$(sed -n 's/^[Rr]etry-[Aa]fter: *\([0-9]*\).*/\1/p' "$tmp/headers" 2>/dev/null | head -1)
+	if [[ $status == 429 && -n $retry_after && $retry_after -gt $wait ]]; then
+		wait=$((retry_after < 60 ? retry_after : 60))
+	fi
+	attempt=$((attempt + 1))
+	sleep "$wait"
+done
+
+if [[ $status == 000 ]]; then
+	die 1 "$base unreachable: $(tail -1 "$tmp/err")"
+fi
+# The error message of {"error": {"code": …, "message": "…"}}, unescaped
+# for the common cases.
+msg=$(sed -n 's/.*"message": *"\(\([^"\\]\|\\.\)*\)".*/\1/p' "$tmp/resp" | sed 's/\\"/"/g; s/\\\\/\\/g')
+die 1 "HTTP $status: ${msg:-$(head -c 300 "$tmp/resp")}"
