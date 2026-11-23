@@ -32,6 +32,8 @@ const (
 	EventChannelPruned   = "channel.pruned"
 	EventCategoryCreated = "category.created"
 	EventCategoryDeleted = "category.deleted"
+	EventChannelUpdated  = "channel.updated"
+	EventCategoryUpdated = "category.updated"
 )
 
 // Message is a stored message. Its JSON form is the one sent to clients

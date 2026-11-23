@@ -60,6 +60,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/stream", h.handleStream)
 	route("GET /api/v1/devices/{id}/channel-settings", h.handleGetChannelSettings)
 	route("PUT /api/v1/devices/{id}/channel-settings", h.handlePutChannelSettings)
+	h.registerManage(route)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

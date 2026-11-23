@@ -79,6 +79,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/auth/pairing-codes", s.Require(http.HandlerFunc(s.handlePairingCode)))
 	mux.Handle("GET /api/v1/devices", s.Require(http.HandlerFunc(s.handleDevices)))
 	mux.Handle("DELETE /api/v1/devices/{id}", s.Require(http.HandlerFunc(s.handleRevokeDevice)))
+	mux.Handle("PATCH /api/v1/devices/{id}", s.Require(http.HandlerFunc(s.handleRenameDevice)))
 }
 
 // Principal is the authenticated device of a request.
