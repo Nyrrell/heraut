@@ -1,0 +1,118 @@
+<script lang="ts">
+  import { app } from "../lib/app.svelte";
+  import { settingsPath, type SettingsTab } from "../lib/router";
+  import ChannelsTab from "./ChannelsTab.svelte";
+  import DevicesTab from "./DevicesTab.svelte";
+  import NotificationsTab from "./NotificationsTab.svelte";
+  import TokensTab from "./TokensTab.svelte";
+
+  let { tab }: { tab: SettingsTab } = $props();
+
+  const tabs: { id: SettingsTab; label: string }[] = [
+    { id: "channels", label: "Salons" },
+    { id: "tokens", label: "Tokens" },
+    { id: "devices", label: "Appareils" },
+    { id: "notifications", label: "Notifications" },
+  ];
+
+  function select(e: MouseEvent, id: SettingsTab) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.goSettings(id);
+  }
+</script>
+
+<div class="settings">
+  <header>
+    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
+    <h1>Réglages</h1>
+  </header>
+  <nav aria-label="Sections des réglages">
+    {#each tabs as t (t.id)}
+      <a
+        href={settingsPath(t.id)}
+        class:active={tab === t.id}
+        aria-current={tab === t.id ? "page" : undefined}
+        onclick={(e) => select(e, t.id)}>{t.label}</a
+      >
+    {/each}
+  </nav>
+  <div class="content">
+    {#key tab}
+      {#if tab === "channels"}
+        <ChannelsTab />
+      {:else if tab === "tokens"}
+        <TokensTab />
+      {:else if tab === "devices"}
+        <DevicesTab />
+      {:else}
+        <NotificationsTab />
+      {/if}
+    {/key}
+  </div>
+</div>
+
+<style>
+  .settings {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 48px;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bg-deep);
+    flex: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-strong);
+  }
+  .back {
+    display: none;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 0 0.5rem 0.2rem 0;
+    color: var(--text-muted);
+  }
+  nav {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    flex: none;
+  }
+  nav a {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  nav a:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+  nav a.active {
+    color: var(--text-strong);
+    border-bottom-color: var(--accent);
+  }
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem 1rem 3rem;
+  }
+  .content > :global(*) {
+    max-width: 860px;
+  }
+  @media (max-width: 760px) {
+    .back {
+      display: block;
+    }
+  }
+</style>

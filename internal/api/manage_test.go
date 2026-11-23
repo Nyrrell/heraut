@@ -1,0 +1,201 @@
+package api_test
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestCategoriesAPI(t *testing.T) {
+	e := newEnv(t)
+	c := e.call("POST", "/api/v1/categories", `{"name":"Infra","position":2}`, 201)["category"].(map[string]any)
+	id := int64(c["id"].(float64))
+	path := fmt.Sprintf("/api/v1/categories/%d", id)
+
+	e.call("POST", "/api/v1/categories", `{"name":"Infra"}`, 409)
+	e.call("POST", "/api/v1/categories", `{"name":""}`, 400)
+	e.call("POST", "/api/v1/categories", `{"nom":"x"}`, 400) // unknown field
+
+	// Fields left out keep their value.
+	up := e.call("PATCH", path, `{"name":"Serveurs"}`, 200)["category"].(map[string]any)
+	if up["name"] != "Serveurs" || up["position"] != float64(2) {
+		t.Errorf("updated = %v", up)
+	}
+	list := e.call("GET", "/api/v1/categories", "", 200)["categories"].([]any)
+	if len(list) != 1 || list[0].(map[string]any)["name"] != "Serveurs" {
+		t.Errorf("list = %v", list)
+	}
+	e.call("PATCH", "/api/v1/categories/999", `{"name":"x"}`, 404)
+	e.call("DELETE", path, "", 204)
+	e.call("DELETE", path, "", 404)
+
+	ev := e.call("GET", "/api/v1/events?since=0", "", 200)["events"].([]any)
+	var types []string
+	for _, x := range ev {
+		types = append(types, x.(map[string]any)["type"].(string))
+	}
+	if got := strings.Join(types, " "); !strings.Contains(got, "category.created category.updated category.deleted") {
+		t.Errorf("events = %s", got)
+	}
+}
+
+func TestChannelsAPI(t *testing.T) {
+	e := newEnv(t)
+	ch := e.call("POST", "/api/v1/channels",
+		`{"slug":"nas","name":"NAS","icon":"💾","color":3066993,"default_mode":"silent","retention_days":30}`, 201)["channel"].(map[string]any)
+	id := int64(ch["id"].(float64))
+	path := fmt.Sprintf("/api/v1/channels/%d", id)
+	if ch["default_mode"] != "silent" || ch["color"] != float64(3066993) || ch["retention_days"] != float64(30) {
+		t.Errorf("created = %v", ch)
+	}
+
+	e.call("POST", "/api/v1/channels", `{"slug":"nas","name":"Autre"}`, 409)
+	e.call("POST", "/api/v1/channels", `{"slug":"Pas Bon","name":"x"}`, 400)
+	e.call("POST", "/api/v1/channels", `{"slug":"x","name":"x","category_id":999}`, 404)
+	e.call("POST", "/api/v1/channels", `{"slug":"x","name":"x","default_mode":"fort"}`, 400)
+
+	// null clears a nullable field; others keep their value.
+	up := e.call("PATCH", path, `{"name":"Stockage","color":null,"retention_days":null,"retention_count":500}`, 200)["channel"].(map[string]any)
+	if up["name"] != "Stockage" || up["slug"] != "nas" || up["color"] != nil || up["retention_days"] != nil ||
+		up["retention_count"] != float64(500) || up["icon"] != "💾" || up["default_mode"] != "silent" {
+		t.Errorf("updated = %v", up)
+	}
+	e.call("PATCH", path, `{"slug":"a"}`, 409) // taken by the env
+	e.call("PATCH", "/api/v1/channels/999", `{"name":"x"}`, 404)
+
+	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
+	if len(list) != 3 {
+		t.Errorf("list = %v", list)
+	}
+
+	// A channel used as a token's default cannot be deleted.
+	tok := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"t","default_channel_id":%d}`, id), 201)["token"].(map[string]any)
+	e.call("DELETE", path, "", 409)
+	e.call("PATCH", fmt.Sprintf("/api/v1/tokens/%v", tok["id"]), fmt.Sprintf(`{"default_channel_id":%d}`, e.a.ID), 200)
+	e.call("DELETE", path, "", 204)
+}
+
+func TestTokensAPI(t *testing.T) {
+	e := newEnv(t)
+	res := e.call("POST", "/api/v1/tokens",
+		fmt.Sprintf(`{"name":"nas","default_channel_id":%d,"allowed_channels":[%d],"rate_per_min":10}`, e.a.ID, e.b.ID), 201)
+	secret, _ := res["secret"].(string)
+	tok := res["token"].(map[string]any)
+	if !strings.HasPrefix(secret, "nt_") || tok["kind"] != "native" || tok["rate_per_min"] != float64(10) ||
+		tok["allow_all"] != false || len(tok["allowed_channels"].([]any)) != 1 {
+		t.Fatalf("created = %v", res)
+	}
+
+	// The secret is never shown again.
+	list := e.call("GET", "/api/v1/tokens", "", 200)["tokens"].([]any)
+	raw := fmt.Sprint(list)
+	if len(list) != 1 || strings.Contains(raw, secret) || strings.Contains(raw, secret[3:]) {
+		t.Errorf("list leaks the secret: %v", list)
+	}
+
+	path := fmt.Sprintf("/api/v1/tokens/%v", tok["id"])
+	up := e.call("PATCH", path, `{"name":"nas-2","allow_all":true}`, 200)["token"].(map[string]any)
+	if up["name"] != "nas-2" || up["allow_all"] != true || up["rate_per_min"] != float64(10) {
+		t.Errorf("updated = %v", up)
+	}
+	e.call("PATCH", path, `{"kind":"gotify"}`, 400)
+	e.call("PATCH", path, `{"rate_per_min":0}`, 400)
+	e.call("PATCH", path, `{"default_channel_id":999}`, 404)
+
+	e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"x","kind":"slack","default_channel_id":%d}`, e.a.ID), 400)
+	e.call("POST", "/api/v1/tokens", `{"name":"x","default_channel_id":999}`, 404)
+
+	// Deleting needs a revocation first.
+	e.call("DELETE", path, "", 409)
+	rev := e.call("POST", path+"/revoke", "", 200)["token"].(map[string]any)
+	if rev["revoked_at"] == nil {
+		t.Errorf("revoked = %v", rev)
+	}
+	e.call("DELETE", path, "", 204)
+	e.call("POST", path+"/revoke", "", 404)
+
+	// A Discord token comes with its webhook id.
+	d := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"d","kind":"discord","default_channel_id":%d}`, e.a.ID), 201)
+	if d["token"].(map[string]any)["webhook_id"] == nil || d["secret"] == "" {
+		t.Errorf("discord token = %v", d)
+	}
+}
+
+// ingest sends a message with an ingest token, like a script.
+func (e *env) ingest(path, body string, header map[string]string) (int, string) {
+	e.t.Helper()
+	req, _ := http.NewRequest("POST", e.srv.URL+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(raw)
+}
+
+// TestRevokedTokenRefusedAtOnce is the test of step 7 (docs/05): a token
+// revoked from the web client is refused by the very next request.
+func TestRevokedTokenRefusedAtOnce(t *testing.T) {
+	e := newEnv(t)
+	cases := []struct {
+		kind string
+		send func(secret, webhookID string) (int, string)
+	}{
+		{"native", func(s, _ string) (int, string) {
+			return e.ingest("/api/v1/messages", `{"content":"hello"}`, map[string]string{"Authorization": "Bearer " + s})
+		}},
+		{"gotify", func(s, _ string) (int, string) {
+			return e.ingest("/message", `{"message":"hello"}`, map[string]string{"X-Gotify-Key": s})
+		}},
+		{"discord", func(s, id string) (int, string) {
+			return e.ingest("/api/webhooks/"+id+"/"+s, `{"content":"hello"}`, nil)
+		}},
+	}
+	for _, c := range cases {
+		res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"%s","kind":"%s","default_channel_id":%d}`, c.kind, c.kind, e.a.ID), 201)
+		secret := res["secret"].(string)
+		tok := res["token"].(map[string]any)
+		webhookID, _ := tok["webhook_id"].(string)
+
+		if status, body := c.send(secret, webhookID); status >= 300 {
+			t.Fatalf("%s before revocation: %d %s", c.kind, status, body)
+		}
+		e.call("POST", fmt.Sprintf("/api/v1/tokens/%v/revoke", tok["id"]), "", 200)
+		if status, body := c.send(secret, webhookID); status != http.StatusUnauthorized {
+			t.Errorf("%s after revocation: %d %s, want 401", c.kind, status, body)
+		}
+	}
+}
+
+func TestManageNeedsSameOrigin(t *testing.T) {
+	e := newEnv(t)
+	resp := e.request("POST", "/api/v1/categories", `{"name":"x"}`, map[string]string{"Origin": "https://evil.example"})
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Errorf("cross-origin create: %d, want 403", resp.StatusCode)
+	}
+	resp, _ = http.Post(e.srv.URL+"/api/v1/tokens", "application/json", strings.NewReader(`{}`))
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("token creation without session: %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestRenameDeviceAPI(t *testing.T) {
+	e := newEnv(t)
+	path := fmt.Sprintf("/api/v1/devices/%d", e.device.ID)
+	e.call("PATCH", path, `{"name":"PC bureau"}`, 204)
+	devs := e.call("GET", "/api/v1/devices", "", 200)["devices"].([]any)
+	if devs[0].(map[string]any)["name"] != "PC bureau" {
+		t.Errorf("devices = %v", devs)
+	}
+	e.call("PATCH", path, `{"name":""}`, 400)
+	e.call("PATCH", "/api/v1/devices/999", `{"name":"x"}`, 404)
+}

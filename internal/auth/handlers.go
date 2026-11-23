@@ -200,3 +200,31 @@ func (s *Service) handleRevokeDevice(w http.ResponseWriter, r *http.Request) {
 	s.log.Info("device revoked", "device", id)
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// handleRenameDevice changes a device's name: {"name": "..."}.
+func (s *Service) handleRenameDevice(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not_found", "no such device")
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", `body must be {"name": "..."}`)
+		return
+	}
+	err = s.store.RenameDevice(r.Context(), id, req.Name)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "no such device")
+	case errors.Is(err, store.ErrInvalid):
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+	case err != nil:
+		s.log.Error("rename device", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal", "internal error")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

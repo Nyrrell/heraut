@@ -2,7 +2,7 @@
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, totalUnread } from "../lib/model";
   import { cssColor } from "../lib/format";
-  import { channelPath } from "../lib/router";
+  import { channelPath, settingsPath } from "../lib/router";
   import type { ChannelState } from "../lib/types";
 
   const list = $derived(groups(app.state));
@@ -13,6 +13,12 @@
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // new tab
     e.preventDefault();
     app.go(ch.slug);
+  }
+
+  function openSettings(e: MouseEvent) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.goSettings("channels");
   }
 
   const linkLabel = { live: "Temps réel connecté", connecting: "Connexion…", offline: "Hors ligne, nouvel essai bientôt" };
@@ -63,6 +69,13 @@
 
   <footer>
     <span class="device" title="Cet appareil">{app.state.device?.name}</span>
+    <a
+      class="settings"
+      class:active={!!app.route.settings}
+      href={settingsPath("channels")}
+      onclick={openSettings}
+      title="Salons, tokens, appareils et notifications">Réglages</a
+    >
     <button class="logout" onclick={() => app.logout()} title="Fermer la session de cet appareil">Déconnexion</button>
   </footer>
 </nav>
@@ -209,6 +222,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-muted);
+  }
+  .settings {
+    color: var(--text-muted);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+  }
+  .settings:hover,
+  .settings.active {
+    background: var(--bg-hover);
+    color: var(--text);
+    text-decoration: none;
   }
   .logout {
     color: var(--text-muted);

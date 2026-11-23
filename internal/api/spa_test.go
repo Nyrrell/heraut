@@ -31,7 +31,7 @@ func TestSPA(t *testing.T) {
 		"favicon.svg":          {Data: []byte("<svg/>")},
 		"assets/sub/inner.css": {Data: []byte("a{}")},
 	})
-	for _, p := range []string{"/", "/c/backups", "/demo"} {
+	for _, p := range []string{"/", "/c/backups", "/demo", "/settings", "/settings/tokens"} {
 		rec := get(mux, p)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Héraut") {
 			t.Errorf("%s = %d %q", p, rec.Code, rec.Body.String())

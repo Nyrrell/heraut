@@ -133,14 +133,8 @@ func (s *Store) CreateToken(ctx context.Context, nt NewToken) (IngestToken, erro
 		CreatedAt: time.UnixMilli(now.UnixMilli()),
 	}
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		for _, id := range append([]int64{nt.DefaultChannelID}, nt.Allowed.IDs...) {
-			var exists bool
-			if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM channels WHERE id = ?)", id).Scan(&exists); err != nil {
-				return err
-			}
-			if !exists {
-				return fmt.Errorf("channel %d: %w", id, ErrNotFound)
-			}
+		if err := channelsExist(ctx, tx, append([]int64{nt.DefaultChannelID}, nt.Allowed.IDs...)); err != nil {
+			return err
 		}
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO ingest_tokens (name, kind, prefix, secret_hash, webhook_id, default_channel_id,
