@@ -14,8 +14,8 @@ function msg(m: Partial<Message>): Message {
   return { id, channel_id: 0, priority: "normal", content_format: "markdown", embeds: null, created_at: Date.now() - id * 60_000, ...m };
 }
 
-// Images point at the server itself: remote images need the network,
-// and the CSP will only allow 'self' once heraut proxies them (step 8).
+// Images point at the server itself: the CSP only allows heraut's own
+// images (step 8).
 export function samples(origin: string): Sample[] {
   const icon = origin + "/favicon.svg";
   const now = Math.floor(Date.now() / 1000);
@@ -130,6 +130,8 @@ export function samples(origin: string): Sample[] {
           { title: "Disques", description: "`/dev/sda` : 61 %\n`/dev/sdb` : 88 % ⚠️" },
           { color: 0xf1c40f, description: "Embed sans titre, avec seulement une description.", footer: { text: "Pied de page seul" } },
           { color: 0x95a5a6, title: "Image introuvable", image: { url: origin + "/introuvable.png" } },
+          { color: 0xe67e22, title: "Image non téléchargée par Héraut", image: { url: "", unavailable: true } },
+          { color: 0x34495e, title: "Image distante (ancien message)", image: { url: "https://example.org/x.png" } },
         ],
       }),
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedTimestamp, fieldRows, safeUrl } from "./embed";
+import { embedTimestamp, fieldRows, localImage, safeUrl } from "./embed";
 import type { EmbedField } from "./types";
 
 describe("safeUrl", () => {
@@ -41,5 +41,20 @@ describe("embedTimestamp", () => {
     expect(embedTimestamp("2026-11-21T03:02:00Z")).toBe(Date.UTC(2026, 10, 21, 3, 2));
     expect(embedTimestamp("pas une date")).toBeNull();
     expect(embedTimestamp(undefined)).toBeNull();
+  });
+});
+
+describe("localImage", () => {
+  const o = "https://heraut.example.org";
+  it.each([
+    ["/api/v1/blobs/" + "a".repeat(64), o + "/api/v1/blobs/" + "a".repeat(64)],
+    [o + "/favicon.svg", o + "/favicon.svg"],
+    ["https://cdn.example.com/x.png", undefined],
+    ["//cdn.example.com/x.png", undefined],
+    ["javascript:alert(1)", undefined],
+    ["", undefined],
+    [undefined, undefined],
+  ])("%j", (u, want) => {
+    expect(localImage(u, o)).toBe(want);
   });
 });
