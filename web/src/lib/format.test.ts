@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cssColor, dayLabel, shortDate } from "./format";
+import { cssColor, dayLabel, discordTime, relativeTime, shortDate } from "./format";
 import { channelPath, parseRoute } from "./router";
 
 describe("format", () => {
@@ -27,5 +27,26 @@ describe("router", () => {
     expect(parseRoute("/c/Bad_Slug")).toEqual({ channel: null });
     expect(channelPath("infra")).toBe("/c/infra");
     expect(channelPath(null)).toBe("/");
+  });
+});
+
+describe("Discord timestamps", () => {
+  const now = Date.UTC(2026, 10, 22, 12, 0);
+  it("formats relative times", () => {
+    expect(relativeTime(now - 3 * 3_600_000, now)).toBe("il y a 3 heures");
+    expect(relativeTime(now + 2 * 86_400_000, now)).toBe("après-demain");
+    expect(relativeTime(now - 86_400_000, now)).toBe("hier");
+    expect(relativeTime(now - 10_000, now)).toBe("il y a 10 secondes");
+    expect(relativeTime(now - 400 * 86_400_000, now)).toBe("l’année dernière");
+  });
+  it("formats each style", () => {
+    const ms = new Date(2026, 10, 21, 14, 5, 30).getTime();
+    expect(discordTime(ms, "t").text).toBe("14:05");
+    expect(discordTime(ms, "T").text).toBe("14:05:30");
+    expect(discordTime(ms, "d").text).toBe("21/11/2026");
+    expect(discordTime(ms, "D").text).toBe("21 novembre 2026");
+    expect(discordTime(ms, "f").text).toBe("21 novembre 2026 à 14:05");
+    expect(discordTime(ms, "F").text).toBe("samedi 21 novembre 2026 à 14:05");
+    expect(discordTime(ms, "R", ms + 60_000).text).toBe("il y a 1 minute");
   });
 });

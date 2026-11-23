@@ -1,50 +1,209 @@
 <script lang="ts">
-  // Step 6a: a plain version (color bar, author, title, text, fields).
-  // The full Discord layout comes in step 6b.
-  import { cssColor } from "../lib/format";
+  // Discord embed layout: color bar, author, title, description,
+  // fields (inline ones share a row), thumbnail on the right, image,
+  // footer and timestamp.
+  import { embedTimestamp, fieldRows, safeUrl } from "../lib/embed";
+  import { cssColor, fullDate, shortDate } from "../lib/format";
   import type { Embed } from "../lib/types";
+  import Content from "./Content.svelte";
 
   let { embed: e }: { embed: Embed } = $props();
+
+  const url = $derived(safeUrl(e.url));
+  const authorUrl = $derived(safeUrl(e.author?.url));
+  const authorIcon = $derived(safeUrl(e.author?.icon_url));
+  const footerIcon = $derived(safeUrl(e.footer?.icon_url));
+  const thumbnail = $derived(safeUrl(e.thumbnail?.url));
+  const image = $derived(safeUrl(e.image?.url));
+  const rows = $derived(fieldRows(e.fields ?? [], !!thumbnail));
+  const ts = $derived(embedTimestamp(e.timestamp));
+
+  // A broken image is hidden rather than shown as a broken icon.
+  function hideOnError(node: HTMLImageElement) {
+    const hide = () => node.classList.add("broken");
+    node.addEventListener("error", hide);
+    return () => node.removeEventListener("error", hide);
+  }
 </script>
 
 <div class="embed" style:border-left-color={cssColor(e.color, "var(--border)")}>
-  {#if e.author}<div class="author">{e.author.name}</div>{/if}
-  {#if e.title}
-    <div class="title">
-      {#if e.url}<a href={e.url} target="_blank" rel="noopener noreferrer">{e.title}</a>{:else}{e.title}{/if}
+  <div class="grid" class:has-thumb={!!thumbnail}>
+    <div class="body">
+      {#if e.author}
+        <div class="author">
+          {#if authorIcon}
+            <img src={authorIcon} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
+          {/if}
+          {#if authorUrl}
+            <a href={authorUrl} target="_blank" rel="noopener noreferrer nofollow">{e.author.name}</a>
+          {:else}
+            <span>{e.author.name}</span>
+          {/if}
+        </div>
+      {/if}
+      {#if e.title}
+        <div class="title">
+          {#if url}
+            <a href={url} target="_blank" rel="noopener noreferrer nofollow"><Content text={e.title} inline /></a>
+          {:else}
+            <Content text={e.title} inline />
+          {/if}
+        </div>
+      {/if}
+      {#if e.description}
+        <div class="description"><Content text={e.description} /></div>
+      {/if}
+      {#if rows.length}
+        <div class="fields">
+          {#each rows as row, r (r)}
+            <div class="row cols-{row.length}">
+              {#each row as f, i (i)}
+                <div class="field">
+                  <div class="name"><Content text={f.name} inline /></div>
+                  <div class="value"><Content text={f.value} /></div>
+                </div>
+              {/each}
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
-  {/if}
-  {#if e.description}<div class="text">{e.description}</div>{/if}
-  {#each e.fields ?? [] as f, i (i)}
-    <div class="field"><strong>{f.name}</strong> <span class="text">{f.value}</span></div>
-  {/each}
-  {#if e.footer}<div class="footer">{e.footer.text}</div>{/if}
+    {#if thumbnail}
+      <a class="thumbnail" href={thumbnail} target="_blank" rel="noopener noreferrer nofollow">
+        <img src={thumbnail} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
+      </a>
+    {/if}
+    {#if image}
+      <a class="image" href={image} target="_blank" rel="noopener noreferrer nofollow">
+        <img src={image} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
+      </a>
+    {/if}
+    {#if e.footer || ts !== null}
+      <div class="footer">
+        {#if footerIcon}
+          <img src={footerIcon} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
+        {/if}
+        {#if e.footer}<span>{e.footer.text}</span>{/if}
+        {#if e.footer && ts !== null}<span class="sep">•</span>{/if}
+        {#if ts !== null}
+          <time datetime={new Date(ts).toISOString()} title={fullDate(ts)}>{shortDate(ts)}</time>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .embed {
     max-width: 520px;
     margin-top: 0.35rem;
-    padding: 0.5rem 0.75rem;
     border-left: 4px solid;
     border-radius: 4px;
     background: var(--bg-embed);
+    font-size: 0.875rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 1rem 1rem 0.75rem;
+  }
+  .grid.has-thumb {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .image,
+  .footer {
+    grid-column: 1 / -1;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
   }
   .author {
-    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     font-weight: 600;
-  }
-  .title {
-    font-weight: 700;
     color: var(--text-strong);
   }
-  .text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  .author a {
+    color: inherit;
+  }
+  .author img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+  .body > :first-child {
+    margin-top: 0.5rem;
+  }
+  .fields {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .row {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .name {
+    margin-bottom: 0.125rem;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+  .thumbnail {
+    margin-top: 0.5rem;
+  }
+  /* A fixed box: in an auto column, an image without intrinsic size
+     (an SVG with only a viewBox) would collapse to 0. */
+  .thumbnail img {
+    display: block;
+    width: 80px;
+    height: 80px;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+  .image img {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 4px;
+    object-fit: contain;
   }
   .footer {
-    margin-top: 0.35rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
     font-size: 0.75rem;
     color: var(--text-muted);
+  }
+  .footer img {
+    width: 20px;
+    height: 20px;
+    margin-right: 0.25rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  img:global(.broken) {
+    display: none;
+  }
+  @media (max-width: 480px) {
+    .cols-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>
