@@ -42,3 +42,40 @@ export function cssColor(c: number | null | undefined, fallback = "var(--accent)
   if (c === null || c === undefined || c < 0 || c > 0xffffff) return fallback;
   return "#" + c.toString(16).padStart(6, "0");
 }
+
+// Discord timestamp styles (<t:unix:style>).
+export type TimeStyle = "t" | "T" | "d" | "D" | "f" | "F" | "R";
+
+const timeStyles: Record<Exclude<TimeStyle, "R">, Intl.DateTimeFormat> = {
+  t: time,
+  T: new Intl.DateTimeFormat("fr-FR", { timeStyle: "medium" }),
+  d: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }),
+  D: dayMonthYear,
+  f: new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }),
+  F: new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short" }),
+};
+
+const relative = new Intl.RelativeTimeFormat("fr-FR", { numeric: "auto" });
+const units: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86_400_000],
+  ["month", 30 * 86_400_000],
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+  ["second", 1000],
+];
+
+// relativeTime: "il y a 3 heures", "dans 2 jours".
+export function relativeTime(ms: number, now: number = Date.now()): string {
+  const diff = ms - now;
+  for (const [unit, size] of units) {
+    if (Math.abs(diff) >= size || unit === "second") return relative.format(Math.round(diff / size), unit);
+  }
+  return "";
+}
+
+// discordTime gives the shown text and the full date for the tooltip.
+export function discordTime(ms: number, style: TimeStyle, now: number = Date.now()): { text: string; title: string } {
+  const text = style === "R" ? relativeTime(ms, now) : timeStyles[style].format(new Date(ms));
+  return { text, title: fullDate(ms) };
+}

@@ -1,12 +1,15 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
+  import { safeUrl } from "../lib/embed";
   import { fullDate, shortDate } from "../lib/format";
   import type { Message } from "../lib/types";
   import Content from "./Content.svelte";
   import Embed from "./Embed.svelte";
 
-  let { message: m }: { message: Message } = $props();
+  // readonly hides the actions (demo page).
+  let { message: m, readonly = false }: { message: Message; readonly?: boolean } = $props();
   let confirming = $state(false);
+  const clickUrl = $derived(safeUrl(m.click_url));
 
   const priorityLabel = { urgent: "Urgent", silent: "Silencieux", normal: "" };
 </script>
@@ -18,14 +21,16 @@
     {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
     <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
     <span class="actions">
-      {#if m.click_url}
-        <a href={m.click_url} target="_blank" rel="noopener noreferrer" title={m.click_url}>Ouvrir</a>
+      {#if clickUrl}
+        <a href={clickUrl} target="_blank" rel="noopener noreferrer" title={clickUrl}>Ouvrir</a>
       {/if}
-      {#if confirming}
-        <button class="danger" onclick={() => app.deleteMessage(m.id)}>Confirmer</button>
-        <button onclick={() => (confirming = false)}>Annuler</button>
-      {:else}
-        <button onclick={() => (confirming = true)} title="Supprimer ce message">Supprimer</button>
+      {#if !readonly}
+        {#if confirming}
+          <button class="danger" onclick={() => app.deleteMessage(m.id)}>Confirmer</button>
+          <button onclick={() => (confirming = false)}>Annuler</button>
+        {:else}
+          <button onclick={() => (confirming = true)} title="Supprimer ce message">Supprimer</button>
+        {/if}
       {/if}
     </span>
   </div>

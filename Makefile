@@ -3,7 +3,9 @@ GO_IMAGE ?= docker.io/library/golang:1.27-alpine
 IMAGE    ?= localhost/heraut:latest
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-NODE_IMAGE ?= docker.io/library/node:26-alpine
+# glibc (not alpine): web/node_modules holds native binaries (rolldown),
+# so it stays usable by an npm run on the host.
+NODE_IMAGE ?= docker.io/library/node:26-slim
 
 # npm runs in a container too, in web/, with a persistent cache.
 NPM = podman run --rm \
@@ -20,7 +22,7 @@ GO = podman run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -66,3 +68,22 @@ web-check: web/node_modules
 
 web-test: web/node_modules
 	$(NPM) test
+
+# --- development ---
+
+# make dev: heraut on :8080 (data in ./data) and Vite on :5173 with hot
+# reload; open http://localhost:5173. Vite proxies /api to :8080, and the
+# public URL is Vite's so that the Origin check and login links match.
+DEV_ENV = HERAUT_DATA_DIR=$(CURDIR)/data HERAUT_PUBLIC_URL=http://localhost:5173
+
+dev: build
+	@mkdir -p data
+	@env $(DEV_ENV) HERAUT_LISTEN=127.0.0.1:8080 HERAUT_LOG_LEVEL=debug ./bin/heraut serve & \
+	server=$$!; trap 'kill $$server 2>/dev/null' EXIT INT TERM; \
+	podman run --rm -it --network host \
+		-v $(CURDIR)/web:/web:Z -v heraut-npmcache:/root/.npm -w /web \
+		$(NODE_IMAGE) npm run dev
+
+# make dev-admin ARGS='login-link', ARGS='token create test --channel x'…
+dev-admin:
+	@env $(DEV_ENV) ./bin/heraut admin $(ARGS)
