@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cssColor, dayLabel, discordTime, relativeTime, shortDate } from "./format";
-import { channelPath, parseRoute } from "./router";
+import { channelPath, parseRoute, settingsPath } from "./router";
 
 describe("format", () => {
   const now = new Date(2026, 10, 22, 18, 30);
@@ -22,9 +22,15 @@ describe("format", () => {
 
 describe("router", () => {
   it("parses channel routes", () => {
-    expect(parseRoute("/")).toEqual({ channel: null });
-    expect(parseRoute("/c/backups")).toEqual({ channel: "backups" });
-    expect(parseRoute("/c/Bad_Slug")).toEqual({ channel: null });
+    const none = { channel: null, settings: null };
+    expect(parseRoute("/")).toEqual(none);
+    expect(parseRoute("/c/backups")).toEqual({ channel: "backups", settings: null });
+    expect(parseRoute("/c/Bad_Slug")).toEqual(none);
+    expect(parseRoute("/settings")).toEqual({ channel: null, settings: "channels" });
+    expect(parseRoute("/settings/tokens/")).toEqual({ channel: null, settings: "tokens" });
+    expect(parseRoute("/settings/inconnu")).toEqual(none);
+    expect(settingsPath("channels")).toBe("/settings");
+    expect(settingsPath("devices")).toBe("/settings/devices");
     expect(channelPath("infra")).toBe("/c/infra");
     expect(channelPath(null)).toBe("/");
   });

@@ -132,6 +132,12 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         state.channels.push({ ...ev.data.channel, last_read_id: 0, last_message_id: 0, unread: 0 });
       }
       return "ok";
+    case "channel.updated": {
+      const ch = channelById(state, ev.data.channel.id);
+      if (ch) Object.assign(ch, ev.data.channel); // read state is kept
+      else state.channels.push({ ...ev.data.channel, last_read_id: 0, last_message_id: 0, unread: 0 });
+      return "ok";
+    }
     case "channel.deleted":
       state.channels = state.channels.filter((c) => c.id !== ev.data.channel_id);
       delete state.messages[ev.data.channel_id];
@@ -145,6 +151,12 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
     case "category.created":
       if (!state.categories.some((c) => c.id === ev.data.category.id)) state.categories.push(ev.data.category);
       return "ok";
+    case "category.updated": {
+      const i = state.categories.findIndex((c) => c.id === ev.data.category.id);
+      if (i >= 0) state.categories[i] = ev.data.category;
+      else state.categories.push(ev.data.category);
+      return "ok";
+    }
     case "category.deleted":
       state.categories = state.categories.filter((c) => c.id !== ev.data.category_id);
       for (const ch of state.channels) if (ch.category_id === ev.data.category_id) ch.category_id = null;

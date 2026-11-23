@@ -43,6 +43,8 @@ func (s *SPA) Built() bool { return s.index != nil }
 func (s *SPA) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.serveIndex)
 	mux.HandleFunc("GET /c/{slug}", s.serveIndex)
+	mux.HandleFunc("GET /settings", s.serveIndex)
+	mux.HandleFunc("GET /settings/{tab}", s.serveIndex)
 	mux.HandleFunc("GET /demo", s.serveIndex) // reference rendering, no data
 	mux.HandleFunc("GET /assets/{file...}", s.serveAsset)
 	mux.HandleFunc("GET /favicon.svg", s.serveFile)

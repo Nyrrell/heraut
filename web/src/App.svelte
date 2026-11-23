@@ -5,6 +5,7 @@
   import { LOGIN_URL } from "./lib/api";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
+  import Settings from "./settings/Settings.svelte";
 
   onMount(() => {
     void app.start();
@@ -14,7 +15,7 @@
   const current = $derived(app.current);
 
   $effect(() => {
-    const name = current ? current.name + " · Héraut" : "Héraut";
+    const name = current ? current.name + " · Héraut" : app.route.settings ? "Réglages · Héraut" : "Héraut";
     document.title = unread > 0 ? `(${unread}) ${name}` : name;
   });
 </script>
@@ -38,10 +39,12 @@
     </div>
   </div>
 {:else}
-  <div class="layout" class:has-channel={!!current}>
+  <div class="layout" class:has-channel={!!current || !!app.route.settings}>
     <Sidebar />
     <main>
-      {#if current}
+      {#if app.route.settings}
+        <Settings tab={app.route.settings} />
+      {:else if current}
         {#key current.id}
           <ChannelView channel={current} />
         {/key}
@@ -51,7 +54,7 @@
         <div class="center empty">
           <p class="muted">
             {app.state.channels.length === 0
-              ? "Aucun salon. Crée-en un avec « heraut admin channel create »."
+              ? "Aucun salon. Crée-en un dans les réglages."
               : "Choisis un salon."}
           </p>
         </div>

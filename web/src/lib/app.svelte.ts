@@ -1,8 +1,8 @@
 // The application: state, session, real-time stream and navigation.
 
-import { api, Unauthorized } from "./api";
+import { api, errorText, Unauthorized } from "./api";
 import * as model from "./model";
-import { channelPath, parseRoute, type Route } from "./router";
+import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
 import { EVENT_TYPES, type ChannelState, type HerautEvent } from "./types";
 
 export type Phase = "loading" | "login" | "ready" | "error";
@@ -134,7 +134,14 @@ class App {
   }
 
   #apply(seq: number, ev: HerautEvent): void {
+    const shown = this.current;
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
+    // The open channel was renamed: follow its new slug.
+    if (shown && this.route.channel !== shown.slug && model.channelById(this.state, shown.id) === shown) {
+      const path = channelPath(shown.slug);
+      history.replaceState(null, "", path);
+      this.route = parseRoute(path);
+    }
   }
 
   async #refreshChannels(): Promise<void> {
@@ -154,11 +161,25 @@ class App {
   // --- navigation and reading ---
 
   go(slug: string | null): void {
-    const path = channelPath(slug);
+    this.navigate(channelPath(slug));
+  }
+
+  goSettings(tab: SettingsTab): void {
+    this.navigate(settingsPath(tab));
+  }
+
+  navigate(path: string): void {
     if (location.pathname !== path) history.pushState(null, "", path);
     this.route = parseRoute(path);
     const ch = this.current;
     if (ch) void this.open(ch.id);
+  }
+
+  // failed is for the settings forms: a closed session shows the login
+  // screen, anything else becomes a sentence to show next to the form.
+  failed(e: unknown): string {
+    if (e instanceof Unauthorized) this.#fail(e);
+    return errorText(e);
   }
 
   // open loads the latest page of a channel the first time it is shown.

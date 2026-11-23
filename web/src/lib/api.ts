@@ -1,7 +1,18 @@
 // Thin wrapper around the client API. The session is the HttpOnly cookie:
 // nothing secret is handled here.
 
-import type { Bootstrap, MessagePage, ReadState } from "./types";
+import type {
+  Bootstrap,
+  Category,
+  Channel,
+  ChannelFields,
+  DeviceInfo,
+  MessagePage,
+  Mode,
+  ReadState,
+  Token,
+  TokenFields,
+} from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -60,6 +71,59 @@ export const api = {
   deleteMessage: (id: number) => request<void>("DELETE", `/api/v1/messages/${id}`),
 
   logout: () => request<void>("POST", "/api/v1/auth/logout"),
+
+  // --- management (step 7) ---
+
+  createCategory: (name: string, position: number) =>
+    request<{ category: Category }>("POST", "/api/v1/categories", { name, position }),
+  updateCategory: (id: number, fields: Partial<Omit<Category, "id">>) =>
+    request<{ category: Category }>("PATCH", `/api/v1/categories/${id}`, fields),
+  deleteCategory: (id: number) => request<void>("DELETE", `/api/v1/categories/${id}`),
+
+  createChannel: (fields: ChannelFields) => request<{ channel: Channel }>("POST", "/api/v1/channels", fields),
+  updateChannel: (id: number, fields: Partial<ChannelFields>) =>
+    request<{ channel: Channel }>("PATCH", `/api/v1/channels/${id}`, fields),
+  deleteChannel: (id: number) => request<void>("DELETE", `/api/v1/channels/${id}`),
+
+  tokens: () => request<{ tokens: Token[] }>("GET", "/api/v1/tokens"),
+  createToken: (fields: TokenFields) => request<{ token: Token; secret: string }>("POST", "/api/v1/tokens", fields),
+  updateToken: (id: number, fields: Partial<TokenFields>) =>
+    request<{ token: Token }>("PATCH", `/api/v1/tokens/${id}`, fields),
+  revokeToken: (id: number) => request<{ token: Token }>("POST", `/api/v1/tokens/${id}/revoke`),
+  deleteToken: (id: number) => request<void>("DELETE", `/api/v1/tokens/${id}`),
+
+  devices: () => request<{ devices: DeviceInfo[] }>("GET", "/api/v1/devices"),
+  renameDevice: (id: number, name: string) => request<void>("PATCH", `/api/v1/devices/${id}`, { name }),
+  revokeDevice: (id: number) => request<void>("DELETE", `/api/v1/devices/${id}`),
+  pairingCode: (kind: "gotify", deviceName: string) =>
+    request<{ code: string; expires_at: number }>("POST", "/api/v1/auth/pairing-codes", { kind, device_name: deviceName }),
+
+  // Per-device notification overrides; null goes back to the default.
+  channelSettings: (deviceId: number) =>
+    request<Record<string, Mode>>("GET", `/api/v1/devices/${deviceId}/channel-settings`),
+  setChannelSettings: (deviceId: number, modes: Record<string, Mode | null>) =>
+    request<Record<string, Mode>>("PUT", `/api/v1/devices/${deviceId}/channel-settings`, modes),
 };
+
+// errorText turns an API error into a sentence for the settings forms.
+export function errorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    switch (e.code) {
+      case "conflict":
+        return "Ce nom ou ce slug est déjà utilisé.";
+      case "not_found":
+        return "Introuvable : il a peut-être été supprimé entre-temps.";
+      case "in_use":
+        return e.message.includes("token")
+          ? "Ce salon est le salon par défaut d'au moins un token : change son salon par défaut ou supprime-le d'abord."
+          : "Un token doit être révoqué avant d'être supprimé.";
+      case "invalid_request":
+      case "invalid_json":
+        return "Valeur refusée : " + e.message;
+    }
+    return e.message || "Erreur " + e.status;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
 
 export const LOGIN_URL = "/api/v1/auth/login";

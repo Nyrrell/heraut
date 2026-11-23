@@ -87,6 +87,24 @@ describe("model", () => {
     expect(effectiveMode(s, s.channels.find((c) => c.id === 2)!)).toBe("mute");
   });
 
+  it("applies updates and keeps the read state", () => {
+    const s = boot();
+    const { last_read_id, last_message_id, unread, ...fields } = chan(2);
+    void [last_read_id, last_message_id, unread];
+    applyEvent(s, 11, { type: "channel.updated", data: { channel: { ...fields, slug: "renamed", default_mode: "silent" } } });
+    const ch = s.channels.find((c) => c.id === 2)!;
+    expect(ch.slug).toBe("renamed");
+    expect(ch.default_mode).toBe("silent");
+    expect([ch.last_read_id, ch.last_message_id, ch.unread]).toEqual([5, 6, 1]);
+
+    applyEvent(s, 12, { type: "channel.updated", data: { channel: { ...fields, id: 9, slug: "new" } } });
+    expect(s.channels.find((c) => c.id === 9)?.unread).toBe(0);
+
+    applyEvent(s, 13, { type: "category.updated", data: { category: { id: 2, name: "Serveurs", position: 5 } } });
+    expect(s.categories.find((c) => c.id === 2)?.name).toBe("Serveurs");
+    expect(groups(s).map((g) => g.category?.name ?? null)).toEqual([null, "Maison", "Serveurs"]);
+  });
+
   it("prepends older pages without duplicates", () => {
     const s = boot();
     setLatest(s, 2, [msg(5, 2), msg(6, 2)], true);

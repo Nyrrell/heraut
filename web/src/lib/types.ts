@@ -67,6 +67,63 @@ export interface Device {
   kind: string;
 }
 
+// A device as listed in the settings (GET /devices).
+export interface DeviceInfo extends Device {
+  created_at: number;
+  last_seen_at: number | null;
+  revoked_at: number | null;
+  current: boolean;
+  transports: Transport[];
+}
+
+export interface Transport {
+  id: number;
+  device_id: number;
+  kind: string;
+  rank: number;
+  enabled: boolean;
+}
+
+export type TokenKind = "native" | "gotify" | "discord";
+
+// An ingest token; the secret is only in the creation answer.
+export interface Token {
+  id: number;
+  name: string;
+  kind: TokenKind;
+  prefix: string;
+  webhook_id?: string;
+  default_channel_id: number;
+  allow_all: boolean;
+  allowed_channels: number[];
+  rate_per_min: number;
+  created_at: number;
+  last_used_at: number | null;
+  revoked_at: number | null;
+}
+
+// The editable fields of a channel (create and update).
+export interface ChannelFields {
+  slug: string;
+  name: string;
+  category_id: number | null;
+  icon: string;
+  color: number | null;
+  position: number;
+  default_mode: Mode;
+  retention_days: number | null;
+  retention_count: number | null;
+}
+
+export interface TokenFields {
+  name: string;
+  kind?: TokenKind; // creation only
+  default_channel_id: number;
+  allow_all: boolean;
+  allowed_channels: number[];
+  rate_per_min: number;
+}
+
 export interface Bootstrap {
   seq: number;
   device: Device;
@@ -92,9 +149,11 @@ export type HerautEvent =
   | { type: "message.deleted"; data: { id: number; channel_id: number } }
   | { type: "channel.read"; data: ReadState }
   | { type: "channel.created"; data: { channel: Channel } }
+  | { type: "channel.updated"; data: { channel: Channel } }
   | { type: "channel.deleted"; data: { channel_id: number } }
   | { type: "channel.pruned"; data: { channel_id: number; up_to_id: number } }
   | { type: "category.created"; data: { category: Category } }
+  | { type: "category.updated"; data: { category: Category } }
   | { type: "category.deleted"; data: { category_id: number } }
   | { type: "settings.updated"; data: { device_id: number; channel_modes: Record<string, Mode> } };
 
@@ -105,9 +164,11 @@ export const EVENT_TYPES: EventType[] = [
   "message.deleted",
   "channel.read",
   "channel.created",
+  "channel.updated",
   "channel.deleted",
   "channel.pruned",
   "category.created",
+  "category.updated",
   "category.deleted",
   "settings.updated",
 ];
