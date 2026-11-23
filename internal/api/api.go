@@ -18,6 +18,7 @@ import (
 
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/hub"
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 )
 
@@ -37,6 +38,8 @@ type Handler struct {
 	// pingEvery is the SSE heartbeat period, also how often a stream
 	// checks that its session is still valid.
 	pingEvery time.Duration
+	media     *media.Fetcher
+	signer    *media.Signer
 }
 
 // New returns the client API handler.
@@ -61,6 +64,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/devices/{id}/channel-settings", h.handleGetChannelSettings)
 	route("PUT /api/v1/devices/{id}/channel-settings", h.handlePutChannelSettings)
 	h.registerManage(route)
+	// Session or signature: checked by the handler.
+	mux.HandleFunc("GET /api/v1/blobs/{sha}", h.handleBlob)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

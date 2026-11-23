@@ -54,6 +54,9 @@ type EmbedFooter struct {
 
 type EmbedMedia struct {
 	URL string `json:"url"`
+	// Unavailable is set by heraut when the image could not be downloaded
+	// (the URL is then empty): clients show a placeholder.
+	Unavailable bool `json:"unavailable,omitempty"`
 }
 
 type EmbedField struct {

@@ -10,9 +10,9 @@ import (
 
 // ContentSecurityPolicy applies to the web client. No inline script or
 // style: Vite emits files and Svelte sets dynamic styles through the
-// CSSOM. Remote images are allowed until heraut proxies them (step 8).
+// CSSOM. Images are heraut's own copies (step 8): no remote image.
 const ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; " +
-	"img-src 'self' https: data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; " +
+	"img-src 'self'; connect-src 'self'; font-src 'self'; manifest-src 'self'; " +
 	"base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // SPA serves the web client: index.html for the client routes, and the

@@ -39,6 +39,10 @@ type Config struct {
 	// messages, WebSocket stream) so the Gotify Android app keeps working
 	// during the migration. Off by default (HERAUT_GOTIFY_CLIENT_COMPAT).
 	GotifyClientCompat bool
+	// ImageAllowedNets are networks heraut may download images from even
+	// though they are private (a LAN with internal services). By default
+	// only public addresses are contacted (HERAUT_IMAGE_ALLOWED_NETS).
+	ImageAllowedNets []netip.Prefix
 	// OIDC is the login through Authelia. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
@@ -78,11 +82,17 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.PublicURL = publicURL
 
-	proxies, err := parseTrustedProxies(getenv("HERAUT_TRUSTED_PROXIES"))
+	proxies, err := parseNets(getenv("HERAUT_TRUSTED_PROXIES"))
 	if err != nil {
 		errs = append(errs, fmt.Errorf("HERAUT_TRUSTED_PROXIES: %w", err))
 	}
 	cfg.TrustedProxies = proxies
+
+	imageNets, err := parseNets(getenv("HERAUT_IMAGE_ALLOWED_NETS"))
+	if err != nil {
+		errs = append(errs, fmt.Errorf("HERAUT_IMAGE_ALLOWED_NETS: %w", err))
+	}
+	cfg.ImageAllowedNets = imageNets
 
 	if raw := getenv("HERAUT_LOG_LEVEL"); raw != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {
@@ -204,8 +214,8 @@ func isLoopbackHost(host string) bool {
 	return err == nil && addr.IsLoopback()
 }
 
-// parseTrustedProxies accepts a comma-separated list of CIDRs or single IPs.
-func parseTrustedProxies(raw string) ([]netip.Prefix, error) {
+// parseNets accepts a comma-separated list of CIDRs or single IPs.
+func parseNets(raw string) ([]netip.Prefix, error) {
 	var prefixes []netip.Prefix
 	for item := range strings.SplitSeq(raw, ",") {
 		item = strings.TrimSpace(item)

@@ -139,7 +139,7 @@ func (h *Handler) sendMessage(ctx context.Context, conn *websocket.Conn, deviceI
 		appID = ch.AppID()
 		apps[m.ChannelID] = appID
 	}
-	frame, err := json.Marshal(toGotify(m, appID, level))
+	frame, err := json.Marshal(toGotify(m, appID, level, h.imageURL))
 	if err != nil {
 		return err
 	}
