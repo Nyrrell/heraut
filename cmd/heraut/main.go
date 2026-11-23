@@ -4,6 +4,8 @@
 //
 //	heraut [serve]      start the HTTP server (default)
 //	heraut admin ...    manage channels, categories and ingest tokens
+//	heraut import-gotify --db PATH   import a Gotify server's applications,
+//	                    tokens and messages
 //	heraut healthcheck  probe the local server; exit 0 when healthy
 //	heraut version      print the build version
 package main
@@ -23,6 +25,7 @@ import (
 	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/delivery"
+	"github.com/nyrrell/heraut/internal/gotifyimport"
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/jobs"
 	"github.com/nyrrell/heraut/internal/logging"
@@ -35,7 +38,7 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-const usage = "usage: heraut [serve|admin|healthcheck|version]"
+const usage = "usage: heraut [serve|admin|import-gotify|healthcheck|version]"
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -52,6 +55,8 @@ func run(args []string) int {
 	case "admin":
 		env := admin.Env{DataDir: config.DataDir(os.Getenv), PublicURL: os.Getenv("HERAUT_PUBLIC_URL")}
 		return admin.Run(context.Background(), args[1:], env, os.Stdout, os.Stderr)
+	case "import-gotify":
+		return importGotify(args[1:])
 	case "healthcheck":
 		return healthcheck()
 	case "version":
@@ -162,6 +167,32 @@ func serve() int {
 		return 1
 	}
 	logger.Info("stopped")
+	return 0
+}
+
+// importGotify runs "heraut import-gotify", next to the server like the
+// admin commands (the database is in WAL mode).
+func importGotify(args []string) int {
+	if len(args) > 0 && (args[0] == "help" || args[0] == "-h" || args[0] == "--help") {
+		fmt.Println(gotifyimport.Usage())
+		return 0
+	}
+	opts, err := gotifyimport.ParseArgs(args)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n\n%s\n", err, gotifyimport.Usage())
+		return 2
+	}
+	ctx := context.Background()
+	st, err := admin.OpenExisting(ctx, config.DataDir(os.Getenv))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+	defer st.Close()
+	if _, err := gotifyimport.Run(ctx, st, opts, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
 	return 0
 }
 

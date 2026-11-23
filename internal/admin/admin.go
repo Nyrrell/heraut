@@ -107,7 +107,7 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 		return fmt.Errorf("%w: unknown command %q", errUsage, args[0]+" "+args[1])
 	}
 
-	st, err := openExisting(ctx, env.DataDir)
+	st, err := OpenExisting(ctx, env.DataDir)
 	if err != nil {
 		return err
 	}
@@ -115,9 +115,9 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 	return h(ctx, st, args[2:], env, out)
 }
 
-// openExisting refuses to create a database: a wrong HERAUT_DATA_DIR would
+// OpenExisting refuses to create a database: a wrong HERAUT_DATA_DIR would
 // otherwise silently produce an empty one that the server never reads.
-func openExisting(ctx context.Context, dataDir string) (*store.Store, error) {
+func OpenExisting(ctx context.Context, dataDir string) (*store.Store, error) {
 	path := filepath.Join(dataDir, store.FileName)
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("no database at %s (start \"heraut serve\" once, or check HERAUT_DATA_DIR): %w", path, err)

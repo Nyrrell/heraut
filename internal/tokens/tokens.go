@@ -47,7 +47,7 @@ var lowerBase32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPad
 
 // Generate returns a new random token of the given kind.
 func Generate(kind string) (Generated, error) {
-	g := Generated{Kind: kind, Prefix: lowerBase32.EncodeToString(randomBytes(5))} // 8 characters
+	g := Generated{Kind: kind, Prefix: NewPrefix()}
 	switch kind {
 	case KindNative, KindGotify:
 		tag := "nt_"
@@ -70,6 +70,13 @@ func Generate(kind string) (Generated, error) {
 	}
 	g.Hash = Hash(g.Plain)
 	return g, nil
+}
+
+// NewPrefix returns a random token prefix: 8 lowercase base32 characters.
+// It is used alone for tokens whose secret comes from elsewhere (import of
+// Gotify application tokens).
+func NewPrefix() string {
+	return lowerBase32.EncodeToString(randomBytes(5))
 }
 
 // Hash returns the value stored for a token.
