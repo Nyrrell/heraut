@@ -1,0 +1,176 @@
+// Client state and how events change it. These are plain functions over a
+// plain object so they can be tested without a browser; the app wraps the
+// object in Svelte's $state.
+
+import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState } from "./types";
+
+export interface ChannelMessages {
+  messages: Message[]; // ascending ids
+  more: boolean; // older messages remain on the server
+}
+
+export interface State {
+  seq: number;
+  device: Device | null;
+  categories: Category[];
+  channels: ChannelState[];
+  settings: Record<string, Mode>; // this device's overrides, by channel id
+  // Loaded channels only; others are fetched when opened.
+  messages: Record<number, ChannelMessages>;
+}
+
+export function emptyState(): State {
+  return { seq: 0, device: null, categories: [], channels: [], settings: {}, messages: {} };
+}
+
+// load replaces everything with a bootstrap (first load or resync).
+export function load(state: State, b: Bootstrap): void {
+  state.seq = b.seq;
+  state.device = b.device;
+  state.categories = b.categories;
+  state.channels = b.channels;
+  state.settings = b.channel_settings;
+  state.messages = {};
+}
+
+export function channelById(state: State, id: number): ChannelState | undefined {
+  return state.channels.find((c) => c.id === id);
+}
+
+export function channelBySlug(state: State, slug: string): ChannelState | undefined {
+  return state.channels.find((c) => c.slug === slug);
+}
+
+// effectiveMode is the device's setting for a channel, else its default.
+export function effectiveMode(state: State, ch: ChannelState): Mode {
+  return state.settings[String(ch.id)] ?? ch.default_mode;
+}
+
+export interface Group {
+  category: Category | null; // null: channels without a category
+  channels: ChannelState[];
+}
+
+// groups orders the sidebar: uncategorized channels first, then
+// categories by position, channels by position inside each.
+export function groups(state: State): Group[] {
+  const byPos = <T extends { position: number; id: number }>(a: T, b: T) => a.position - b.position || a.id - b.id;
+  const cats = [...state.categories].sort(byPos);
+  const out: Group[] = [{ category: null, channels: [] }, ...cats.map((c) => ({ category: c, channels: [] as ChannelState[] }))];
+  for (const ch of [...state.channels].sort(byPos)) {
+    const g = out.find((g) => g.category?.id === ch.category_id) ?? out[0];
+    g.channels.push(ch);
+  }
+  return out.filter((g) => g.category !== null || g.channels.length > 0);
+}
+
+// totalUnread counts unread messages of channels that are not muted.
+export function totalUnread(state: State): number {
+  return state.channels.reduce((n, ch) => n + (effectiveMode(state, ch) === "mute" ? 0 : ch.unread), 0);
+}
+
+// --- loading pages ---
+
+// setLatest stores the first page of a channel.
+export function setLatest(state: State, channelId: number, messages: Message[], more: boolean): void {
+  state.messages[channelId] = { messages: [...messages], more };
+}
+
+// prependOlder adds an older page in front of the loaded messages.
+export function prependOlder(state: State, channelId: number, older: Message[], more: boolean): void {
+  const cm = state.messages[channelId];
+  if (!cm) return;
+  const first = cm.messages[0]?.id ?? Infinity;
+  cm.messages = [...older.filter((m) => m.id < first), ...cm.messages];
+  cm.more = more;
+}
+
+// --- events ---
+
+export type EventResult = "ok" | "refresh"; // refresh: reload the channel list
+
+// applyEvent updates the state for one event of the log. It returns
+// "refresh" when the change cannot be computed locally (a retention prune
+// changes unread counts the client cannot know).
+export function applyEvent(state: State, seq: number, ev: HerautEvent): EventResult {
+  if (seq <= state.seq) return "ok"; // already applied
+  state.seq = seq;
+  switch (ev.type) {
+    case "message.created": {
+      const m = ev.data.message;
+      const ch = channelById(state, m.channel_id);
+      if (!ch) return "refresh";
+      if (m.id > ch.last_message_id) {
+        ch.last_message_id = m.id;
+        if (m.id > ch.last_read_id) ch.unread++;
+      }
+      const cm = state.messages[m.channel_id];
+      if (cm && !cm.messages.some((x) => x.id === m.id)) {
+        cm.messages.push(m);
+        cm.messages.sort((a, b) => a.id - b.id);
+      }
+      return "ok";
+    }
+    case "message.deleted": {
+      const { id, channel_id } = ev.data;
+      const ch = channelById(state, channel_id);
+      const cm = state.messages[channel_id];
+      if (cm) cm.messages = cm.messages.filter((m) => m.id !== id);
+      if (ch && id > ch.last_read_id && ch.unread > 0) ch.unread--;
+      if (ch && id === ch.last_message_id) {
+        // The new last message is only known if the channel is loaded.
+        if (!cm) return "refresh";
+        ch.last_message_id = cm.messages.at(-1)?.id ?? 0;
+      }
+      return "ok";
+    }
+    case "channel.read":
+      applyRead(state, ev.data);
+      return "ok";
+    case "channel.created":
+      if (!channelById(state, ev.data.channel.id)) {
+        state.channels.push({ ...ev.data.channel, last_read_id: 0, last_message_id: 0, unread: 0 });
+      }
+      return "ok";
+    case "channel.deleted":
+      state.channels = state.channels.filter((c) => c.id !== ev.data.channel_id);
+      delete state.messages[ev.data.channel_id];
+      delete state.settings[String(ev.data.channel_id)];
+      return "ok";
+    case "channel.pruned": {
+      const cm = state.messages[ev.data.channel_id];
+      if (cm) cm.messages = cm.messages.filter((m) => m.id > ev.data.up_to_id);
+      return "refresh";
+    }
+    case "category.created":
+      if (!state.categories.some((c) => c.id === ev.data.category.id)) state.categories.push(ev.data.category);
+      return "ok";
+    case "category.deleted":
+      state.categories = state.categories.filter((c) => c.id !== ev.data.category_id);
+      for (const ch of state.channels) if (ch.category_id === ev.data.category_id) ch.category_id = null;
+      return "ok";
+    case "settings.updated":
+      if (state.device && ev.data.device_id === state.device.id) state.settings = { ...ev.data.channel_modes };
+      return "ok";
+  }
+  return "ok";
+}
+
+// applyRead sets a channel's read marker (from an event or an API answer).
+export function applyRead(state: State, r: ReadState): void {
+  const ch = channelById(state, r.channel_id);
+  if (!ch) return;
+  ch.last_read_id = r.last_read_id;
+  ch.unread = r.unread;
+}
+
+// refreshChannels takes the channel list of a new bootstrap but keeps the
+// loaded messages (used after a prune).
+export function refreshChannels(state: State, b: Bootstrap): void {
+  state.categories = b.categories;
+  state.channels = b.channels;
+  state.settings = b.channel_settings;
+  for (const id of Object.keys(state.messages)) {
+    if (!channelById(state, Number(id))) delete state.messages[Number(id)];
+  }
+}

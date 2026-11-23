@@ -1,0 +1,95 @@
+/* Colors are variables: dark by default, light when the system asks. */
+:root {
+  --bg: #313338;
+  --bg-side: #2b2d31;
+  --bg-deep: #1e1f22;
+  --bg-hover: #3a3c42;
+  --bg-active: #404249;
+  --bg-embed: #2b2d31;
+  --bg-code: #1e1f22;
+  --text: #dbdee1;
+  --text-strong: #f2f3f5;
+  --text-muted: #949ba4;
+  --text-faint: #6d727a;
+  --border: #3f4147;
+  --accent: #5865f2;
+  --accent-text: #fff;
+  --link: #00a8fc;
+  --danger: #f23f43;
+  --warn: #f0b232;
+  --ok: #23a55a;
+  --unread-line: #f23f43;
+  --radius: 8px;
+  --side-width: 260px;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff;
+    --bg-side: #f2f3f5;
+    --bg-deep: #e3e5e8;
+    --bg-hover: #ebedef;
+    --bg-active: #dfe1e5;
+    --bg-embed: #f2f3f5;
+    --bg-code: #ebedef;
+    --text: #313338;
+    --text-strong: #060607;
+    --text-muted: #5c5e66;
+    --text-faint: #80848e;
+    --border: #e1e2e4;
+    --link: #006ce7;
+    color-scheme: light;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

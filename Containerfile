@@ -3,7 +3,14 @@
 #
 #   podman build -t localhost/heraut:latest .
 #
-# The web client build stage is added with the web client (MVP step 6).
+# Stage 1 builds the web client, stage 2 embeds it in the Go binary.
+
+FROM docker.io/library/node:26-alpine AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
 
 FROM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /src
@@ -11,6 +18,8 @@ COPY go.mod go.sum* ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
+COPY web/embed.go ./web/
+COPY --from=web /src/web/dist ./web/dist
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /heraut ./cmd/heraut
 

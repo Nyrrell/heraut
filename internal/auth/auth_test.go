@@ -186,10 +186,6 @@ func TestOIDCLogin(t *testing.T) {
 	if dev["name"] != "PC bureau" || dev["kind"] != "web" || dev["current"] != true {
 		t.Errorf("device = %v", dev)
 	}
-	if !strings.Contains(b.get("/").Body.String(), "PC bureau") {
-		t.Error("home page does not show the session")
-	}
-
 	// The state is single-use.
 	code = e.op.grantCode(grant{sub: ownerSub, nonce: q.Get("nonce"), challenge: q.Get("code_challenge")})
 	b.cookies["__Host-heraut_login"] = &http.Cookie{Name: "__Host-heraut_login", Value: q.Get("state")}

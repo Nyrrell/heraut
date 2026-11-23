@@ -1,0 +1,122 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { app } from "./lib/app.svelte";
+  import { totalUnread } from "./lib/model";
+  import { LOGIN_URL } from "./lib/api";
+  import Sidebar from "./components/Sidebar.svelte";
+  import ChannelView from "./components/ChannelView.svelte";
+
+  onMount(() => {
+    void app.start();
+  });
+
+  const unread = $derived(totalUnread(app.state));
+  const current = $derived(app.current);
+
+  $effect(() => {
+    const name = current ? current.name + " · Héraut" : "Héraut";
+    document.title = unread > 0 ? `(${unread}) ${name}` : name;
+  });
+</script>
+
+{#if app.phase === "loading"}
+  <div class="center"><p class="muted">Chargement…</p></div>
+{:else if app.phase === "login"}
+  <div class="center">
+    <div class="card">
+      <h1>Héraut</h1>
+      <p class="muted">Aucune session ouverte sur cet appareil.</p>
+      <a class="button" href={LOGIN_URL}>Se connecter avec Authelia</a>
+    </div>
+  </div>
+{:else if app.phase === "error"}
+  <div class="center">
+    <div class="card">
+      <h1>Erreur</h1>
+      <p class="muted">{app.error}</p>
+      <button class="button" onclick={() => location.reload()}>Recharger</button>
+    </div>
+  </div>
+{:else}
+  <div class="layout" class:has-channel={!!current}>
+    <Sidebar />
+    <main>
+      {#if current}
+        {#key current.id}
+          <ChannelView channel={current} />
+        {/key}
+      {:else if app.route.channel}
+        <div class="center"><p class="muted">Ce salon n'existe pas (ou plus).</p></div>
+      {:else}
+        <div class="center empty">
+          <p class="muted">
+            {app.state.channels.length === 0
+              ? "Aucun salon. Crée-en un avec « heraut admin channel create »."
+              : "Choisis un salon."}
+          </p>
+        </div>
+      {/if}
+    </main>
+  </div>
+{/if}
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: var(--side-width) 1fr;
+    height: 100%;
+  }
+  main {
+    min-width: 0;
+    height: 100%;
+    background: var(--bg);
+  }
+  .center {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 1rem;
+    text-align: center;
+  }
+  .card {
+    background: var(--bg-side);
+    border-radius: var(--radius);
+    padding: 2rem 2.5rem;
+    max-width: 26rem;
+  }
+  h1 {
+    margin: 0 0 0.5rem;
+    color: var(--text-strong);
+    font-size: 1.4rem;
+  }
+  .muted {
+    color: var(--text-muted);
+  }
+  .button {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .button:hover {
+    text-decoration: none;
+    filter: brightness(1.1);
+  }
+
+  /* Phone: one pane at a time. */
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    .layout :global(.sidebar) {
+      display: flex;
+    }
+    .layout.has-channel :global(.sidebar),
+    .layout:not(.has-channel) main {
+      display: none;
+    }
+  }
+</style>
