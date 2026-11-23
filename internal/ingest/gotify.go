@@ -204,6 +204,12 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 		sub.clickURL = notif.Click.URL
 		if notif.BigImageURL != "" {
 			sub.embeds = append(sub.embeds, Embed{Image: &EmbedMedia{URL: notif.BigImageURL}})
+			// The image is now an embed, downloaded by heraut: the original
+			// URL must not reach clients through the echoed extras.
+			stored["client::notification"] = withoutKey(raw, "bigImageUrl")
+			if string(stored["client::notification"]) == "{}" {
+				delete(stored, "client::notification")
+			}
 		}
 	}
 	if raw, ok := extras["heraut::channel"]; ok {
@@ -227,4 +233,18 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 	}
 	sub.extras = b
 	return sub, extras, nil
+}
+
+// withoutKey removes a key from a JSON object.
+func withoutKey(raw json.RawMessage, key string) json.RawMessage {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return raw
+	}
+	delete(m, key)
+	b, err := json.Marshal(m)
+	if err != nil {
+		return raw
+	}
+	return b
 }

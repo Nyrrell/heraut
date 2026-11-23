@@ -24,6 +24,7 @@ import (
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/jobs"
 	"github.com/nyrrell/heraut/internal/logging"
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/server"
 	"github.com/nyrrell/heraut/internal/store"
 )
@@ -89,12 +90,26 @@ func serve() int {
 	schema, _ := st.SchemaVersion(ctx)
 	logger.Info("database ready", "path", dbPath, "schema_version", schema)
 
+	fetcher, err := media.New(st, logger, media.Options{
+		Dir: filepath.Join(cfg.DataDir, "blobs"), Allowed: cfg.ImageAllowedNets,
+	})
+	if err != nil {
+		logger.Error("image cache", "error", err)
+		return 1
+	}
+	signer, err := media.LoadSigner(cfg.DataDir)
+	if err != nil {
+		logger.Error("image signing key", "error", err)
+		return 1
+	}
+
 	realtime := hub.New()
-	go jobs.RunRetention(ctx, st, logger, jobs.RetentionEvery)
+	go jobs.RunRetention(ctx, st, fetcher, logger, jobs.RetentionEvery)
 
 	srv := &http.Server{
-		Addr:              cfg.Listen,
-		Handler:           server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version)),
+		Addr: cfg.Listen,
+		Handler: server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version),
+			server.WithMedia(fetcher, signer)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.

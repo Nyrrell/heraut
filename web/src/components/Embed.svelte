@@ -2,7 +2,7 @@
   // Discord embed layout: color bar, author, title, description,
   // fields (inline ones share a row), thumbnail on the right, image,
   // footer and timestamp.
-  import { embedTimestamp, fieldRows, safeUrl } from "../lib/embed";
+  import { embedTimestamp, fieldRows, localImage, safeUrl } from "../lib/embed";
   import { cssColor, fullDate, shortDate } from "../lib/format";
   import type { Embed } from "../lib/types";
   import Content from "./Content.svelte";
@@ -11,10 +11,13 @@
 
   const url = $derived(safeUrl(e.url));
   const authorUrl = $derived(safeUrl(e.author?.url));
-  const authorIcon = $derived(safeUrl(e.author?.icon_url));
-  const footerIcon = $derived(safeUrl(e.footer?.icon_url));
-  const thumbnail = $derived(safeUrl(e.thumbnail?.url));
-  const image = $derived(safeUrl(e.image?.url));
+  // Images: heraut's own copies only (see localImage).
+  const authorIcon = $derived(localImage(e.author?.icon_url));
+  const footerIcon = $derived(localImage(e.footer?.icon_url));
+  const thumbnail = $derived(localImage(e.thumbnail?.url));
+  const image = $derived(localImage(e.image?.url));
+  // An image was sent but cannot be shown.
+  const imageMissing = $derived(!!e.image && (e.image.unavailable || !image));
   const rows = $derived(fieldRows(e.fields ?? [], !!thumbnail));
   const ts = $derived(embedTimestamp(e.timestamp));
 
@@ -77,6 +80,8 @@
       <a class="image" href={image} target="_blank" rel="noopener noreferrer nofollow">
         <img src={image} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
       </a>
+    {:else if imageMissing}
+      <div class="image-missing">Image indisponible</div>
     {/if}
     {#if e.footer || ts !== null}
       <div class="footer">
@@ -182,6 +187,14 @@
     max-height: 300px;
     border-radius: 4px;
     object-fit: contain;
+  }
+  .image-missing {
+    padding: 0.75rem;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
   }
   .footer {
     display: flex;

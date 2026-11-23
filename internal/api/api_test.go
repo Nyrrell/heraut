@@ -38,6 +38,12 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvStore(t, nil)
+}
+
+// newEnvStore builds the env with extra server options made from its store.
+func newEnvStore(t *testing.T, opts func(*store.Store) []server.Option) *env {
+	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, filepath.Join(t.TempDir(), store.FileName))
 	if err != nil {
@@ -46,8 +52,11 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { st.Close() })
 	u, _ := url.Parse(publicURL)
 	h := hub.New()
-	handler := server.New(config.Config{PublicURL: u}, logging.New(io.Discard, slog.LevelInfo), st,
-		server.WithHub(h), server.WithPingInterval(50*time.Millisecond))
+	all := []server.Option{server.WithHub(h), server.WithPingInterval(50 * time.Millisecond)}
+	if opts != nil {
+		all = append(all, opts(st)...)
+	}
+	handler := server.New(config.Config{PublicURL: u, GotifyClientCompat: true}, logging.New(io.Discard, slog.LevelInfo), st, all...)
 	srv := httptest.NewServer(handler)
 	t.Cleanup(func() { h.Close(); srv.Close() })
 

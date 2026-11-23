@@ -14,6 +14,19 @@ export function safeUrl(u: string | null | undefined): string | undefined {
   }
 }
 
+// localImage keeps images served by heraut itself (its copies under
+// /api/v1/blobs/, or its own files). Remote images, in messages older than
+// the image cache, are not loaded: the CSP would block them anyway.
+export function localImage(u: string | null | undefined, origin: string = location.origin): string | undefined {
+  if (!u) return undefined;
+  try {
+    const url = new URL(u, origin);
+    return url.origin === origin && (url.protocol === "https:" || url.protocol === "http:") ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // fieldRows groups fields as Discord does: a run of inline fields shares
 // a row, up to 3 per row (2 next to a thumbnail); other fields take a row.
 export function fieldRows(fields: EmbedField[], hasThumbnail: boolean): EmbedField[][] {

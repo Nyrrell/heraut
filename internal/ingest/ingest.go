@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -40,11 +41,12 @@ type Handler struct {
 	store   *store.Store
 	log     *slog.Logger
 	limiter *limiter
+	media   *media.Fetcher // nil: image URLs are stored as given (tests)
 }
 
-// New returns the ingest handler.
-func New(st *store.Store, logger *slog.Logger) *Handler {
-	return &Handler{store: st, log: logger, limiter: newLimiter(time.Now)}
+// New returns the ingest handler. Images are downloaded with m.
+func New(st *store.Store, logger *slog.Logger, m *media.Fetcher) *Handler {
+	return &Handler{store: st, log: logger, limiter: newLimiter(time.Now), media: m}
 }
 
 // Register adds the ingest routes to mux.
@@ -207,6 +209,11 @@ func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submiss
 	}
 	nm.ChannelID = ch.ID
 	nm.TokenID = tok.ID
+	// After the checks: an unauthorized request never makes heraut fetch.
+	if err := h.localizeImages(ctx, tok.Prefix, &nm); err != nil {
+		h.log.Error("images", "error", err, "token", tok.Prefix)
+		return store.Created{}, store.Channel{}, errInternal
+	}
 	created, err := h.store.CreateMessage(ctx, nm)
 	if err != nil {
 		h.log.Error("store message", "error", err, "token", tok.Prefix)

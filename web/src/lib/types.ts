@@ -42,8 +42,9 @@ export interface Embed {
   timestamp?: string;
   author?: { name: string; url?: string; icon_url?: string };
   footer?: { text: string; icon_url?: string };
-  image?: { url: string };
-  thumbnail?: { url: string };
+  // unavailable: heraut could not download the image (url is then empty).
+  image?: { url: string; unavailable?: boolean };
+  thumbnail?: { url: string; unavailable?: boolean };
   fields?: EmbedField[];
 }
 

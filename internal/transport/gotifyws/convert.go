@@ -36,10 +36,20 @@ func gotifyPriority(level delivery.Level) int {
 }
 
 // toGotify converts a message. level is the message priority for the REST
-// API, or the level computed for the device on the WebSocket.
-func toGotify(m store.Message, appID int64, level delivery.Level) gotifyMessage {
+// API, or the level computed for the device on the WebSocket. imageURL
+// makes image URLs loadable by the app.
+func toGotify(m store.Message, appID int64, level delivery.Level, imageURL func(string) string) gotifyMessage {
 	var embeds []ingest.Embed
 	_ = json.Unmarshal(m.Embeds, &embeds) // stored embeds are valid JSON
+	for i := range embeds {
+		if img := embeds[i].Image; img != nil {
+			if img.URL == "" { // could not be downloaded
+				embeds[i].Image = nil
+			} else {
+				img.URL = imageURL(img.URL)
+			}
+		}
+	}
 
 	title := m.Title
 	text := m.Content

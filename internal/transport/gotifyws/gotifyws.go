@@ -22,6 +22,7 @@ import (
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/delivery"
 	"github.com/nyrrell/heraut/internal/hub"
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -43,15 +44,26 @@ type Handler struct {
 	log       *slog.Logger
 	version   string
 	publicURL string
+	signer    *media.Signer // nil: blob paths are left relative
 	// checkEvery is how often a stream re-checks its session (tests
 	// shorten it); revocation also wakes the stream at once.
 	checkEvery time.Duration
 }
 
 // New returns the Gotify compatibility handler.
-func New(st *store.Store, a *auth.Service, h *hub.Hub, logger *slog.Logger, publicURL, version string) *Handler {
+// signer signs the image URLs, which the app loads without its token.
+func New(st *store.Store, a *auth.Service, h *hub.Hub, logger *slog.Logger, publicURL, version string, signer *media.Signer) *Handler {
 	return &Handler{store: st, auth: a, hub: h, log: logger, publicURL: strings.TrimSuffix(publicURL, "/"),
-		version: version, checkEvery: 30 * time.Second}
+		version: version, signer: signer, checkEvery: 30 * time.Second}
+}
+
+// imageURL turns a local image path into an absolute signed URL the app
+// can load. Other URLs (messages from before step 8) are kept.
+func (h *Handler) imageURL(u string) string {
+	if sha, ok := media.HashFromPath(u); ok && h.signer != nil {
+		return h.signer.SignedURL(h.publicURL, sha)
+	}
+	return u
 }
 
 // Register adds the Gotify routes, at the root like Gotify.
@@ -325,7 +337,7 @@ func (h *Handler) handleMessages(w http.ResponseWriter, r *http.Request, _ store
 	}
 	out := make([]gotifyMessage, len(msgs))
 	for i, m := range msgs {
-		out[i] = toGotify(m, apps[m.ChannelID], delivery.Level(m.Priority))
+		out[i] = toGotify(m, apps[m.ChannelID], delivery.Level(m.Priority), h.imageURL)
 	}
 	paging := map[string]any{"size": len(out), "limit": limit, "since": 0}
 	if len(msgs) > 0 {

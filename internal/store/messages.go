@@ -71,6 +71,9 @@ type NewMessage struct {
 	ClickURL      string
 	Extras        json.RawMessage
 	DedupeKey     string
+	// Blobs are the hashes of the images the message points to (already
+	// added with AddBlob). They keep the images from being purged.
+	Blobs []string
 }
 
 // Created is the result of CreateMessage.
@@ -150,6 +153,9 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		}
 		id, err := res.LastInsertId()
 		if err != nil {
+			return err
+		}
+		if err := linkBlobs(ctx, tx, id, nm.Blobs); err != nil {
 			return err
 		}
 		m := Message{
