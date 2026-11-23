@@ -30,8 +30,11 @@ func TestSPA(t *testing.T) {
 		"assets/index-abc.js":  {Data: []byte("console.log(1)")},
 		"favicon.svg":          {Data: []byte("<svg/>")},
 		"assets/sub/inner.css": {Data: []byte("a{}")},
+		"sw.js":                {Data: []byte("self.addEventListener('push', () => {})")},
+		"manifest.webmanifest": {Data: []byte(`{"name":"Héraut"}`)},
+		"icons/icon-192.png":   {Data: []byte("\x89PNG")},
 	})
-	for _, p := range []string{"/", "/c/backups", "/demo", "/settings", "/settings/tokens"} {
+	for _, p := range []string{"/", "/c/backups", "/c/backups/m/1234", "/demo", "/settings", "/settings/tokens"} {
 		rec := get(mux, p)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Héraut") {
 			t.Errorf("%s = %d %q", p, rec.Code, rec.Body.String())
@@ -54,7 +57,17 @@ func TestSPA(t *testing.T) {
 	if rec := get(mux, "/favicon.svg"); rec.Code != 200 {
 		t.Errorf("favicon = %d", rec.Code)
 	}
-	for _, p := range []string{"/assets/missing.js", "/assets/../index.html", "/assets/", "/c/a/b", "/application", "/version"} {
+	if rec := get(mux, "/sw.js"); rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-cache" ||
+		!strings.HasPrefix(rec.Header().Get("Content-Type"), "text/javascript") {
+		t.Errorf("sw.js = %d %v", rec.Code, rec.Header())
+	}
+	if rec := get(mux, "/manifest.webmanifest"); rec.Code != 200 || rec.Header().Get("Content-Type") != "application/manifest+json" {
+		t.Errorf("manifest = %d %v", rec.Code, rec.Header())
+	}
+	if rec := get(mux, "/icons/icon-192.png"); rec.Code != 200 {
+		t.Errorf("icon = %d", rec.Code)
+	}
+	for _, p := range []string{"/assets/missing.js", "/assets/../index.html", "/assets/", "/c/a/b", "/c/a/m/x/y", "/icons/missing.png", "/application", "/version"} {
 		if rec := get(mux, p); rec.Code != 404 && rec.Code/100 != 3 {
 			t.Errorf("%s = %d, want 404 or a redirect", p, rec.Code)
 		}

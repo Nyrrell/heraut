@@ -1,0 +1,157 @@
+/// <reference lib="webworker" />
+// The service worker, written by hand (no Workbox): offline shell, push
+// notifications, click on a notification. Built on its own as /sw.js.
+
+import { fromMessage, notificationFor, safePath, type PushPayload } from "./lib/notify";
+
+const sw = self as unknown as ServiceWorkerGlobalScope;
+
+// The shell cache is renamed by each build: the new service worker then
+// installs and drops the old files (the asset names change each build).
+const SHELL = "shell-" + __BUILD_ID__;
+
+sw.addEventListener("install", (event) => {
+  event.waitUntil(cacheShell());
+  void sw.skipWaiting();
+});
+
+sw.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) if (name !== SHELL) await caches.delete(name);
+      await sw.clients.claim();
+    })(),
+  );
+});
+
+// cacheShell stores index.html and the files it references.
+async function cacheShell(): Promise<void> {
+  const cache = await caches.open(SHELL);
+  const res = await fetch("/", { cache: "no-cache", credentials: "same-origin" });
+  if (!res.ok) return;
+  const html = await res.clone().text();
+  await cache.put("/", res);
+  const assets = [...html.matchAll(/(?:src|href)="(\/(?:assets|icons)\/[^"]+|\/favicon\.svg|\/manifest\.webmanifest)"/g)].map(
+    (m) => m[1],
+  );
+  await cache.addAll([...new Set(assets)]);
+}
+
+// Client routes: index.html. The API is never cached here (offline data is
+// in IndexedDB, managed by the app).
+const APP_ROUTE = /^\/(?:$|c\/|settings(?:\/|$)|demo$)/;
+
+sw.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== sw.location.origin) return;
+
+  if (req.mode === "navigate" && APP_ROUTE.test(url.pathname)) {
+    // Network first: a new version shows at once; the shell when offline.
+    event.respondWith(
+      (async () => {
+        try {
+          const res = await fetch(req);
+          if (res.ok) {
+            const copy = res.clone();
+            void caches.open(SHELL).then((c) => c.put("/", copy));
+          }
+          return res;
+        } catch {
+          return (await caches.match("/")) ?? Response.error();
+        }
+      })(),
+    );
+    return;
+  }
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/")) {
+    // Hashed or stable files: cache first.
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) {
+          const copy = res.clone();
+          void caches.open(SHELL).then((c) => c.put(req, copy));
+        }
+        return res;
+      })(),
+    );
+  }
+});
+
+// --- push ---
+
+sw.addEventListener("push", (event) => {
+  event.waitUntil(show(event.data));
+});
+
+async function show(data: PushMessageData | null): Promise<void> {
+  let p: PushPayload = { v: 1, level: "normal" };
+  try {
+    if (data) p = data.json() as PushPayload;
+  } catch {
+    // unreadable: show a generic notification (one must be shown)
+  }
+  if (p.mid && p.ch === undefined && !p.test) p = await complete(p);
+  const { title, options } = notificationFor(p);
+  await sw.registration.showNotification(title, options as NotificationOptions);
+}
+
+// complete fetches a message announced by a signal push. Without network
+// or session, the notification stays generic.
+async function complete(p: PushPayload): Promise<PushPayload> {
+  try {
+    const [mr, cr] = await Promise.all([
+      fetch(`/api/v1/messages/${p.mid}`, { credentials: "same-origin" }),
+      fetch("/api/v1/channels", { credentials: "same-origin" }),
+    ]);
+    if (!mr.ok) return p;
+    const { message } = await mr.json();
+    const channels: { id: number; name: string; slug: string }[] = cr.ok ? (await cr.json()).channels : [];
+    return fromMessage(p, message, channels.find((c) => c.id === message.channel_id));
+  } catch {
+    return p;
+  }
+}
+
+sw.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = safePath((event.notification.data as { url?: string } | null)?.url);
+  event.waitUntil(
+    (async () => {
+      const wins = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const win = wins.find((w) => new URL(w.url).origin === sw.location.origin);
+      if (win) {
+        // The app navigates without reloading.
+        win.postMessage({ type: "navigate", url });
+        await win.focus();
+        return;
+      }
+      await sw.clients.openWindow(url);
+    })(),
+  );
+});
+
+// The browser renewed the subscription (rare): register the new one. The
+// old one will answer 410 and be disabled by the server.
+sw.addEventListener("pushsubscriptionchange", (event) => {
+  const e = event as Event & { oldSubscription?: PushSubscription | null; newSubscription?: PushSubscription | null };
+  const renew = async () => {
+    let sub = e.newSubscription ?? null;
+    if (!sub) {
+      const key = e.oldSubscription?.options.applicationServerKey;
+      if (!key) return;
+      sub = await sw.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await fetch("/api/v1/devices/current/transports", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "webpush", config: sub.toJSON() }),
+    });
+  };
+  (event as ExtendableEvent).waitUntil(renew().catch(() => undefined));
+});

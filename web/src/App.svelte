@@ -61,9 +61,25 @@
       {/if}
     </main>
   </div>
+  {#if app.cached}
+    <div class="cached" role="status">Hors ligne : affichage des derniers messages connus.</div>
+  {/if}
 {/if}
 
 <style>
+  .cached {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    background: var(--warn);
+    color: #000;
+    font-size: 0.85rem;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  }
   .layout {
     display: grid;
     grid-template-columns: var(--side-width) 1fr;

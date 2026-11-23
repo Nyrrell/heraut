@@ -1,0 +1,102 @@
+// What the service worker shows for a push. Pure functions, shared by
+// nothing else (the service worker is bundled on its own).
+
+export type Level = "silent" | "normal" | "urgent";
+
+// The push payload, version 1 (docs/04, "Payload push"). In signal mode
+// only v, mid, cid and level are set.
+export interface PushPayload {
+  v: number;
+  mid?: number;
+  cid?: number;
+  level: Level;
+  ch?: string;
+  t?: string;
+  b?: string;
+  url?: string;
+  unread?: number;
+  ts?: number;
+  test?: boolean;
+}
+
+// Options of showNotification; some are missing from TypeScript's DOM
+// types (renotify, timestamp).
+export interface ShowOptions {
+  body: string;
+  tag?: string;
+  silent: boolean;
+  renotify: boolean;
+  requireInteraction: boolean;
+  icon: string;
+  badge: string;
+  timestamp?: number;
+  data: { url: string };
+}
+
+export const BODY_MAX = 200;
+
+export function messageURL(slug: string, id: number): string {
+  return `/c/${slug}/m/${id}`;
+}
+
+// notificationFor turns a payload into a notification. One notification
+// per channel (tag): a new message replaces the previous one, and the
+// title counts the unread messages.
+export function notificationFor(p: PushPayload): { title: string; options: ShowOptions } {
+  const name = p.ch ?? "Héraut";
+  const title = p.unread && p.unread > 1 ? `${name} (${p.unread})` : name;
+  const body = [p.t, p.b].filter((s) => s).join("\n") || "Nouveau message";
+  const tag = p.cid ? `channel:${p.cid}` : p.test ? "test" : undefined;
+  return {
+    title,
+    options: {
+      body,
+      tag,
+      silent: p.level === "silent",
+      // A replacement makes a sound again, unless the message is silent.
+      renotify: !!tag && p.level !== "silent",
+      requireInteraction: p.level === "urgent",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      timestamp: p.ts,
+      data: { url: safePath(p.url) },
+    },
+  };
+}
+
+// safePath keeps same-origin paths only: a click never leaves heraut.
+export function safePath(u: string | undefined): string {
+  return u && u.startsWith("/") && !u.startsWith("//") && !u.includes("\\") ? u : "/";
+}
+
+interface MessageLike {
+  id: number;
+  channel_id: number;
+  title?: string | null;
+  content?: string | null;
+  author_name?: string | null;
+  embeds?: { title?: string; description?: string }[] | null;
+  created_at?: number;
+}
+
+// fromMessage completes a signal payload with the message fetched from
+// the server (same choices as delivery.BuildPayload).
+export function fromMessage(p: PushPayload, m: MessageLike, channel?: { name: string; slug: string }): PushPayload {
+  const e = m.embeds?.[0];
+  const title = m.title || e?.title || m.author_name || "";
+  const raw = m.content || e?.description || "";
+  const body = raw
+    .split("\n")
+    .map((l) => l.split(/\s+/).filter(Boolean).join(" "))
+    .filter(Boolean)
+    .join("\n");
+  const chars = [...body];
+  return {
+    ...p,
+    ch: channel?.name,
+    t: title,
+    b: chars.length > BODY_MAX ? chars.slice(0, BODY_MAX - 1).join("").trim() + "…" : body,
+    url: channel ? messageURL(channel.slug, m.id) : "/",
+    ts: m.created_at,
+  };
+}

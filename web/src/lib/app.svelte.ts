@@ -1,7 +1,9 @@
 // The application: state, session, real-time stream and navigation.
 
-import { api, errorText, Unauthorized } from "./api";
+import { api, ApiError, errorText, Unauthorized } from "./api";
 import * as model from "./model";
+import * as offline from "./offline";
+import * as push from "./push";
 import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
 import { EVENT_TYPES, type ChannelState, type HerautEvent } from "./types";
 
@@ -17,11 +19,16 @@ class App {
   error = $state("");
   link = $state<Link>("connecting");
   route = $state<Route>(parseRoute(location.pathname));
+  // cached: the server could not be reached at start; the last known state
+  // (IndexedDB) is shown until the connection comes back.
+  cached = $state(false);
 
   #source: EventSource | null = null;
   #retry: ReturnType<typeof setTimeout> | null = null;
   #loading = new Set<number>();
   #marking = new Set<number>();
+  #saveTimer: ReturnType<typeof setTimeout> | null = null;
+  #presence: (() => void) | null = null;
 
   get current(): ChannelState | undefined {
     return this.route.channel ? model.channelBySlug(this.state, this.route.channel) : undefined;
@@ -36,17 +43,52 @@ class App {
     window.addEventListener("online", () => {
       if (this.phase === "ready" && this.link === "offline") this.#connect();
     });
+    // A click on a notification while the app is open.
+    navigator.serviceWorker?.addEventListener("message", (e: MessageEvent) => {
+      const d = e.data as { type?: string; url?: string } | null;
+      if (d?.type === "navigate" && typeof d.url === "string" && d.url.startsWith("/")) this.navigate(d.url);
+    });
+    void push.registerWorker();
+    // Keep a copy of the state for offline starts (debounced).
+    $effect.root(() => {
+      $effect(() => {
+        if (this.phase !== "ready" || this.cached) return;
+        const snap = $state.snapshot(this.state) as model.State;
+        if (this.#saveTimer) clearTimeout(this.#saveTimer);
+        this.#saveTimer = setTimeout(() => void offline.save(snap), 1000);
+      });
+    });
     await this.#bootstrap();
+  }
+
+  // #ready runs once the session is known to be valid.
+  #ready(): void {
+    this.#presence ??= push.trackPresence();
+    void push.ensure().catch(() => undefined);
   }
 
   async #bootstrap(): Promise<void> {
     try {
       const b = await api.bootstrap();
       model.load(this.state, b);
+      this.cached = false;
       this.phase = "ready";
       this.#connect();
+      this.#ready();
       if (this.current) void this.open(this.current.id);
     } catch (e) {
+      if (this.phase === "loading" && unreachable(e)) {
+        const snap = await offline.load();
+        if (snap) {
+          // Show the last known state; catch up when the server answers.
+          this.state = snap;
+          this.cached = true;
+          this.phase = "ready";
+          this.link = "offline";
+          this.#scheduleRetry();
+          return;
+        }
+      }
       this.#fail(e);
     }
   }
@@ -55,6 +97,10 @@ class App {
     this.#disconnect();
     if (e instanceof Unauthorized) {
       this.phase = "login";
+      this.cached = false;
+      this.#presence?.();
+      this.#presence = null;
+      void offline.clear(); // nothing readable stays without a session
       return;
     }
     this.phase = "error";
@@ -70,7 +116,15 @@ class App {
     // is only for this first connection.
     const src = new EventSource(`/api/v1/stream?since=${this.state.seq}`);
     this.#source = src;
-    src.onopen = () => (this.link = "live");
+    src.onopen = () => {
+      this.link = "live";
+      if (this.cached) {
+        // Back online after an offline start: refresh the channel list too.
+        this.cached = false;
+        this.#ready();
+        void this.#refreshChannels();
+      }
+    };
     src.onerror = () => {
       if (src.readyState !== EventSource.CLOSED) {
         this.link = "connecting"; // the browser retries by itself
@@ -248,9 +302,18 @@ class App {
       // the session may already be gone
     }
     this.#disconnect();
+    this.#presence?.();
+    this.#presence = null;
+    void offline.clear();
     this.state = model.emptyState();
     this.phase = "login";
   }
+}
+
+// unreachable: the server did not answer (no network, or the reverse proxy
+// says it is down).
+function unreachable(e: unknown): boolean {
+  return e instanceof TypeError || (e instanceof ApiError && e.status >= 502 && e.status <= 504);
 }
 
 export const app = new App();

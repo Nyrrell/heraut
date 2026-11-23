@@ -48,8 +48,28 @@
       const line = scroller?.querySelector<HTMLElement>("[data-unread-line]");
       if (line && scroller) scroller.scrollTop = Math.max(0, line.offsetTop - 80);
       else toBottom();
+      focusMessage();
       onScroll();
     });
+  });
+
+  // A message link (/c/<slug>/m/<id>, from a notification): show it, once
+  // loaded (it may arrive through the stream just after the click).
+  let focused = 0;
+  function focusMessage(): void {
+    const id = app.route.message;
+    if (!id || id === focused || !scroller) return;
+    const el = scroller.querySelector<HTMLElement>(`#m${id}`);
+    if (!el) return;
+    focused = id;
+    el.scrollIntoView({ block: "center" });
+    el.classList.add("focus");
+    setTimeout(() => el.classList.remove("focus"), 2500);
+  }
+  $effect(() => {
+    void app.route.message;
+    void cm?.messages.length;
+    if (placed) void tick().then(focusMessage);
   });
 
   // New message while at the bottom: follow it.
@@ -155,6 +175,10 @@
   .mode {
     font-size: 0.8rem;
     color: var(--text-muted);
+  }
+  .scroller :global(.message.focus) {
+    background: var(--bg-active);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   .scroller {
     flex: 1;

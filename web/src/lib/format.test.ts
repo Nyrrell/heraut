@@ -22,12 +22,15 @@ describe("format", () => {
 
 describe("router", () => {
   it("parses channel routes", () => {
-    const none = { channel: null, settings: null };
+    const none = { channel: null, message: null, settings: null };
     expect(parseRoute("/")).toEqual(none);
-    expect(parseRoute("/c/backups")).toEqual({ channel: "backups", settings: null });
+    expect(parseRoute("/c/backups")).toEqual({ channel: "backups", message: null, settings: null });
+    expect(parseRoute("/c/backups/m/1234")).toEqual({ channel: "backups", message: 1234, settings: null });
+    expect(parseRoute("/c/backups/m/0")).toEqual(none);
+    expect(parseRoute("/c/backups/m/x")).toEqual(none);
     expect(parseRoute("/c/Bad_Slug")).toEqual(none);
-    expect(parseRoute("/settings")).toEqual({ channel: null, settings: "channels" });
-    expect(parseRoute("/settings/tokens/")).toEqual({ channel: null, settings: "tokens" });
+    expect(parseRoute("/settings")).toEqual({ channel: null, message: null, settings: "channels" });
+    expect(parseRoute("/settings/tokens/")).toEqual({ channel: null, message: null, settings: "tokens" });
     expect(parseRoute("/settings/inconnu")).toEqual(none);
     expect(settingsPath("channels")).toBe("/settings");
     expect(settingsPath("devices")).toBe("/settings/devices");

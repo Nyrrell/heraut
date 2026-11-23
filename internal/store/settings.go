@@ -23,10 +23,25 @@ type DeviceTransport struct {
 	// never sent to clients: it holds the subscription's secrets.
 	Config         json.RawMessage `json:"-"`
 	PayloadMode    string          `json:"payload_mode,omitempty"` // push kinds: content | signal
-	LastOKAt       *time.Time      `json:"last_ok_at"`
+	LastOKAt       *time.Time      `json:"-"`
 	Failures       int             `json:"failures"`
 	DisabledReason string          `json:"disabled_reason,omitempty"`
-	CreatedAt      time.Time       `json:"created_at"`
+	CreatedAt      time.Time       `json:"-"`
+}
+
+// MarshalJSON gives the times in milliseconds, like the rest of the API.
+func (t DeviceTransport) MarshalJSON() ([]byte, error) {
+	type plain DeviceTransport
+	var lastOK *int64
+	if t.LastOKAt != nil {
+		ms := t.LastOKAt.UnixMilli()
+		lastOK = &ms
+	}
+	return json.Marshal(struct {
+		plain
+		LastOKAt  *int64 `json:"last_ok_at"`
+		CreatedAt int64  `json:"created_at"`
+	}{plain(t), lastOK, t.CreatedAt.UnixMilli()})
 }
 
 const transportColumns = `id, device_id, kind, rank, config, COALESCE(json_extract(config, '$.payload_mode'), ''),
