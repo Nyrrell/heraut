@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -13,31 +14,66 @@ const EventSettingsUpdated = "settings.updated"
 
 // DeviceTransport is one way of reaching a device.
 type DeviceTransport struct {
-	ID        int64     `json:"id"`
-	DeviceID  int64     `json:"device_id"`
-	Kind      string    `json:"kind"`
-	Rank      int       `json:"rank"`
-	Enabled   bool      `json:"enabled"`
-	CreatedAt time.Time `json:"-"`
+	ID       int64  `json:"id"`
+	DeviceID int64  `json:"device_id"`
+	Kind     string `json:"kind"`
+	Rank     int    `json:"rank"`
+	Enabled  bool   `json:"enabled"`
+	// Config depends on the kind (a push subscription for webpush). It is
+	// never sent to clients: it holds the subscription's secrets.
+	Config         json.RawMessage `json:"-"`
+	PayloadMode    string          `json:"payload_mode,omitempty"` // push kinds: content | signal
+	LastOKAt       *time.Time      `json:"-"`
+	Failures       int             `json:"failures"`
+	DisabledReason string          `json:"disabled_reason,omitempty"`
+	CreatedAt      time.Time       `json:"-"`
+}
+
+// MarshalJSON gives the times in milliseconds, like the rest of the API.
+func (t DeviceTransport) MarshalJSON() ([]byte, error) {
+	type plain DeviceTransport
+	var lastOK *int64
+	if t.LastOKAt != nil {
+		ms := t.LastOKAt.UnixMilli()
+		lastOK = &ms
+	}
+	return json.Marshal(struct {
+		plain
+		LastOKAt  *int64 `json:"last_ok_at"`
+		CreatedAt int64  `json:"created_at"`
+	}{plain(t), lastOK, t.CreatedAt.UnixMilli()})
+}
+
+const transportColumns = `id, device_id, kind, rank, config, COALESCE(json_extract(config, '$.payload_mode'), ''),
+	enabled, created_at, last_ok_at, failures, COALESCE(disabled_reason, '')`
+
+func scanTransport(r rowScanner) (DeviceTransport, error) {
+	var t DeviceTransport
+	var config string
+	var created int64
+	var lastOK sql.NullInt64
+	err := r.Scan(&t.ID, &t.DeviceID, &t.Kind, &t.Rank, &config, &t.PayloadMode, &t.Enabled, &created, &lastOK,
+		&t.Failures, &t.DisabledReason)
+	t.Config = json.RawMessage(config)
+	t.CreatedAt = time.UnixMilli(created)
+	t.LastOKAt = msToTime(lastOK)
+	return t, err
 }
 
 // DeviceTransports lists the transports of a device in preference order.
 func (s *Store) DeviceTransports(ctx context.Context, deviceID int64) ([]DeviceTransport, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT id, device_id, kind, rank, enabled, created_at FROM device_transports WHERE device_id = ? ORDER BY rank, id",
-		deviceID)
+		"SELECT "+transportColumns+" FROM device_transports WHERE device_id = ? ORDER BY rank, id", deviceID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []DeviceTransport
 	for rows.Next() {
-		var t DeviceTransport
-		var created int64
-		if err := rows.Scan(&t.ID, &t.DeviceID, &t.Kind, &t.Rank, &t.Enabled, &created); err != nil {
+		t, err := scanTransport(rows)
+		if err != nil {
 			return nil, err
 		}
-		t.CreatedAt = time.UnixMilli(created)
 		out = append(out, t)
 	}
 	return out, rows.Err()

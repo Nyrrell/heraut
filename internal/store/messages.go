@@ -165,6 +165,9 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			Extras: nm.Extras, DedupeKey: nm.DedupeKey,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
+		if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
+			return err
+		}
 		seq, err := appendEvent(ctx, tx, now.UnixMilli(), EventMessageCreated, map[string]any{"message": m})
 		if err != nil {
 			return err

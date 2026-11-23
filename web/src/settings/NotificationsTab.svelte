@@ -8,6 +8,7 @@
   import { cssColor } from "../lib/format";
   import { deviceKindLabel, MODE_HINTS, MODE_LABELS, sortByPosition } from "../lib/settings";
   import type { DeviceInfo, Mode } from "../lib/types";
+  import PushCard from "./PushCard.svelte";
 
   let devices = $state<DeviceInfo[]>([]);
   // svelte-ignore state_referenced_locally
@@ -54,6 +55,8 @@
     saving = null;
   }
 </script>
+
+<PushCard />
 
 <section>
   <h2>Notifications par salon</h2>

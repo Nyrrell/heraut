@@ -18,7 +18,7 @@ After=network-online.target
 Image=localhost/heraut:latest
 ContainerName=heraut
 
-# Data (database, image cache in blobs/, blob.key, VAPID keys) in a bind mount, so the host
+# Data (database, image cache in blobs/, blob.key, vapid.pem) in a bind mount, so the host
 # backup job can copy it. Must be writable by the host user (see UserNS).
 Volume=/var/lib/heraut:/data:Z
 
@@ -35,6 +35,9 @@ Environment=HERAUT_GOTIFY_CLIENT_COMPAT=false
 # Images of messages are downloaded from public addresses only. Networks
 # listed here are allowed too (e.g. a LAN whose services send their icons).
 #Environment=HERAUT_IMAGE_ALLOWED_NETS=192.168.1.0/24
+# Contact given to push services (Google, Mozilla) in the VAPID signature.
+# Keep it neutral; the default names no one (mailto:push@heraut.invalid).
+#Environment=HERAUT_VAPID_CONTACT=mailto:push@example.org
 
 # Login through Authelia (OIDC). Without these settings, only rescue links
 # (podman exec heraut /heraut admin login-link) can open a session.

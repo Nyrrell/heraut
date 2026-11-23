@@ -225,6 +225,11 @@ func (s *Store) DeleteSession(ctx context.Context, id int64) error {
 		if err != nil {
 			return err
 		}
+		// Logged out: the browser must no longer show notifications.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM device_transports WHERE device_id = ? AND kind IN "+pushKinds+
+			" AND NOT EXISTS (SELECT 1 FROM sessions WHERE device_id = ?)", device, device); err != nil {
+			return err
+		}
 		return audit(ctx, tx, s.nowMs(), "session.closed", fmt.Sprintf("session=%d device=%d", id, device))
 	})
 }
@@ -269,6 +274,10 @@ func (s *Store) RevokeDevice(ctx context.Context, id int64) error {
 			return fmt.Errorf("device %d: %w", id, ErrNotFound)
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE device_id = ?", id); err != nil {
+			return err
+		}
+		// No more pushes to it (pending deliveries go with the transports).
+		if _, err := tx.ExecContext(ctx, "DELETE FROM device_transports WHERE device_id = ?", id); err != nil {
 			return err
 		}
 		return audit(ctx, tx, now, "device.revoked", fmt.Sprintf("device=%d", id))

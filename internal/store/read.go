@@ -364,6 +364,9 @@ func (s *Store) Prune(ctx context.Context) (PruneResult, error) {
 			}
 		}
 
+		if err := pruneDeliveries(ctx, tx, now); err != nil {
+			return err
+		}
 		del, err := tx.ExecContext(ctx, "DELETE FROM events WHERE created_at < ?", now.Add(-EventRetention).UnixMilli())
 		if err != nil {
 			return err

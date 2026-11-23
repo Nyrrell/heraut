@@ -12,7 +12,7 @@ import (
 // style: Vite emits files and Svelte sets dynamic styles through the
 // CSSOM. Images are heraut's own copies (step 8): no remote image.
 const ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; " +
-	"img-src 'self'; connect-src 'self'; font-src 'self'; manifest-src 'self'; " +
+	"img-src 'self'; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; " +
 	"base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // SPA serves the web client: index.html for the client routes, and the
@@ -43,11 +43,33 @@ func (s *SPA) Built() bool { return s.index != nil }
 func (s *SPA) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.serveIndex)
 	mux.HandleFunc("GET /c/{slug}", s.serveIndex)
+	mux.HandleFunc("GET /c/{slug}/m/{id}", s.serveIndex) // message link (notifications)
 	mux.HandleFunc("GET /settings", s.serveIndex)
 	mux.HandleFunc("GET /settings/{tab}", s.serveIndex)
 	mux.HandleFunc("GET /demo", s.serveIndex) // reference rendering, no data
 	mux.HandleFunc("GET /assets/{file...}", s.serveAsset)
 	mux.HandleFunc("GET /favicon.svg", s.serveFile)
+	mux.HandleFunc("GET /icons/{file}", s.serveFile)
+	mux.HandleFunc("GET /manifest.webmanifest", s.serveManifest)
+	mux.HandleFunc("GET /sw.js", s.serveWorker)
+}
+
+// serveWorker serves the service worker. At the root, its scope is the
+// whole site. Always revalidated: browsers check it for updates.
+func (s *SPA) serveWorker(w http.ResponseWriter, r *http.Request) {
+	if !s.exists("sw.js") {
+		http.NotFound(w, r)
+		return
+	}
+	securityHeaders(w.Header()) // the CSP also applies to the worker's fetches
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeFileFS(w, r, s.files, "sw.js")
+}
+
+func (s *SPA) serveManifest(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/manifest+json")
+	s.serveFile(w, r)
 }
 
 func securityHeaders(h http.Header) {

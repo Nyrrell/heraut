@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { fromMessage, notificationFor, safePath } from "./notify";
+import { b64ToBytes } from "./push";
+import { trim, KEEP } from "./offline";
+import { emptyState } from "./model";
+import type { Message } from "./types";
+
+describe("notificationFor", () => {
+  it("shows a message, one notification per channel", () => {
+    const n = notificationFor({
+      v: 1, mid: 12, cid: 3, level: "normal", ch: "Sauvegardes", t: "NAS", b: "Terminée", url: "/c/backups/m/12", unread: 1, ts: 5,
+    });
+    expect(n.title).toBe("Sauvegardes");
+    expect(n.options).toMatchObject({
+      body: "NAS\nTerminée", tag: "channel:3", silent: false, renotify: true, requireInteraction: false,
+      timestamp: 5, data: { url: "/c/backups/m/12" },
+    });
+  });
+  it("counts unread messages and applies the level", () => {
+    const silent = notificationFor({ v: 1, cid: 3, level: "silent", ch: "Infra", b: "x", unread: 4 });
+    expect(silent.title).toBe("Infra (4)");
+    expect(silent.options.silent).toBe(true);
+    expect(silent.options.renotify).toBe(false);
+    expect(notificationFor({ v: 1, cid: 3, level: "urgent" }).options.requireInteraction).toBe(true);
+  });
+  it("has a fallback for an empty or unreadable push", () => {
+    const n = notificationFor({ v: 1, level: "normal" });
+    expect(n.title).toBe("Héraut");
+    expect(n.options.body).toBe("Nouveau message");
+    expect(n.options.tag).toBeUndefined();
+    expect(n.options.data.url).toBe("/");
+  });
+});
+
+describe("safePath", () => {
+  it.each([
+    ["/c/a/m/1", "/c/a/m/1"],
+    ["//evil.example", "/"],
+    ["https://evil.example", "/"],
+    ["/\\evil.example", "/"],
+    [undefined, "/"],
+  ])("%j", (u, want) => expect(safePath(u)).toBe(want));
+});
+
+describe("fromMessage", () => {
+  it("completes a signal push like the server would", () => {
+    const p = fromMessage(
+      { v: 1, mid: 7, cid: 2, level: "urgent" },
+      { id: 7, channel_id: 2, content: "", embeds: [{ title: "Disque", description: "  plein \n\n à  95 % " + "é".repeat(300) }], created_at: 9 },
+      { name: "Infra", slug: "infra" },
+    );
+    expect(p).toMatchObject({ ch: "Infra", t: "Disque", url: "/c/infra/m/7", ts: 9, level: "urgent" });
+    expect(p.b!.startsWith("plein\nà 95 % é")).toBe(true);
+    expect([...p.b!].length).toBe(200);
+  });
+  it("works without the channel", () => {
+    expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }).url).toBe("/");
+  });
+});
+
+describe("b64ToBytes", () => {
+  it("decodes base64url without padding", () => {
+    expect([...b64ToBytes("AQID_-8")]).toEqual([1, 2, 3, 255, 239]);
+  });
+});
+
+describe("offline trim", () => {
+  it("keeps the latest page of each channel", () => {
+    const s = emptyState();
+    const msgs = Array.from({ length: KEEP + 10 }, (_, i) => ({ id: i + 1 }) as Message);
+    s.messages[1] = { messages: msgs, more: false };
+    s.messages[2] = { messages: msgs.slice(0, 3), more: false };
+    const t = trim(s);
+    expect(t.messages[1].messages.length).toBe(KEEP);
+    expect(t.messages[1].messages[0].id).toBe(11);
+    expect(t.messages[1].more).toBe(true);
+    expect(t.messages[2]).toEqual({ messages: msgs.slice(0, 3), more: false });
+    expect(s.messages[1].messages.length).toBe(KEEP + 10);
+  });
+});

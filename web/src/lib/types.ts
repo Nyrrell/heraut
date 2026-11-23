@@ -83,7 +83,16 @@ export interface Transport {
   kind: string;
   rank: number;
   enabled: boolean;
+  payload_mode?: PayloadMode; // push transports
+  last_ok_at: number | null;
+  failures: number;
+  disabled_reason?: "gone" | "too_many_failures" | "user";
+  created_at: number;
 }
+
+// content: the text is in the push; signal: the push only says which
+// message to fetch (nothing readable goes through Google or Mozilla).
+export type PayloadMode = "content" | "signal";
 
 export type TokenKind = "native" | "gotify" | "discord";
 

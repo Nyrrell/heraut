@@ -9,9 +9,11 @@ import type {
   DeviceInfo,
   MessagePage,
   Mode,
+  PayloadMode,
   ReadState,
   Token,
   TokenFields,
+  Transport,
 } from "./types";
 
 export class ApiError extends Error {
@@ -103,6 +105,21 @@ export const api = {
     request<Record<string, Mode>>("GET", `/api/v1/devices/${deviceId}/channel-settings`),
   setChannelSettings: (deviceId: number, modes: Record<string, Mode | null>) =>
     request<Record<string, Mode>>("PUT", `/api/v1/devices/${deviceId}/channel-settings`, modes),
+
+  // --- push (step 9), for this device ---
+
+  vapidKey: () => request<{ public_key: string }>("GET", "/api/v1/push/vapid"),
+  transports: () => request<{ transports: Transport[] }>("GET", "/api/v1/devices/current/transports"),
+  addWebPush: (sub: PushSubscriptionJSON, payloadMode?: PayloadMode) =>
+    request<{ transport: Transport }>("POST", "/api/v1/devices/current/transports", {
+      kind: "webpush",
+      config: payloadMode ? { ...sub, payload_mode: payloadMode } : sub,
+    }),
+  updateTransport: (id: number, fields: { enabled?: boolean; payload_mode?: PayloadMode }) =>
+    request<{ transport: Transport }>("PATCH", `/api/v1/devices/current/transports/${id}`, fields),
+  deleteTransport: (id: number) => request<void>("DELETE", `/api/v1/devices/current/transports/${id}`),
+  testTransport: (id: number) => request<{ sent: boolean }>("POST", `/api/v1/devices/current/transports/${id}/test`),
+  presence: (visible: boolean) => request<void>("POST", "/api/v1/presence", { visible }),
 };
 
 // errorText turns an API error into a sentence for the settings forms.
@@ -117,6 +134,10 @@ export function errorText(e: unknown): string {
         return e.message.includes("token")
           ? "Ce salon est le salon par défaut d'au moins un token : change son salon par défaut ou supprime-le d'abord."
           : "Un token doit être révoqué avant d'être supprimé.";
+      case "gone":
+        return "L'abonnement de ce navigateur a expiré : désactive puis réactive les notifications.";
+      case "push_failed":
+        return "Le service de notification a refusé l'envoi : " + e.message;
       case "invalid_request":
       case "invalid_json":
         return "Valeur refusée : " + e.message;

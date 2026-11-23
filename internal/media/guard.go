@@ -65,11 +65,11 @@ func (g Guard) Check(ip netip.Addr) error {
 	return nil
 }
 
-// control is a net.Dialer Control function: it runs for every connection,
+// Control is a net.Dialer Control function: it runs for every connection,
 // after DNS resolution and for each redirect, on the address actually
 // dialed. Checking here (and not the URL's host) also defeats DNS
 // rebinding.
-func (g Guard) control(_, address string, _ syscall.RawConn) error {
+func (g Guard) Control(_, address string, _ syscall.RawConn) error {
 	ap, err := netip.ParseAddrPort(address)
 	if err != nil {
 		return fmt.Errorf("%w: %q", ErrForbiddenAddress, address)

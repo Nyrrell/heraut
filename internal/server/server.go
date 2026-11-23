@@ -24,6 +24,7 @@ type options struct {
 	version string
 	media   *media.Fetcher
 	signer  *media.Signer
+	push    *api.Push
 }
 
 // Option changes how New builds the handler.
@@ -42,6 +43,9 @@ func WithPingInterval(d time.Duration) Option { return func(o *options) { o.ping
 func WithMedia(f *media.Fetcher, s *media.Signer) Option {
 	return func(o *options) { o.media, o.signer = f, s }
 }
+
+// WithPush enables Web Push (subscriptions, presence, test sends).
+func WithPush(p *api.Push) Option { return func(o *options) { o.push = p } }
 
 // WithVersion sets the build version shown by the Gotify GET /version.
 func WithVersion(v string) Option { return func(o *options) { o.version = v } }
@@ -68,6 +72,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 		clientAPI.SetPingInterval(o.ping)
 	}
 	clientAPI.SetMedia(o.media, o.signer)
+	clientAPI.SetPush(o.push)
 	clientAPI.Register(mux)
 	if cfg.GotifyClientCompat {
 		gotifyws.New(st, authSvc, o.hub, logger, cfg.PublicURL.String(), o.version, o.signer).Register(mux)

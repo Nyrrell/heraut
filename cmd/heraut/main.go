@@ -20,13 +20,16 @@ import (
 	"time"
 
 	"github.com/nyrrell/heraut/internal/admin"
+	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/delivery"
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/jobs"
 	"github.com/nyrrell/heraut/internal/logging"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/server"
 	"github.com/nyrrell/heraut/internal/store"
+	"github.com/nyrrell/heraut/internal/transport/webpush"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -103,13 +106,27 @@ func serve() int {
 		return 1
 	}
 
+	vapid, err := webpush.LoadVAPID(cfg.DataDir, cfg.VAPIDContact)
+	if err != nil {
+		logger.Error("VAPID key", "error", err)
+		return 1
+	}
+	sender := webpush.NewSender(vapid, webpush.SenderOptions{})
+	presence := delivery.NewPresence()
+	worker := delivery.NewWorker(st, logger, presence, webpush.NewTransport(sender, store.TransportWebPush))
+
 	realtime := hub.New()
 	go jobs.RunRetention(ctx, st, fetcher, logger, jobs.RetentionEvery)
+	// New messages wake the worker through the hub, like the streams.
+	wake, unsubscribe := realtime.Subscribe()
+	defer unsubscribe()
+	go worker.Run(ctx, wake)
 
 	srv := &http.Server{
 		Addr: cfg.Listen,
 		Handler: server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version),
-			server.WithMedia(fetcher, signer)),
+			server.WithMedia(fetcher, signer),
+			server.WithPush(&api.Push{Sender: sender, Worker: worker, Presence: presence})),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE streams stay open for hours.
