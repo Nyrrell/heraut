@@ -5,12 +5,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -212,11 +214,92 @@ func TestSlugify(t *testing.T) {
 }
 
 func TestParseArgs(t *testing.T) {
-	o, err := ParseArgs([]string{"--db", "/x.db", "--no-messages", "--dry-run"})
-	if err != nil || o.DB != "/x.db" || o.Messages || !o.DryRun {
+	o, err := ParseArgs([]string{"--db", "/x.db", "--no-messages", "--no-images", "--dry-run"})
+	if err != nil || o.DB != "/x.db" || o.Messages || !o.NoImages || !o.DryRun {
 		t.Errorf("ParseArgs = %+v, %v", o, err)
 	}
 	if _, err := ParseArgs(nil); err == nil {
 		t.Error("missing --db accepted")
+	}
+}
+
+// fakeFetcher "downloads" the URLs it knows; the others fail.
+type fakeFetcher struct {
+	st    *store.Store
+	known map[string]string // URL → sha256
+	calls [][]string
+}
+
+func (f *fakeFetcher) FetchAll(ctx context.Context, urls []string) map[string]media.Result {
+	f.calls = append(f.calls, urls)
+	out := map[string]media.Result{}
+	for _, u := range urls {
+		sha, ok := f.known[u]
+		if !ok {
+			out[u] = media.Result{Err: errors.New("404")}
+			continue
+		}
+		if err := f.st.AddBlob(ctx, store.Blob{SHA256: sha, MIME: "image/png", Size: 1}); err != nil {
+			out[u] = media.Result{Err: err}
+			continue
+		}
+		out[u] = media.Result{SHA: sha}
+	}
+	return out
+}
+
+func TestImportImages(t *testing.T) {
+	ctx := context.Background()
+	st := newStore(t)
+	path := gotifyDB(t)
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A Radarr-like message: the poster in the Markdown and as bigImageUrl,
+	// plus a second image that no longer exists.
+	_, err = db.Exec(`INSERT INTO messages (id, application_id, message, title, priority, extras, date) VALUES
+		(20, 2, 'Dune ajouté' || char(10) || char(10) || '![poster](https://img.example/p.jpg)' || char(10) || '![gone](https://img.example/gone.jpg)', 'Radarr', 5,
+		 '{"client::display":{"contentType":"text/markdown"},"client::notification":{"bigImageUrl":"https://img.example/p.jpg","click":{"url":"https://radarr.lan"}}}',
+		 '2025-03-06 10:00:00+00:00')`)
+	db.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sha := strings.Repeat("ab", 32)
+	f := &fakeFetcher{st: st, known: map[string]string{"https://img.example/p.jpg": sha}}
+
+	var out bytes.Buffer
+	sum, err := Run(ctx, st, Options{DB: path, Messages: true, Images: f}, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.Images != 1 || sum.ImagesFailed != 1 {
+		t.Errorf("summary = %+v\n%s", sum, out.String())
+	}
+	tok, _ := st.TokenBySecretHash(ctx, tokens.Hash("AzTr9pQm4NcV7bH"))
+	msgs, _, err := st.ChannelMessages(ctx, tok.DefaultChannelID, store.Page{Limit: 10})
+	if err != nil || len(msgs) != 2 {
+		t.Fatalf("messages = %d, %v", len(msgs), err)
+	}
+	m := msgs[1]
+	if m.DedupeKey != "gotify:20" {
+		m = msgs[0]
+	}
+	want := `[{"image":{"url":"` + media.Path(sha) + `"}},{"image":{"url":"","unavailable":true}}]`
+	if m.Content != "Dune ajouté" || string(m.Embeds) != want || m.ClickURL != "https://radarr.lan" {
+		t.Errorf("message = %q %s %q", m.Content, m.Embeds, m.ClickURL)
+	}
+	if strings.Contains(string(m.Extras), "bigImageUrl") || !strings.Contains(string(m.Extras), "radarr.lan") {
+		t.Errorf("extras = %s", m.Extras)
+	}
+
+	// Again: the messages are present, nothing is downloaded.
+	f.calls = nil
+	if sum, err = Run(ctx, st, Options{DB: path, Messages: true, Images: f}, &out); err != nil || sum.Messages != 0 {
+		t.Fatalf("second run: %+v, %v", sum, err)
+	}
+	if len(f.calls) != 0 {
+		t.Errorf("downloads on the second run: %v", f.calls)
 	}
 }

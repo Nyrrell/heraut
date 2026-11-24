@@ -7,7 +7,10 @@ import (
 type nativeRequest struct {
 	Channel   string  `json:"channel"`
 	Priority  string  `json:"priority"`
+	Tone      string  `json:"tone"`
 	Title     string  `json:"title"`
+	Sender    string  `json:"sender"`
+	Avatar    string  `json:"avatar"`
 	Content   string  `json:"content"`
 	Embeds    []Embed `json:"embeds"`
 	ClickURL  string  `json:"click_url"`
@@ -31,7 +34,8 @@ func (h *Handler) handleNative(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
-		channel: req.Channel, priority: req.Priority, title: req.Title, content: req.Content,
+		channel: req.Channel, priority: req.Priority, tone: req.Tone, title: req.Title, content: req.Content,
+		authorName: req.Sender, avatar: req.Avatar,
 		embeds: req.Embeds, clickURL: req.ClickURL, dedupeKey: req.DedupeKey,
 	})
 	if aerr != nil {

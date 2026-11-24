@@ -80,14 +80,24 @@
     font-size: 0.85rem;
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
   }
+  /* The window never scrolls: each pane scrolls inside, so the sidebar
+     stays in place. dvh: the visible height on phones (browser bars). */
   .layout {
     display: grid;
-    grid-template-columns: var(--side-width) 1fr;
-    height: 100%;
+    grid-template-columns: var(--side-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .layout > :global(.sidebar) {
+    min-height: 0;
   }
   main {
     min-width: 0;
+    min-height: 0;
     height: 100%;
+    overflow: hidden;
     background: var(--bg);
   }
   .center {

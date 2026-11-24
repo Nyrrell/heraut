@@ -179,6 +179,11 @@ func TestNative(t *testing.T) {
 	}{
 		{"minimal", e.native.Plain, `{"content":"hello"}`, 201, "", ""},
 		{"title only", e.native.Plain, `{"title":"Sauvegarde OK"}`, 201, "", ""},
+		{"tone", e.native.Plain, `{"title":"OK","tone":"success"}`, 201, "", ""},
+		{"sender and emoji avatar", e.native.Plain, `{"title":"OK","sender":"restic","avatar":"💾"}`, 201, "", ""},
+		{"zwj emoji avatar", e.native.Plain, `{"title":"OK","avatar":"🧑‍💻"}`, 201, "", ""},
+		{"letters avatar", e.native.Plain, `{"title":"OK","avatar":"DB"}`, 201, "", ""},
+		{"image avatar", e.native.Plain, `{"title":"OK","avatar":"https://x.org/a.png"}`, 201, "", ""},
 		{"allowed override", e.native.Plain, `{"channel":"alerts","content":"x"}`, 201, "", ""},
 		{"default channel by name", e.native.Plain, `{"channel":"backups","content":"x"}`, 201, "", ""},
 		{"full embed", e.native.Plain, `{"priority":"urgent","embeds":[{"title":"t","url":"https://x.org","description":"**d**",
@@ -199,6 +204,10 @@ func TestNative(t *testing.T) {
 		{"empty", e.native.Plain, `{}`, 400, "invalid_request", ""},
 		{"blank", e.native.Plain, `{"content":"  ","title":" "}`, 400, "invalid_request", ""},
 		{"bad priority", e.native.Plain, `{"content":"x","priority":"loud"}`, 400, "invalid_request", "priority"},
+		{"bad tone", e.native.Plain, `{"content":"x","tone":"pink"}`, 400, "invalid_request", "tone"},
+		{"word avatar", e.native.Plain, `{"content":"x","avatar":"backup"}`, 400, "invalid_request", "avatar"},
+		{"spaced avatar", e.native.Plain, `{"content":"x","avatar":"💾 db"}`, 400, "invalid_request", "avatar"},
+		{"sender 81", e.native.Plain, `{"content":"x","sender":"` + strings.Repeat("s", 81) + `"}`, 400, "invalid_request", "sender"},
 		{"bad json", e.native.Plain, `{"content":`, 400, "invalid_json", ""},
 		{"wrong type", e.native.Plain, `{"content":5}`, 400, "invalid_request", "content"},
 		{"javascript click", e.native.Plain, `{"content":"x","click_url":"javascript:alert(1)"}`, 400, "invalid_request", "click_url"},
@@ -384,13 +393,17 @@ func TestGotify(t *testing.T) {
 			"client::display":{"contentType":"text/markdown"},
 			"client::notification":{"click":{"url":"https://nas.lan"},"bigImageUrl":"https://x.org/big.png"},
 			"heraut::channel":"alerts",
+			"heraut::tone":"warning",
+			"heraut::sender":"cron",
+			"heraut::avatar":"⏰",
 			"heraut::embeds":[{"title":"rich","color":"#ff0000"}]}}`
 		rec := e.do(req{target: "/message", body: body, header: map[string]string{"X-Gotify-Key": tok}})
 		if rec.Code != 200 {
 			t.Fatalf("status %d: %s", rec.Code, rec.Body)
 		}
 		m := e.lastMessage()
-		if m.ContentFormat != "markdown" || m.ClickURL != "https://nas.lan" || m.ChannelID != e.alerts.ID {
+		if m.ContentFormat != "markdown" || m.ClickURL != "https://nas.lan" || m.ChannelID != e.alerts.ID || m.Tone != "warning" ||
+			m.AuthorName != "cron" || m.AuthorEmoji != "⏰" {
 			t.Errorf("message = %+v", m)
 		}
 		if want := `[{"title":"rich","color":16711680},{"image":{"url":"https://x.org/big.png"}}]`; string(m.Embeds) != want {
@@ -400,6 +413,20 @@ func TestGotify(t *testing.T) {
 		_ = json.Unmarshal(m.Extras, &extras)
 		if _, ok := extras["heraut::embeds"]; ok || extras["client::display"] == nil || extras["client::notification"] == nil {
 			t.Errorf("stored extras = %s", m.Extras)
+		}
+	})
+
+	t.Run("markdown images", func(t *testing.T) {
+		body := `{"title":"Dune","message":"Ajouté\n\n![poster](https://x.org/p.jpg)","extras":{
+			"client::display":{"contentType":"text/markdown"},
+			"client::notification":{"bigImageUrl":"https://x.org/p.jpg"}}}`
+		rec := e.do(req{target: "/message", body: body, header: map[string]string{"X-Gotify-Key": tok}})
+		if rec.Code != 200 {
+			t.Fatalf("status %d: %s", rec.Code, rec.Body)
+		}
+		m := e.lastMessage()
+		if want := `[{"image":{"url":"https://x.org/p.jpg"}}]`; m.Content != "Ajouté" || string(m.Embeds) != want {
+			t.Errorf("content %q, embeds %s", m.Content, m.Embeds)
 		}
 	})
 

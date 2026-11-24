@@ -89,12 +89,12 @@ class NotifyTest(unittest.TestCase):
         for tool in TOOLS:
             with self.subTest(tool=tool):
                 self.reset()
-                r = self.run_tool(tool, "-c", "backups", "-p", "silent", "-t", "Sauvegarde", "-m", tricky, "--url", "https://nas.lan")
+                r = self.run_tool(tool, "-c", "backups", "-p", "silent", "--tone", "success", "--sender", "restic", "--avatar", "💾", "-t", "Sauvegarde", "-m", tricky, "--url", "https://nas.lan")
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertEqual(r.stdout.strip(), "sent (id 42)")
                 self.assertEqual(
                     self.sent(),
-                    {"channel": "backups", "priority": "silent", "title": "Sauvegarde", "content": tricky, "click_url": "https://nas.lan"},
+                    {"channel": "backups", "priority": "silent", "tone": "success", "sender": "restic", "avatar": "💾", "title": "Sauvegarde", "content": tricky, "click_url": "https://nas.lan"},
                 )
 
     def test_embed(self):
@@ -176,6 +176,7 @@ class NotifyTest(unittest.TestCase):
         cases = [
             ([], "nothing to send"),
             (["-p", "loud", "x"], "priority"),
+            (["--tone", "pink", "x"], "tone"),
             (["--color", "pink", "x"], "color"),
             (["--field", "novalue", "x"], "NAME=VALUE"),
             (["--image", "/tmp/graph.png", "x"], "not an http(s) URL"),
@@ -186,7 +187,7 @@ class NotifyTest(unittest.TestCase):
                 for args, msg in cases:
                     r = self.run_tool(tool, *args)
                     self.assertEqual(r.returncode, 2, (args, r.stderr))
-                    if tool == "bash" or "priority" not in msg:  # argparse words its own choices error
+                    if tool == "bash" or msg not in ("priority", "tone"):  # argparse words its own choices error
                         self.assertIn(msg, r.stderr, args)
                 self.assertEqual(self.server.requests, [])
 

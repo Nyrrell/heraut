@@ -39,7 +39,7 @@ func writeDiscordError(w http.ResponseWriter, e *apiError) {
 
 // handleDiscord serves POST /api/webhooks/{id}/{token}.
 //
-// Heraut extensions in the query string: ?channel=slug, ?priority=.
+// Heraut extensions in the query string: ?channel=slug, ?priority=, ?tone=.
 // Without ?wait=true the answer is 204, as with Discord.
 func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 	id, secret := r.PathValue("id"), r.PathValue("token")
@@ -64,9 +64,9 @@ func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 
 	q := r.URL.Query()
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
-		channel: q.Get("channel"), priority: q.Get("priority"),
+		channel: q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"),
 		content: req.Content, maxContent: maxDiscordContent, embeds: req.Embeds,
-		authorName: req.Username, authorIcon: req.AvatarURL,
+		authorName: req.Username, senderField: "username", authorIcon: req.AvatarURL,
 	})
 	if aerr != nil {
 		writeDiscordError(w, aerr)

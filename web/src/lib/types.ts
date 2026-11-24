@@ -48,16 +48,21 @@ export interface Embed {
   fields?: EmbedField[];
 }
 
+// Tint of a message chosen by the sender (border and background).
+export type Tone = "success" | "info" | "warning" | "error";
+
 export interface Message {
   id: number;
   channel_id: number;
   priority: Priority;
+  tone?: Tone;
   title?: string;
   content?: string;
   content_format: "markdown" | "text";
   embeds: Embed[] | null;
   author_name?: string;
   author_icon?: string;
+  author_emoji?: string;
   click_url?: string;
   created_at: number;
 }

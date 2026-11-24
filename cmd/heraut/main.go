@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -189,6 +190,23 @@ func importGotify(args []string) int {
 		return 1
 	}
 	defer st.Close()
+	if opts.Messages && !opts.NoImages && !opts.DryRun {
+		nets, err := config.ImageNets(os.Getenv)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: HERAUT_IMAGE_ALLOWED_NETS: %v\n", err)
+			return 2
+		}
+		dataDir := config.DataDir(os.Getenv)
+		fetcher, err := media.New(st, slog.New(slog.DiscardHandler), media.Options{
+			Dir: filepath.Join(dataDir, "blobs"), Allowed: nets,
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: image cache: %v\n", err)
+			return 1
+		}
+		opts.Images = fetcher
+		fmt.Println("Downloading the images of the messages (--no-images to skip)...")
+	}
 	if _, err := gotifyimport.Run(ctx, st, opts, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1

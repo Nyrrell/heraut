@@ -22,7 +22,7 @@ GO = podman run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test icons dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -68,6 +68,14 @@ web-check: web/node_modules
 
 web-test: web/node_modules
 	$(NPM) test
+
+# App icons from their SVG sources (web/icons/); needs rsvg-convert.
+icons:
+	cp web/icons/icon.svg web/public/favicon.svg
+	rsvg-convert -w 192 -h 192 web/icons/icon.svg -o web/public/icons/icon-192.png
+	rsvg-convert -w 512 -h 512 web/icons/icon.svg -o web/public/icons/icon-512.png
+	rsvg-convert -w 512 -h 512 web/icons/maskable.svg -o web/public/icons/maskable-512.png
+	rsvg-convert -w 96 -h 96 web/icons/badge.svg -o web/public/icons/badge-96.png
 
 # tools/notify against a fake server: needs bash, curl and python3 on the host.
 tools-test:

@@ -191,6 +191,7 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 			sub.contentFormat = store.FormatMarkdown
 		}
 	}
+	bigImage := ""
 	if raw, ok := extras["client::notification"]; ok {
 		var notif struct {
 			Click struct {
@@ -202,9 +203,9 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 			return sub, nil, invalid("extras.client::notification", "must be an object")
 		}
 		sub.clickURL = notif.Click.URL
+		bigImage = notif.BigImageURL
 		if notif.BigImageURL != "" {
-			sub.embeds = append(sub.embeds, Embed{Image: &EmbedMedia{URL: notif.BigImageURL}})
-			// The image is now an embed, downloaded by heraut: the original
+			// The image becomes an embed, downloaded by heraut: the original
 			// URL must not reach clients through the echoed extras.
 			stored["client::notification"] = withoutKey(raw, "bigImageUrl")
 			if string(stored["client::notification"]) == "{}" {
@@ -212,9 +213,30 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 			}
 		}
 	}
+	// Images of the Markdown content and bigImageUrl become image embeds.
+	content, images := GotifyImages(sub.content, sub.contentFormat == store.FormatMarkdown, bigImage)
+	sub.content = content
+	for _, u := range images {
+		sub.embeds = append(sub.embeds, Embed{Image: &EmbedMedia{URL: u}})
+	}
 	if raw, ok := extras["heraut::channel"]; ok {
 		if err := json.Unmarshal(raw, &sub.channel); err != nil {
 			return sub, nil, invalid("extras.heraut::channel", "must be a channel slug")
+		}
+	}
+	if raw, ok := extras["heraut::tone"]; ok {
+		if err := json.Unmarshal(raw, &sub.tone); err != nil {
+			return sub, nil, invalid("extras.heraut::tone", "must be success, info, warning or error")
+		}
+	}
+	if raw, ok := extras["heraut::sender"]; ok {
+		if err := json.Unmarshal(raw, &sub.authorName); err != nil {
+			return sub, nil, invalid("extras.heraut::sender", "must be a string")
+		}
+	}
+	if raw, ok := extras["heraut::avatar"]; ok {
+		if err := json.Unmarshal(raw, &sub.avatar); err != nil {
+			return sub, nil, invalid("extras.heraut::avatar", "must be a string")
 		}
 	}
 	if raw, ok := extras["heraut::embeds"]; ok {
@@ -223,7 +245,11 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 		if err := dec.Decode(&embeds); err != nil {
 			return sub, nil, invalid("extras.heraut::embeds", "%v", err)
 		}
-		// Embeds from the extension come first, the bigImageUrl embed last.
+		// Embeds from the extension come first, the images last (dropped
+		// past the limit).
+		if room := maxEmbeds - len(embeds); len(sub.embeds) > room {
+			sub.embeds = sub.embeds[:max(room, 0)]
+		}
 		sub.embeds = append(embeds, sub.embeds...)
 	}
 

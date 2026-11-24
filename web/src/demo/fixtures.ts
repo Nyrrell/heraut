@@ -21,6 +21,25 @@ export function samples(origin: string): Sample[] {
   const now = Math.floor(Date.now() / 1000);
   return [
     {
+      label: "Teintes (tone) : success, info, warning, error",
+      message: msg({ tone: "success", title: "Sauvegarde NAS", content: "Terminée en **3 min**, 12 Go." }),
+    },
+    { label: "", message: msg({ tone: "info", title: "Mise à jour disponible", content: "Jellyfin 10.11.4" }) },
+    { label: "", message: msg({ tone: "warning", title: "Disque à 85 %", content: "`/srv` sur nrl-srv" }) },
+    { label: "", message: msg({ tone: "error", title: "Sauvegarde échouée", content: "restic : dépôt verrouillé" }) },
+    {
+      label: "Urgent sans teinte (rouge par défaut), puis urgent teinté",
+      message: msg({ priority: "urgent", title: "Onduleur sur batterie", content: "Autonomie : 12 min" }),
+    },
+    { label: "", message: msg({ priority: "urgent", tone: "warning", title: "Température CPU", content: "92 °C" }) },
+    {
+      label: "Avatars : emoji, lettres, initiale par défaut",
+      message: msg({ author_name: "Sauvegarde NAS", author_emoji: "💾", tone: "success", content: "Terminée en 3 min." }),
+    },
+    { label: "", message: msg({ author_name: "Base Postgres", author_emoji: "DB", content: "Dump de 1,2 Go." }) },
+    { label: "", message: msg({ author_name: "cron", content: "Nettoyage des journaux : 412 Mo libérés." }) },
+    { label: "Silencieux", message: msg({ priority: "silent", title: "Rapport quotidien", content: "Rien à signaler." }) },
+    {
       label: "Markdown Discord",
       message: msg({
         author_name: "demo",

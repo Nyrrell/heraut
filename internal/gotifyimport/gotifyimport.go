@@ -24,15 +24,18 @@ import (
 	"unicode/utf8"
 
 	"github.com/nyrrell/heraut/internal/ingest"
+	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
 
-const usage = `usage: heraut import-gotify --db PATH [--no-messages] [--dry-run]
+const usage = `usage: heraut import-gotify --db PATH [--no-messages] [--no-images] [--dry-run]
 
   --db PATH       copy of Gotify's database (data/gotify.db), made while
                   Gotify is stopped or taken from a backup; opened read-only
   --no-messages   import applications and tokens only, not the history
+  --no-images     do not download the images of the messages (Markdown
+                  images and bigImageUrl); they stay as written in Gotify
   --dry-run       show what would be imported, change nothing
 
 Environment: HERAUT_DATA_DIR (heraut's database location).`
@@ -41,7 +44,16 @@ Environment: HERAUT_DATA_DIR (heraut's database location).`
 type Options struct {
 	DB       string // path of gotify.db
 	Messages bool   // import the history too
+	NoImages bool   // keep the images as written, do not download them
 	DryRun   bool
+	// Images downloads the images of the messages; set by the caller
+	// unless NoImages or DryRun.
+	Images Fetcher
+}
+
+// Fetcher downloads images (media.Fetcher).
+type Fetcher interface {
+	FetchAll(ctx context.Context, urls []string) map[string]media.Result
 }
 
 // ParseArgs reads the command line of "heraut import-gotify".
@@ -50,6 +62,7 @@ func ParseArgs(args []string) (Options, error) {
 	fs.SetOutput(io.Discard)
 	db := fs.String("db", "", "")
 	noMessages := fs.Bool("no-messages", false, "")
+	noImages := fs.Bool("no-images", false, "")
 	dryRun := fs.Bool("dry-run", false, "")
 	if err := fs.Parse(args); err != nil {
 		return Options{}, err
@@ -60,7 +73,7 @@ func ParseArgs(args []string) (Options, error) {
 	if *db == "" {
 		return Options{}, errors.New("--db is required")
 	}
-	return Options{DB: *db, Messages: !*noMessages, DryRun: *dryRun}, nil
+	return Options{DB: *db, Messages: !*noMessages, NoImages: *noImages, DryRun: *dryRun}, nil
 }
 
 // Usage is the help text of the command.
@@ -81,6 +94,8 @@ type Summary struct {
 	Messages       int // messages inserted
 	AlreadyPresent int // messages skipped: imported before
 	Skipped        int // applications not imported
+	Images         int // images downloaded
+	ImagesFailed   int // images that could not be downloaded
 }
 
 // Run imports the Gotify database described by opts into st, and reports
@@ -112,6 +127,9 @@ func Run(ctx context.Context, st *store.Store, opts Options, out io.Writer) (Sum
 	}
 	fmt.Fprintf(out, "%s: %d channels, %d tokens, %d messages (%d already present), %d applications skipped.\n",
 		verb, sum.Channels, sum.Tokens, sum.Messages, sum.AlreadyPresent, sum.Skipped)
+	if sum.Images+sum.ImagesFailed > 0 {
+		fmt.Fprintf(out, "Images: %d downloaded, %d unavailable (shown as such).\n", sum.Images, sum.ImagesFailed)
+	}
 	return sum, nil
 }
 
@@ -190,27 +208,46 @@ func importApp(ctx context.Context, st *store.Store, src *sql.DB, a app, opts Op
 		return nil
 	}
 
-	msgs, err := readMessages(ctx, src, a.ID)
+	all, err := readMessages(ctx, src, a.ID)
 	if err != nil {
 		return err
 	}
 	if opts.DryRun {
 		// Which ones are already present is known only by writing.
 		if created {
-			sum.Messages += len(msgs)
+			sum.Messages += len(all)
 		}
-		fmt.Fprintf(out, "%s, %d messages in Gotify.\n", line, len(msgs))
+		withImages := 0
+		for _, gm := range all {
+			if _, urls := gm.images(); len(urls) > 0 {
+				withImages++
+			}
+		}
+		fmt.Fprintf(out, "%s, %d messages in Gotify (%d with images).\n", line, len(all), withImages)
 		return nil
 	}
+
+	// Messages imported before are skipped before downloading anything.
+	present, err := st.DedupeKeys(ctx, tokenID)
+	if err != nil {
+		return err
+	}
+	var news []gotifyMessage
+	for _, gm := range all {
+		if !present[gm.DedupeKey] {
+			news = append(news, gm)
+		}
+	}
+	msgs := withImages(ctx, news, opts, sum)
 	inserted, err := st.ImportMessages(ctx, ch.ID, tokenID, msgs)
 	if err != nil {
 		return err
 	}
 	sum.Messages += inserted
-	sum.AlreadyPresent += len(msgs) - inserted
+	sum.AlreadyPresent += len(all) - inserted
 	fmt.Fprintf(out, "%s, %d messages imported", line, inserted)
-	if len(msgs) > inserted {
-		fmt.Fprintf(out, " (%d already present)", len(msgs)-inserted)
+	if len(all) > inserted {
+		fmt.Fprintf(out, " (%d already present)", len(all)-inserted)
 	}
 	fmt.Fprintln(out, ".")
 	return nil
@@ -330,9 +367,94 @@ func Slugify(name string, id int64) string {
 	return s
 }
 
+// gotifyMessage is a message read from Gotify, before its images are
+// handled.
+type gotifyMessage struct {
+	store.ImportedMessage
+	bigImage string // client::notification.bigImageUrl
+}
+
+// images returns the content without its Markdown images, and the images
+// (as POST /message does).
+func (gm gotifyMessage) images() (string, []string) {
+	return ingest.GotifyImages(gm.Content, gm.ContentFormat == store.FormatMarkdown, gm.bigImage)
+}
+
+// withImages downloads the images of the messages (all at once, a few at
+// a time) and turns them into image embeds. Without a fetcher the
+// messages are kept as written.
+func withImages(ctx context.Context, gms []gotifyMessage, opts Options, sum *Summary) []store.ImportedMessage {
+	out := make([]store.ImportedMessage, len(gms))
+	var urls []string
+	for i, gm := range gms {
+		out[i] = gm.ImportedMessage
+		if _, u := gm.images(); opts.Images != nil {
+			urls = append(urls, u...)
+		}
+	}
+	if len(urls) == 0 {
+		return out
+	}
+	results := opts.Images.FetchAll(ctx, urls)
+	for i, gm := range gms {
+		content, imgs := gm.images()
+		if len(imgs) == 0 {
+			continue
+		}
+		m := &out[i]
+		m.Content = content
+		var embeds []ingest.Embed
+		seen := map[string]bool{}
+		for _, u := range imgs {
+			r := results[u]
+			if r.Err != nil {
+				sum.ImagesFailed++
+				embeds = append(embeds, ingest.Embed{Image: &ingest.EmbedMedia{Unavailable: true}})
+				continue
+			}
+			sum.Images++
+			embeds = append(embeds, ingest.Embed{Image: &ingest.EmbedMedia{URL: media.Path(r.SHA)}})
+			if !seen[r.SHA] {
+				seen[r.SHA] = true
+				m.Blobs = append(m.Blobs, r.SHA)
+			}
+		}
+		m.Embeds, _ = json.Marshal(embeds)
+		if gm.bigImage != "" {
+			// Downloaded by heraut: the original URL must not reach clients
+			// through the extras echoed by the Gotify API.
+			m.Extras = withoutBigImage(m.Extras)
+		}
+	}
+	return out
+}
+
+// withoutBigImage removes bigImageUrl from client::notification.
+func withoutBigImage(raw json.RawMessage) json.RawMessage {
+	var extras map[string]json.RawMessage
+	if json.Unmarshal(raw, &extras) != nil {
+		return raw
+	}
+	var notif map[string]json.RawMessage
+	if json.Unmarshal(extras["client::notification"], &notif) != nil {
+		return raw
+	}
+	delete(notif, "bigImageUrl")
+	if len(notif) == 0 {
+		delete(extras, "client::notification")
+	} else {
+		extras["client::notification"], _ = json.Marshal(notif)
+	}
+	b, err := json.Marshal(extras)
+	if err != nil {
+		return raw
+	}
+	return b
+}
+
 // readMessages reads an application's messages, oldest first, translated
 // like a message sent to POST /message.
-func readMessages(ctx context.Context, src *sql.DB, appID int64) ([]store.ImportedMessage, error) {
+func readMessages(ctx context.Context, src *sql.DB, appID int64) ([]gotifyMessage, error) {
 	rows, err := src.QueryContext(ctx, `
 		SELECT id, COALESCE(title, ''), COALESCE(message, ''), COALESCE(priority, 0), extras, date
 		FROM messages WHERE application_id = ? ORDER BY id`, appID)
@@ -340,7 +462,7 @@ func readMessages(ctx context.Context, src *sql.DB, appID int64) ([]store.Import
 		return nil, err
 	}
 	defer rows.Close()
-	var out []store.ImportedMessage
+	var out []gotifyMessage
 	for rows.Next() {
 		var (
 			id       int64
@@ -361,21 +483,21 @@ func readMessages(ctx context.Context, src *sql.DB, appID int64) ([]store.Import
 			Priority: ingest.GotifyPriority(priority), Title: title, Content: message,
 			ContentFormat: store.FormatText, DedupeKey: "gotify:" + strconv.FormatInt(id, 10), CreatedAt: at,
 		}
-		applyExtras(&m, extras)
-		if m.Title == "" && m.Content == "" {
+		big := applyExtras(&m, extras)
+		if m.Title == "" && m.Content == "" && big == "" {
 			m.Content = "(message vide)"
 		}
-		out = append(out, m)
+		out = append(out, gotifyMessage{ImportedMessage: m, bigImage: big})
 	}
 	return out, rows.Err()
 }
 
-// applyExtras keeps the original extras and reads the two that change the
-// display: Markdown content and the click URL.
-func applyExtras(m *store.ImportedMessage, raw []byte) {
+// applyExtras keeps the original extras and reads those that change the
+// display: Markdown content and the click URL. It returns bigImageUrl.
+func applyExtras(m *store.ImportedMessage, raw []byte) string {
 	var extras map[string]json.RawMessage
 	if len(raw) == 0 || json.Unmarshal(raw, &extras) != nil || extras == nil {
-		return // no extras, or not an object: dropped
+		return "" // no extras, or not an object: dropped
 	}
 	m.Extras = json.RawMessage(raw)
 	var display struct {
@@ -388,10 +510,15 @@ func applyExtras(m *store.ImportedMessage, raw []byte) {
 		Click struct {
 			URL string `json:"url"`
 		} `json:"click"`
+		BigImageURL string `json:"bigImageUrl"`
 	}
-	if json.Unmarshal(extras["client::notification"], &notif) == nil && httpURL(notif.Click.URL) {
+	if json.Unmarshal(extras["client::notification"], &notif) != nil {
+		return ""
+	}
+	if httpURL(notif.Click.URL) {
 		m.ClickURL = notif.Click.URL
 	}
+	return notif.BigImageURL
 }
 
 func httpURL(s string) bool {

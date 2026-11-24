@@ -1,69 +1,276 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { safeUrl } from "../lib/embed";
+  import { localImage, safeUrl } from "../lib/embed";
   import { fullDate, shortDate } from "../lib/format";
   import type { Message } from "../lib/types";
   import Content from "./Content.svelte";
   import Embed from "./Embed.svelte";
+  import Icon from "./Icon.svelte";
 
   // readonly hides the actions (demo page).
   let { message: m, readonly = false }: { message: Message; readonly?: boolean } = $props();
   let confirming = $state(false);
   const clickUrl = $derived(safeUrl(m.click_url));
 
+  // Avatar: the sender's image, else its emoji, else its initial on a
+  // colour derived from its name. None without a sender nor avatar.
+  const avatarImage = $derived(localImage(m.author_icon));
+  let imageFailed = $state(false);
+  const hasAvatar = $derived(!!(avatarImage || m.author_emoji || m.author_name));
+  // 1-2 letters given as avatar: drawn like the initial.
+  const letters = $derived(/^[\p{L}\p{N}]{1,2}$/u.test(m.author_emoji ?? "") ? m.author_emoji!.toUpperCase() : "");
+  const initial = $derived(Array.from(m.author_name?.trim() ?? "")[0]?.toUpperCase() ?? "");
+  const hue = $derived(hash(m.author_name ?? "") % 360);
+  function hash(s: string): number {
+    let h = 0;
+    for (const c of s) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+    return h;
+  }
+
   const priorityLabel = { urgent: "Urgent", silent: "Silencieux", normal: "" };
+
+  // --- long press (touch) ---
+  const LONG_PRESS = 500; // ms
+  let sheet = $state(false);
+  let copied = $state(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let origin = { x: 0, y: 0 };
+  // The click that ends a long press must not follow a link.
+  let swallow = false;
+
+  function openSheet() {
+    cancel();
+    confirming = false;
+    copied = false;
+    sheet = true;
+    swallow = true;
+  }
+  function closeSheet() {
+    sheet = false;
+    confirming = false;
+  }
+  function down(e: PointerEvent) {
+    if (e.pointerType !== "touch") return;
+    swallow = false;
+    origin = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(openSheet, LONG_PRESS);
+  }
+  function move(e: PointerEvent) {
+    // A scroll is not a long press.
+    if (timer && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 10) cancel();
+  }
+  function cancel() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  // Android also fires contextmenu on a long press: the sheet replaces the
+  // browser's menu.
+  function contextMenu(e: MouseEvent) {
+    if (!matchMedia("(hover: none)").matches) return;
+    e.preventDefault();
+    if (!sheet) openSheet();
+  }
+  function swallowClick(e: MouseEvent) {
+    if (!swallow) return;
+    swallow = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  async function copy() {
+    const text = [m.title, m.content, ...(m.embeds ?? []).flatMap((e) => [e.title, e.description])]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+      setTimeout(closeSheet, 600);
+    } catch {
+      copied = false;
+    }
+  }
 </script>
 
-<article class="message {m.priority}" id="m{m.id}">
-  <div class="head">
-    {#if m.author_name}<span class="author">{m.author_name}</span>{/if}
-    {#if m.title}<span class="title">{m.title}</span>{/if}
-    {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
-    <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
-    <span class="actions">
+<!-- Actions: a floating bar on hover (mouse), a sheet after a long
+     press (touch). -->
+<article
+  class="message {m.priority}"
+  class:toned={!!m.tone || m.priority === "urgent"}
+  data-tone={m.tone}
+  id="m{m.id}"
+  onpointerdown={down}
+  onpointermove={move}
+  onpointerup={cancel}
+  onpointercancel={cancel}
+  oncontextmenu={contextMenu}
+  onclickcapture={swallowClick}
+>
+  {#if hasAvatar}
+    <span class="avatar" style:--hue={hue} title={m.author_name}>
+      {#if avatarImage && !imageFailed}
+        <img src={avatarImage} alt="" referrerpolicy="no-referrer" loading="lazy" onerror={() => (imageFailed = true)} />
+      {:else if m.author_emoji && !letters}
+        <span class="emoji">{m.author_emoji}</span>
+      {:else}
+        <span class="initial">{letters || initial || "?"}</span>
+      {/if}
+    </span>
+  {/if}
+  <div class="body">
+    <div class="head">
+      {#if m.author_name || m.title}
+        <span class="who">
+          {#if m.author_name}<span class="author">{m.author_name}</span>{/if}
+          {#if m.title}<span class="title">{m.title}</span>{/if}
+        </span>
+      {/if}
+      <span class="meta">
+        {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
+        <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
+      </span>
+    </div>
+    {#if m.content}
+      <Content text={m.content} format={m.content_format} />
+    {/if}
+    {#each m.embeds ?? [] as e, i (i)}
+      <Embed embed={e} />
+    {/each}
+  </div>
+
+  {#if !readonly || clickUrl}
+    <div class="actions" role="toolbar" aria-label="Actions du message">
       {#if clickUrl}
-        <a href={clickUrl} target="_blank" rel="noopener noreferrer" title={clickUrl}>Ouvrir</a>
+        <a class="act" href={clickUrl} target="_blank" rel="noopener noreferrer" title="Ouvrir {clickUrl}">
+          <Icon name="external" size={16} />
+        </a>
       {/if}
       {#if !readonly}
         {#if confirming}
-          <button class="danger" onclick={() => app.deleteMessage(m.id)}>Confirmer</button>
-          <button onclick={() => (confirming = false)}>Annuler</button>
+          <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>Supprimer ?</button>
+          <button class="act" onclick={() => (confirming = false)}>Annuler</button>
         {:else}
-          <button onclick={() => (confirming = true)} title="Supprimer ce message">Supprimer</button>
+          <button class="act danger" onclick={() => (confirming = true)} title="Supprimer ce message" aria-label="Supprimer ce message">
+            <Icon name="trash" size={16} />
+          </button>
         {/if}
       {/if}
-    </span>
-  </div>
-  {#if m.content}
-    <Content text={m.content} format={m.content_format} />
+    </div>
   {/if}
-  {#each m.embeds ?? [] as e, i (i)}
-    <Embed embed={e} />
-  {/each}
 </article>
 
+{#if sheet}
+  <div class="backdrop" role="presentation" onclick={closeSheet}></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions du message">
+    <p class="sheet-title">{m.title || m.author_name || shortDate(m.created_at)}</p>
+    {#if clickUrl}
+      <a class="sheet-btn" href={clickUrl} target="_blank" rel="noopener noreferrer" onclick={closeSheet}>
+        <Icon name="external" />Ouvrir le lien
+      </a>
+    {/if}
+    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? "Copié" : "Copier le texte"}</button>
+    {#if !readonly}
+      {#if confirming}
+        <button class="sheet-btn confirm" onclick={() => app.deleteMessage(m.id)}>
+          <Icon name="trash" />Confirmer la suppression
+        </button>
+      {:else}
+        <button class="sheet-btn danger" onclick={() => (confirming = true)}><Icon name="trash" />Supprimer</button>
+      {/if}
+    {/if}
+    <button class="sheet-btn cancel" onclick={closeSheet}>Annuler</button>
+  </div>
+{/if}
+
+<svelte:window onkeydown={(e) => sheet && e.key === "Escape" && closeSheet()} />
+
 <style>
+  /* Each message is a block separated from the previous one by a thin
+     line (not after a day or "new" separator, see ChannelView). */
   .message {
     position: relative;
-    padding: 0.35rem 1rem 0.35rem calc(1rem + 3px);
-    margin-top: 0.4rem;
+    padding: 0.6rem 1rem 0.65rem calc(1rem - 3px);
     border-left: 3px solid transparent;
+    border-top: 1px solid var(--separator);
   }
   .message:hover {
     background: var(--bg-hover);
   }
-  .message.urgent {
-    border-left-color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 6%, transparent);
+  /* With an avatar: a column on the left, as in a chat. */
+  .message:has(> .avatar) {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .body {
+    min-width: 0;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-deep);
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar .emoji {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .avatar:has(.initial) {
+    background: hsl(var(--hue) 45% 42%);
+  }
+  .avatar .initial {
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  /* Tint: chosen by the sender (tone), red by default for urgent. */
+  .message.toned {
+    --tone: var(--danger);
+    border-left-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 7%, transparent);
+  }
+  .message.toned:hover {
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+  }
+  .message[data-tone="success"] {
+    --tone: var(--ok);
+  }
+  .message[data-tone="info"] {
+    --tone: var(--info);
+  }
+  .message[data-tone="warning"] {
+    --tone: var(--warn);
+  }
+  .message[data-tone="error"] {
+    --tone: var(--danger);
   }
   .message.silent {
     opacity: 0.85;
   }
   .head {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.5rem;
+    gap: 0.5rem;
+    margin-bottom: 0.1rem;
+  }
+  /* A long title wraps; the badge and the time stay on its first line. */
+  .who {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex: none;
+    white-space: nowrap;
   }
   .author,
   .title {
@@ -71,6 +278,7 @@
     color: var(--text-strong);
   }
   .author + .title {
+    margin-left: 0.4rem;
     font-weight: 500;
     color: var(--text);
   }
@@ -91,29 +299,117 @@
     font-size: 0.75rem;
     color: var(--text-faint);
   }
+
+  /* Mouse: floating bar on hover, inside the top right corner. */
   .actions {
-    margin-left: auto;
+    position: absolute;
+    top: 0.4rem;
+    right: 0.75rem;
+    z-index: 1;
     display: flex;
-    gap: 0.5rem;
-    font-size: 0.75rem;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-side);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
     visibility: hidden;
   }
   .message:hover .actions,
-  .message:focus-within .actions {
+  .actions:focus-within {
     visibility: visible;
   }
-  .actions button {
+  .act {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 0.4rem;
+    border-radius: 4px;
     color: var(--text-muted);
+    font-size: 0.8rem;
   }
-  .actions button:hover {
+  .act:hover {
+    background: var(--bg-hover);
     color: var(--text);
+    text-decoration: none;
   }
-  .actions .danger {
+  .act.danger:hover {
     color: var(--danger);
   }
+  .act.confirm {
+    background: var(--danger);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Touch: no bar (long press opens the sheet), no text selection nor
+     system menu on a long press. */
   @media (hover: none) {
     .actions {
-      visibility: visible;
+      display: none;
     }
+    .message {
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+    background: var(--bg-side);
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.3);
+  }
+  .sheet-title {
+    margin: 0 0.5rem 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sheet-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 0.75rem;
+    border-radius: 8px;
+    color: var(--text-strong);
+    font-size: 1rem;
+    text-align: left;
+  }
+  .sheet-btn:active {
+    background: var(--bg-hover);
+  }
+  .sheet-btn:hover {
+    text-decoration: none;
+  }
+  .sheet-btn.danger {
+    color: var(--danger);
+  }
+  .sheet-btn.confirm {
+    background: var(--danger);
+    color: #fff;
+    font-weight: 600;
+  }
+  .sheet-btn.cancel {
+    justify-content: center;
+    margin-top: 0.25rem;
+    color: var(--text-muted);
   }
 </style>

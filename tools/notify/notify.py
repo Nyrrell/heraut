@@ -34,6 +34,7 @@ COLORS = {
     "gray": "#95a5a6",
 }
 PRIORITIES = ("silent", "normal", "urgent")
+TONES = ("success", "info", "warning", "error")
 # Delays before the 3 retries (seconds): about a minute in all, enough for
 # the nightly backup stop of the server.
 RETRY_DELAYS = (5, 15, 40)
@@ -104,6 +105,9 @@ def parse_field(spec):
 def build(
     channel=None,
     priority=None,
+    tone=None,
+    sender=None,
+    avatar=None,
     title=None,
     message=None,
     description=None,
@@ -120,6 +124,8 @@ def build(
     """Returns the JSON body of POST /api/v1/messages."""
     if priority and priority not in PRIORITIES:
         raise UsageError(f'priority must be silent, normal or urgent, not "{priority}"')
+    if tone and tone not in TONES:
+        raise UsageError(f'tone must be success, info, warning or error, not "{tone}"')
     for u in (url, image, thumbnail):
         if u and not URL_RE.match(u):
             raise UsageError(f'"{u}" is not an http(s) URL (local images are not supported yet)')
@@ -127,7 +133,7 @@ def build(
     if not (title or message or embed):
         raise UsageError("nothing to send: give a title, a message or a description")
 
-    body = {"channel": channel, "priority": priority, "content": message, "click_url": url, "dedupe_key": dedupe_key}
+    body = {"channel": channel, "priority": priority, "tone": tone, "sender": sender, "avatar": avatar, "content": message, "click_url": url, "dedupe_key": dedupe_key}
     if embed:
         e = {
             "title": title,
@@ -225,6 +231,9 @@ def main(argv=None):
     )
     p.add_argument("-c", "--channel", help="channel (default: the token's channel)")
     p.add_argument("-p", "--priority", choices=PRIORITIES, help="default: normal")
+    p.add_argument("--tone", choices=TONES, help="tint of the message")
+    p.add_argument("--sender", help="who sends it, shown with an avatar")
+    p.add_argument("--avatar", help="sender's avatar: an emoji, 1-2 letters or an http(s) image URL")
     p.add_argument("-t", "--title")
     p.add_argument("-m", "--message", help='content, Markdown ("-" reads standard input)')
     p.add_argument("text", nargs="?", help="the message, if -m is not given")
@@ -250,6 +259,9 @@ def main(argv=None):
         body = build(
             channel=args.channel,
             priority=args.priority,
+            tone=args.tone,
+            sender=args.sender,
+            avatar=args.avatar,
             title=args.title,
             message=message,
             description=args.description,

@@ -176,6 +176,12 @@
     font-size: 0.8rem;
     color: var(--text-muted);
   }
+  /* No line between a separator (day, "new") and the message under it. */
+  .scroller :global(.day + .message),
+  .scroller :global(.unread-line + .message),
+  .scroller :global(.hint + .message) {
+    border-top-color: transparent;
+  }
   .scroller :global(.message.focus) {
     background: var(--bg-active);
     box-shadow: inset 3px 0 0 var(--accent);
