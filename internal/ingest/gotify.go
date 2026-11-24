@@ -43,9 +43,9 @@ func (f *flexInt) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// gotifyPriority maps Gotify's 0-10 scale: 0-3 silent, 4-7 normal,
+// GotifyPriority maps Gotify's 0-10 scale: 0-3 silent, 4-7 normal,
 // 8-10 urgent. Values out of range are clamped, as Gotify accepts any int.
-func gotifyPriority(p int) string {
+func GotifyPriority(p int) string {
 	switch {
 	case p <= 3:
 		return store.PrioritySilent
@@ -165,7 +165,7 @@ func (req gotifyRequest) submission() (submission, map[string]json.RawMessage, *
 	sub := submission{title: req.Title, content: req.Message, contentFormat: store.FormatText}
 	sub.priority = store.PriorityNormal
 	if req.Priority != nil {
-		sub.priority = gotifyPriority(int(*req.Priority))
+		sub.priority = GotifyPriority(int(*req.Priority))
 	}
 
 	extras := req.Extras

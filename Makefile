@@ -22,7 +22,7 @@ GO = podman run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -35,7 +35,7 @@ fmt-check:
 	podman run --rm -v $(CURDIR):/src:Z -w /src $(GO_IMAGE) \
 		sh -c 'out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi'
 
-check: fmt-check vet test web-check web-test
+check: fmt-check vet test web-check web-test tools-test
 
 tidy:
 	$(GO) mod tidy
@@ -68,6 +68,10 @@ web-check: web/node_modules
 
 web-test: web/node_modules
 	$(NPM) test
+
+# tools/notify against a fake server: needs bash, curl and python3 on the host.
+tools-test:
+	python3 -m unittest discover -s tools/notify
 
 # --- development ---
 
