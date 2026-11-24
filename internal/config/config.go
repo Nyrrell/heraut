@@ -281,3 +281,9 @@ func valueOr(v, fallback string) string {
 	}
 	return v
 }
+
+// ImageNets reads HERAUT_IMAGE_ALLOWED_NETS alone, for commands that
+// download images without the rest of the server configuration.
+func ImageNets(getenv func(string) string) ([]netip.Prefix, error) {
+	return parseNets(getenv("HERAUT_IMAGE_ALLOWED_NETS"))
+}

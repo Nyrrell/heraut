@@ -14,7 +14,7 @@
   </header>
   {#each list as s (s.message.id)}
     <section>
-      <h2>{s.label}</h2>
+      {#if s.label}<h2>{s.label}</h2>{/if}
       <MessageItem message={s.message} readonly />
     </section>
   {/each}
@@ -44,6 +44,11 @@
   section {
     margin-top: 1.5rem;
     border-top: 1px solid var(--border);
+  }
+  /* Without a label: same group as the previous sample. */
+  section:not(:has(h2)) {
+    margin-top: 0;
+    border-top: 0;
   }
   h2 {
     margin: 0.75rem 0 0;

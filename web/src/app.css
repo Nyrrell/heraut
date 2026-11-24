@@ -12,12 +12,14 @@
   --text-muted: #949ba4;
   --text-faint: #6d727a;
   --border: #3f4147;
+  --separator: #3b3d43;
   --accent: #5865f2;
   --accent-text: #fff;
   --link: #00a8fc;
   --danger: #f23f43;
   --warn: #f0b232;
   --ok: #23a55a;
+  --info: #3b9cf6;
   --unread-line: #f23f43;
   --radius: 8px;
   --side-width: 260px;
@@ -38,6 +40,7 @@
     --text-muted: #5c5e66;
     --text-faint: #80848e;
     --border: #e1e2e4;
+    --separator: #ebecee;
     --link: #006ce7;
     color-scheme: light;
   }

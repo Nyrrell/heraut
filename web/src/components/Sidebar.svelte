@@ -4,10 +4,12 @@
   import { cssColor } from "../lib/format";
   import { channelPath, settingsPath } from "../lib/router";
   import type { ChannelState } from "../lib/types";
+  import Icon from "./Icon.svelte";
 
   const list = $derived(groups(app.state));
   const unread = $derived(totalUnread(app.state));
   let collapsed = $state<Record<number, boolean>>({});
+  let confirmLogout = $state(false);
 
   function select(e: MouseEvent, ch: ChannelState) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // new tab
@@ -26,10 +28,16 @@
 
 <nav class="sidebar" aria-label="Salons">
   <header>
-    <span class="brand">Héraut</span>
+    <span class="brand"><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</span>
     <span class="link {app.link}" title={linkLabel[app.link]}><span class="sr-only">{linkLabel[app.link]}</span></span>
-    <button class="read-all" onclick={() => app.readAll()} disabled={unread === 0} title="Tout marquer comme lu">
-      Tout lu
+    <button
+      class="tool read-all"
+      onclick={() => app.readAll()}
+      disabled={unread === 0}
+      title="Tout marquer comme lu"
+      aria-label="Tout marquer comme lu"
+    >
+      <Icon name="readAll" />
     </button>
   </header>
 
@@ -67,18 +75,41 @@
     {/each}
   </div>
 
-  <footer>
+  <footer class:confirming={confirmLogout}>
     <span class="device" title="Cet appareil">{app.state.device?.name}</span>
     <a
-      class="settings"
+      class="tool"
       class:active={!!app.route.settings}
       href={settingsPath("channels")}
       onclick={openSettings}
-      title="Salons, tokens, appareils et notifications">Réglages</a
+      title="Réglages : salons, tokens, appareils et notifications"
+      aria-label="Réglages"
     >
-    <button class="logout" onclick={() => app.logout()} title="Fermer la session de cet appareil">Déconnexion</button>
+      <Icon name="settings" />
+    </a>
+    <button
+      class="tool logout"
+      onclick={() => (confirmLogout = !confirmLogout)}
+      title="Déconnexion (ferme la session de cet appareil)"
+      aria-label="Déconnexion"
+      aria-expanded={confirmLogout}
+    >
+      <Icon name="logout" />
+    </button>
+    {#if confirmLogout}
+      <div class="confirm" role="dialog" aria-label="Confirmer la déconnexion">
+        <p>Fermer la session de cet appareil ?</p>
+        <div class="confirm-actions">
+          <button class="cancel" onclick={() => (confirmLogout = false)}>Annuler</button>
+          <!-- svelte-ignore a11y_autofocus -->
+          <button class="danger" onclick={() => app.logout()} autofocus>Se déconnecter</button>
+        </div>
+      </div>
+    {/if}
   </footer>
 </nav>
+
+<svelte:window onkeydown={(e) => confirmLogout && e.key === "Escape" && (confirmLogout = false)} />
 
 <style>
   .sidebar {
@@ -98,8 +129,14 @@
     flex: none;
   }
   .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     font-weight: 700;
     color: var(--text-strong);
+  }
+  .brand img {
+    border-radius: 5px;
   }
   .link {
     width: 8px;
@@ -113,20 +150,73 @@
   .link.offline {
     background: var(--danger);
   }
+  /* Icon buttons of the header and footer. */
+  .tool {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
+  .tool:hover:not(:disabled),
+  .tool.active {
+    background: var(--bg-hover);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .tool:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
   .read-all {
     margin-left: auto;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
   }
-  .read-all:hover:not(:disabled) {
+  .tool.logout {
+    color: var(--danger);
+  }
+  .tool.logout:hover,
+  .confirming .tool.logout {
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
+  }
+  .confirm {
+    position: absolute;
+    right: 0.5rem;
+    bottom: calc(100% + 0.4rem);
+    z-index: 5;
+    width: max-content;
+    max-width: calc(var(--side-width) - 1rem);
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-side);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+    color: var(--text);
+  }
+  .confirm p {
+    margin: 0 0 0.6rem;
+  }
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+  .confirm-actions button {
+    padding: 0.35rem 0.7rem;
+    border-radius: 5px;
+    font-weight: 500;
+  }
+  .confirm-actions .cancel {
+    color: var(--text-muted);
+  }
+  .confirm-actions .cancel:hover {
     background: var(--bg-hover);
     color: var(--text);
   }
-  .read-all:disabled {
-    opacity: 0.4;
-    cursor: default;
+  .confirm-actions .danger {
+    background: var(--danger);
+    color: #fff;
   }
   .channels {
     flex: 1;
@@ -207,10 +297,11 @@
     text-align: center;
   }
   footer {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.25rem;
+    padding: 0.4rem 0.5rem 0.4rem 1rem;
     background: var(--bg-deep);
     font-size: 0.85rem;
     flex: none;
@@ -222,25 +313,5 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-muted);
-  }
-  .settings {
-    color: var(--text-muted);
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-  }
-  .settings:hover,
-  .settings.active {
-    background: var(--bg-hover);
-    color: var(--text);
-    text-decoration: none;
-  }
-  .logout {
-    color: var(--text-muted);
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-  }
-  .logout:hover {
-    background: var(--bg-hover);
-    color: var(--danger);
   }
 </style>

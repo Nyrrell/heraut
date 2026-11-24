@@ -16,6 +16,23 @@ const (
 	PriorityUrgent = "urgent"
 )
 
+// Tones of a message (optional), shown as a tint by the client.
+const (
+	ToneSuccess = "success"
+	ToneInfo    = "info"
+	ToneWarning = "warning"
+	ToneError   = "error"
+)
+
+// ValidTone reports whether t is a tone ("" means none).
+func ValidTone(t string) bool {
+	switch t {
+	case "", ToneSuccess, ToneInfo, ToneWarning, ToneError:
+		return true
+	}
+	return false
+}
+
 // Content formats.
 const (
 	FormatMarkdown = "markdown"
@@ -43,12 +60,14 @@ type Message struct {
 	ChannelID     int64           `json:"channel_id"`
 	TokenID       *int64          `json:"-"`
 	Priority      string          `json:"priority"`
+	Tone          string          `json:"tone,omitempty"`
 	Title         string          `json:"title,omitempty"`
 	Content       string          `json:"content,omitempty"`
 	ContentFormat string          `json:"content_format"`
 	Embeds        json.RawMessage `json:"embeds"`
 	AuthorName    string          `json:"author_name,omitempty"`
 	AuthorIcon    string          `json:"author_icon,omitempty"`
+	AuthorEmoji   string          `json:"author_emoji,omitempty"`
 	ClickURL      string          `json:"click_url,omitempty"`
 	Extras        json.RawMessage `json:"-"` // original Gotify extras, returned as is by the Gotify API
 	DedupeKey     string          `json:"-"`
@@ -62,12 +81,14 @@ type NewMessage struct {
 	ChannelID     int64
 	TokenID       int64 // 0: no token (import, tests)
 	Priority      string
+	Tone          string // empty: none
 	Title         string
 	Content       string
 	ContentFormat string // empty means FormatMarkdown
 	Embeds        json.RawMessage
 	AuthorName    string
 	AuthorIcon    string
+	AuthorEmoji   string // avatar as an emoji or short text (when no AuthorIcon)
 	ClickURL      string
 	Extras        json.RawMessage
 	DedupeKey     string
@@ -91,6 +112,9 @@ func (nm *NewMessage) validate() error {
 	case PrioritySilent, PriorityNormal, PriorityUrgent:
 	default:
 		return fmt.Errorf("%w: priority %q", ErrInvalid, nm.Priority)
+	}
+	if !ValidTone(nm.Tone) {
+		return fmt.Errorf("%w: tone %q", ErrInvalid, nm.Tone)
 	}
 	if nm.ContentFormat == "" {
 		nm.ContentFormat = FormatMarkdown
@@ -139,11 +163,11 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 
 		now := s.now()
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO messages (channel_id, token_id, priority, title, content, content_format, embeds,
-			                      author_name, author_icon, click_url, extras, dedupe_key, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
-			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.ClickURL),
+			INSERT INTO messages (channel_id, token_id, priority, tone, title, content, content_format, embeds,
+			                      author_name, author_icon, author_emoji, click_url, extras, dedupe_key, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Tone), nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
+			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.AuthorEmoji), nullString(nm.ClickURL),
 			string(nm.Extras), nullString(nm.DedupeKey), now.UnixMilli())
 		if isForeignKeyViolation(err) {
 			return fmt.Errorf("channel %d or token: %w", nm.ChannelID, ErrNotFound)
@@ -159,9 +183,9 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			return err
 		}
 		m := Message{
-			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority,
+			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority, Tone: nm.Tone,
 			Title: nm.Title, Content: nm.Content, ContentFormat: nm.ContentFormat, Embeds: nm.Embeds,
-			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, ClickURL: nm.ClickURL,
+			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, AuthorEmoji: nm.AuthorEmoji, ClickURL: nm.ClickURL,
 			Extras: nm.Extras, DedupeKey: nm.DedupeKey,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
@@ -197,8 +221,8 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 	return res.LastInsertId()
 }
 
-const messageColumns = `id, channel_id, token_id, priority, COALESCE(title, ''), COALESCE(content, ''),
-	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(click_url, ''),
+const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
+	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
 	extras, COALESCE(dedupe_key, ''), created_at`
 
 func scanMessage(r rowScanner) (Message, error) {
@@ -207,8 +231,8 @@ func scanMessage(r rowScanner) (Message, error) {
 		token          sql.NullInt64
 		embeds, extras string
 	)
-	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Title, &m.Content, &m.ContentFormat,
-		&embeds, &m.AuthorName, &m.AuthorIcon, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs); err != nil {
+	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
+		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs); err != nil {
 		return Message{}, err
 	}
 	if token.Valid {

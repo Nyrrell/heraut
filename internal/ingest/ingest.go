@@ -10,6 +10,7 @@
 package ingest
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -21,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
@@ -184,16 +187,21 @@ func decodeJSON(r *http.Request, v any) *apiError {
 type submission struct {
 	channel       string // slug requested by the sender; empty for the token's default
 	priority      string
+	tone          string // "" or a store.Tone*
 	title         string
 	content       string
 	contentFormat string
 	maxContent    int
 	embeds        []Embed
 	authorName    string
+	senderField   string // name of authorName in the API, for errors ("sender" by default)
 	authorIcon    string
-	clickURL      string
-	extras        json.RawMessage
-	dedupeKey     string
+	// avatar (native and Gotify APIs): an image URL, which becomes
+	// authorIcon, or an emoji or short text, which becomes the emoji avatar.
+	avatar    string
+	clickURL  string
+	extras    json.RawMessage
+	dedupeKey string
 }
 
 // accept validates a submission, checks that the token may post to the
@@ -232,6 +240,19 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 	sub.title = strings.TrimSpace(sub.title)
 	sub.content = strings.TrimSpace(sub.content)
 	sub.authorName = strings.TrimSpace(sub.authorName)
+	authorEmoji := ""
+	if a := strings.TrimSpace(sub.avatar); a != "" {
+		if strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://") {
+			if err := checkURL("avatar", a); err != nil {
+				return store.NewMessage{}, err
+			}
+			sub.authorIcon = a
+		} else if !validEmojiAvatar(a) {
+			return store.NewMessage{}, invalid("avatar", "must be an http(s) image URL, an emoji or up to 2 letters")
+		} else {
+			authorEmoji = a
+		}
+	}
 	if sub.maxContent == 0 {
 		sub.maxContent = maxContent
 	}
@@ -243,10 +264,13 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 	default:
 		return store.NewMessage{}, invalid("priority", "must be silent, normal or urgent")
 	}
+	if !store.ValidTone(sub.tone) {
+		return store.NewMessage{}, invalid("tone", "must be success, info, warning or error")
+	}
 	for _, err := range []*validationError{
 		checkLen("title", sub.title, maxTitle),
 		checkLen("content", sub.content, sub.maxContent),
-		checkLen("username", sub.authorName, maxAuthor),
+		checkLen(cmp.Or(sub.senderField, "sender"), sub.authorName, maxAuthor),
 		checkLen("dedupe_key", sub.dedupeKey, maxDedupeKey),
 		checkURL("click_url", sub.clickURL),
 		checkURL("avatar_url", sub.authorIcon),
@@ -263,8 +287,8 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 		return store.NewMessage{}, invalid("", "the message is empty: give a title, a content or an embed")
 	}
 	return store.NewMessage{
-		Priority: sub.priority, Title: sub.title, Content: sub.content, ContentFormat: sub.contentFormat,
-		Embeds: embeds, AuthorName: sub.authorName, AuthorIcon: sub.authorIcon, ClickURL: sub.clickURL,
+		Priority: sub.priority, Tone: sub.tone, Title: sub.title, Content: sub.content, ContentFormat: sub.contentFormat,
+		Embeds: embeds, AuthorName: sub.authorName, AuthorIcon: sub.authorIcon, AuthorEmoji: authorEmoji, ClickURL: sub.clickURL,
 		Extras: sub.extras, DedupeKey: sub.dedupeKey,
 	}, nil
 }
@@ -294,4 +318,29 @@ func (h *Handler) resolveChannel(ctx context.Context, tok store.IngestToken, slu
 			message: fmt.Sprintf("this token may not post to %q", ch.Slug), field: "channel"}
 	}
 	return ch, nil
+}
+
+// validEmojiAvatar accepts what fits in a round avatar: one emoji (with its
+// modifiers and joiners) or up to 2 letters or digits, without spaces.
+func validEmojiAvatar(s string) bool {
+	if len(s) > 64 {
+		return false
+	}
+	letters, symbols := 0, 0
+	for _, r := range s {
+		switch {
+		case unicode.IsSpace(r) || unicode.IsControl(r):
+			return false
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			letters++
+		default:
+			symbols++
+		}
+	}
+	if symbols == 0 {
+		return letters <= 2
+	}
+	// An emoji: some code points (ZWJ sequences, skin tones, flags), but
+	// no words mixed in.
+	return letters == 0 && utf8.RuneCountInString(s) <= 16
 }

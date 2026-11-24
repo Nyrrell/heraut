@@ -15,6 +15,10 @@ usage: notify [options] [MESSAGE]
 
   -c, --channel SLUG        channel (default: the token's channel)
   -p, --priority LEVEL      silent | normal | urgent (default: normal)
+      --tone TONE           tint of the message: success info warning error
+      --sender NAME         who sends it, shown with an avatar
+      --avatar AVATAR       sender's avatar: an emoji, 1-2 letters or an
+                            http(s) image URL
   -t, --title TEXT          title
   -m, --message TEXT        content, Markdown ("-" reads standard input);
                             also the first non-option argument
@@ -86,7 +90,7 @@ is_url() { [[ $1 =~ ^https?://[^[:space:]]+$ ]]; }
 
 # --- arguments ---
 
-channel="" priority="" title="" message="" description="" color="" url=""
+channel="" priority="" tone="" sender="" avatar="" title="" message="" description="" color="" url=""
 image="" thumbnail="" author="" footer="" timestamp="" dedupe="" quiet=""
 fields=()
 embed=""
@@ -97,6 +101,9 @@ while [[ $# -gt 0 ]]; do
 	case $1 in
 	-c | --channel) need "$@"; channel=$2; shift 2 ;;
 	-p | --priority) need "$@"; priority=$2; shift 2 ;;
+	--tone) need "$@"; tone=$2; shift 2 ;;
+	--sender) need "$@"; sender=$2; shift 2 ;;
+	--avatar) need "$@"; avatar=$2; shift 2 ;;
 	-t | --title) need "$@"; title=$2; shift 2 ;;
 	-m | --message) need "$@"; message=$2; shift 2 ;;
 	-d | --description) need "$@"; description=$2; embed=1; shift 2 ;;
@@ -129,6 +136,10 @@ fi
 case $priority in
 "" | silent | normal | urgent) ;;
 *) die 2 "priority must be silent, normal or urgent, not \"$priority\"" ;;
+esac
+case $tone in
+"" | success | info | warning | error) ;;
+*) die 2 "tone must be success, info, warning or error, not \"$tone\"" ;;
 esac
 case $color in
 "") ;;
@@ -180,6 +191,9 @@ base=${base%/}
 body=""
 add_str body channel "$channel"
 add_str body priority "$priority"
+add_str body tone "$tone"
+add_str body sender "$sender"
+add_str body avatar "$avatar"
 add_str body content "$message"
 add_str body click_url "$url"
 add_str body dedupe_key "$dedupe"

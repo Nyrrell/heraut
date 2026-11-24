@@ -11,3 +11,6 @@
 *.db-shm
 *.pem
 .env
+
+# Python
+__pycache__/

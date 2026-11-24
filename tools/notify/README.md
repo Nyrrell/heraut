@@ -35,7 +35,10 @@ notify.py --channel alerts --priority urgent --title "Disque plein" \
           --description "/srv à 97 %" --field "Hôte=nas:inline"
 ```
 
-`notify --help` liste toutes les options. Une des options `--description`,
+`--tone success|info|warning|error` teinte le message (bordure et fond),
+comme un message urgent. `--sender NOM --avatar 💾` affiche un expéditeur avec
+son avatar (emoji, une ou deux lettres, ou URL d'image) : pratique pour
+distinguer deux tâches qui écrivent dans le même salon. `notify --help` liste toutes les options. Une des options `--description`,
 `--color`, `--field`, `--image`, `--thumbnail`, `--author`, `--footer` ou
 `--timestamp` produit un message riche (embed).
 
