@@ -68,6 +68,7 @@ type IngestToken struct {
 	Allowed          AllowList
 	RatePerMin       int
 	Defaults         TokenDefaults
+	Managed          bool // declared in an applied file: read-only
 	CreatedAt        time.Time
 	LastUsedAt       *time.Time
 	RevokedAt        *time.Time
@@ -195,7 +196,7 @@ func (s *Store) CreateToken(ctx context.Context, nt NewToken) (IngestToken, erro
 
 const tokenColumns = `id, name, kind, prefix, COALESCE(webhook_id, ''), default_channel_id,
 	allowed_channels, rate_per_min, created_at, last_used_at, revoked_at,
-	COALESCE(default_sender, ''), COALESCE(default_avatar, ''), COALESCE(default_priority, ''), COALESCE(default_tone, '')`
+	COALESCE(default_sender, ''), COALESCE(default_avatar, ''), COALESCE(default_priority, ''), COALESCE(default_tone, ''), managed`
 
 func scanToken(r rowScanner) (IngestToken, error) {
 	var (
@@ -206,7 +207,7 @@ func scanToken(r rowScanner) (IngestToken, error) {
 	)
 	if err := r.Scan(&t.ID, &t.Name, &t.Kind, &t.Prefix, &t.WebhookID, &t.DefaultChannelID,
 		&allowed, &t.RatePerMin, &createdAt, &lastUsed, &revoke,
-		&t.Defaults.Sender, &t.Defaults.Avatar, &t.Defaults.Priority, &t.Defaults.Tone); err != nil {
+		&t.Defaults.Sender, &t.Defaults.Avatar, &t.Defaults.Priority, &t.Defaults.Tone, &t.Managed); err != nil {
 		return IngestToken{}, err
 	}
 	var err error

@@ -130,3 +130,9 @@ func NormalizePairingCode(s string) string {
 	}
 	return n[0:4] + "-" + n[4:8] + "-" + n[8:12] + "-" + n[12:16]
 }
+
+// PrefixOf derives a stable prefix from a secret's hash, for tokens
+// declared in a file without one.
+func PrefixOf(hash []byte) string {
+	return lowerBase32.EncodeToString(hash[:5])
+}

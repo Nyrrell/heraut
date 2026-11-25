@@ -7,6 +7,7 @@ export interface Category {
   id: number;
   name: string;
   position: number;
+  managed?: boolean; // declared in a file (heraut admin apply): read-only
 }
 
 export interface Channel {
@@ -20,6 +21,7 @@ export interface Channel {
   default_mode: Mode;
   retention_days: number | null;
   retention_count: number | null;
+  managed?: boolean; // declared in a file (heraut admin apply): read-only
 }
 
 export interface ChannelState extends Channel {
@@ -111,6 +113,7 @@ export interface Token {
   id: number;
   name: string;
   kind: TokenKind;
+  managed?: boolean; // declared in a file (heraut admin apply): read-only
   prefix: string;
   webhook_id?: string;
   default_channel_id: number;

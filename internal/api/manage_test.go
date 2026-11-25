@@ -1,6 +1,10 @@
 package api_test
 
 import (
+	"context"
+
+	"github.com/nyrrell/heraut/internal/store"
+
 	"fmt"
 	"io"
 	"net/http"
@@ -349,4 +353,36 @@ func TestThreadsEndToEnd(t *testing.T) {
 	if st, _ := e.ingest(fmt.Sprintf("/api/webhooks/%v/%v?thread_from=colour", tok["webhook_id"], res["secret"]), `{"content":"x"}`, nil); st != http.StatusBadRequest {
 		t.Errorf("unknown thread_from: %d", st)
 	}
+}
+
+// TestManagedReadOnly: items declared in an applied file cannot be changed
+// through the API.
+func TestManagedReadOnly(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if err := e.st.SetManaged(ctx, store.ManagedChannel, e.a.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	ch := e.call("PATCH", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), `{"name":"x"}`, 409)
+	if ch["error"].(map[string]any)["code"] != "managed" {
+		t.Errorf("patch = %v", ch)
+	}
+	e.call("DELETE", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), "", 409)
+	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
+	for _, c := range list {
+		if c := c.(map[string]any); c["id"] == float64(e.a.ID) && c["managed"] != true {
+			t.Errorf("channel listed as %v", c)
+		}
+	}
+	tok := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"n","default_channel_id":%d}`, e.a.ID), 201)["token"].(map[string]any)
+	id := int64(tok["id"].(float64))
+	if err := e.st.SetManaged(ctx, store.ManagedToken, id, true); err != nil {
+		t.Fatal(err)
+	}
+	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 409)
+	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/regenerate", id), `{}`, 409)
+	if err := e.st.SetManaged(ctx, store.ManagedToken, id, false); err != nil {
+		t.Fatal(err)
+	}
+	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 200)
 }

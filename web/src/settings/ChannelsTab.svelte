@@ -131,14 +131,19 @@
         <div class="item">
           <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
           <div class="main">
-            <div class="name">{ch.name} <span class="mono slug">{ch.slug}</span></div>
+            <div class="name">
+              {ch.name} <span class="mono slug">{ch.slug}</span>
+              {#if ch.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}
+            </div>
             <div class="meta">
               {categoryName(ch.category_id)} · {MODE_LABELS[ch.default_mode]} · rétention {retentionLabel(ch.retention_days, ch.retention_count)}
               · position {ch.position}
             </div>
           </div>
           <div class="actions-row">
-            {#if deleting === ch.id}
+            {#if ch.managed}
+              <!-- read-only: declared in a file -->
+            {:else if deleting === ch.id}
               <span class="confirm">Supprimer le salon et ses messages ?</span>
               <button class="btn danger small" onclick={() => deleteChannel(ch)}>Supprimer</button>
               <button class="btn ghost small" onclick={() => (deleting = null)}>Annuler</button>
@@ -178,15 +183,17 @@
         {:else}
           <div class="item">
             <div class="main">
-              <div class="name">{c.name}</div>
+              <div class="name">{c.name} {#if c.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}</div>
               <div class="meta">
                 position {c.position} · {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
               </div>
             </div>
-            <div class="actions-row">
-              <button class="btn small" onclick={() => startRename(c.id, c.name, c.position)}>Modifier</button>
-              <button class="btn ghost small" onclick={() => deleteCategory(c.id)}>Supprimer</button>
-            </div>
+            {#if !c.managed}
+              <div class="actions-row">
+                <button class="btn small" onclick={() => startRename(c.id, c.name, c.position)}>Modifier</button>
+                <button class="btn ghost small" onclick={() => deleteCategory(c.id)}>Supprimer</button>
+              </div>
+            {/if}
           </div>
         {/if}
       </li>

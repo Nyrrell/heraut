@@ -21,20 +21,40 @@ const maxManageBody = 16 << 10
 func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/categories", h.handleCategories)
 	route("POST /api/v1/categories", h.handleCreateCategory)
-	route("PATCH /api/v1/categories/{id}", h.handleUpdateCategory)
-	route("DELETE /api/v1/categories/{id}", h.handleDeleteCategory)
+	route("PATCH /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleUpdateCategory))
+	route("DELETE /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleDeleteCategory))
 
 	route("GET /api/v1/channels", h.handleChannels)
 	route("POST /api/v1/channels", h.handleCreateChannel)
-	route("PATCH /api/v1/channels/{id}", h.handleUpdateChannel)
-	route("DELETE /api/v1/channels/{id}", h.handleDeleteChannel)
+	route("PATCH /api/v1/channels/{id}", h.unmanaged(store.ManagedChannel, h.handleUpdateChannel))
+	route("DELETE /api/v1/channels/{id}", h.unmanaged(store.ManagedChannel, h.handleDeleteChannel))
 
 	route("GET /api/v1/tokens", h.handleTokens)
 	route("POST /api/v1/tokens", h.handleCreateToken)
-	route("PATCH /api/v1/tokens/{id}", h.handleUpdateToken)
-	route("POST /api/v1/tokens/{id}/revoke", h.handleRevokeToken)
-	route("POST /api/v1/tokens/{id}/regenerate", h.handleRegenerateToken)
-	route("DELETE /api/v1/tokens/{id}", h.handleDeleteToken)
+	route("PATCH /api/v1/tokens/{id}", h.unmanaged(store.ManagedToken, h.handleUpdateToken))
+	route("POST /api/v1/tokens/{id}/revoke", h.unmanaged(store.ManagedToken, h.handleRevokeToken))
+	route("POST /api/v1/tokens/{id}/regenerate", h.unmanaged(store.ManagedToken, h.handleRegenerateToken))
+	route("DELETE /api/v1/tokens/{id}", h.unmanaged(store.ManagedToken, h.handleDeleteToken))
+}
+
+// unmanaged refuses to change an item declared in a file applied with
+// "heraut admin apply": the file is its source of truth.
+func (h *Handler) unmanaged(kind string, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := pathID(r); ok {
+			managed, err := h.store.IsManaged(r.Context(), kind, id)
+			if err != nil && !errors.Is(err, store.ErrNotFound) {
+				h.fail(w, kind, err)
+				return
+			}
+			if managed {
+				writeError(w, http.StatusConflict, "managed",
+					"this "+kind+" is declared in a file applied with \"heraut admin apply\": change it there")
+				return
+			}
+		}
+		next(w, r)
+	}
 }
 
 // decodeBody reads a JSON object into v; unknown fields are refused so
@@ -243,6 +263,7 @@ func tokenJSON(t store.IngestToken) map[string]any {
 		"id":                 t.ID,
 		"name":               t.Name,
 		"kind":               t.Kind,
+		"managed":            t.Managed,
 		"prefix":             t.Prefix,
 		"default_channel_id": t.DefaultChannelID,
 		"allow_all":          t.Allowed.All,

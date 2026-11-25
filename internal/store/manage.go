@@ -28,6 +28,9 @@ func (s *Store) UpdateCategory(ctx context.Context, id int64, name string, posit
 		if n, _ := res.RowsAffected(); n == 0 {
 			return fmt.Errorf("category %d: %w", id, ErrNotFound)
 		}
+		if err := tx.QueryRowContext(ctx, "SELECT managed FROM categories WHERE id = ?", id).Scan(&c.Managed); err != nil {
+			return err
+		}
 		now := s.nowMs()
 		if _, err := appendEvent(ctx, tx, now, EventCategoryUpdated, map[string]any{"category": c}); err != nil {
 			return err

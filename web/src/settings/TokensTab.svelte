@@ -168,6 +168,7 @@
           <div class="main">
             <div class="name">
               {t.name} <span class="tag">{KIND_LABELS[t.kind]}</span>
+              {#if t.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}
               <span class="mono prefix" title="Début du secret">{t.prefix}…</span>
             </div>
             <div class="meta">
@@ -183,7 +184,9 @@
             </div>
           </div>
           <div class="actions-row">
-            {#if confirming?.id === t.id && confirming.action === "regenerate"}
+            {#if t.managed}
+              <!-- read-only: declared in a file -->
+            {:else if confirming?.id === t.id && confirming.action === "regenerate"}
               <span class="confirm">
                 Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
                 changent pas.

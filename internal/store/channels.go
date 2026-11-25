@@ -29,6 +29,7 @@ type Category struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
 	Position int    `json:"position"`
+	Managed  bool   `json:"managed"` // declared in an applied file: read-only
 }
 
 // Channel is a thematic stream of messages.
@@ -43,6 +44,7 @@ type Channel struct {
 	DefaultMode    string    `json:"default_mode"`
 	RetentionDays  *int      `json:"retention_days"`
 	RetentionCount *int      `json:"retention_count"`
+	Managed        bool      `json:"managed"` // declared in an applied file: read-only
 	CreatedAt      time.Time `json:"-"`
 	// GotifyAppID is the application id the Gotify API shows. It is set
 	// for channels imported from Gotify; otherwise the channel id is used.
@@ -133,7 +135,7 @@ func (s *Store) CreateCategory(ctx context.Context, name string, position int) (
 
 // Categories lists categories in display order.
 func (s *Store) Categories(ctx context.Context) ([]Category, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, name, position FROM categories ORDER BY position, name")
+	rows, err := s.db.QueryContext(ctx, "SELECT id, name, position, managed FROM categories ORDER BY position, name")
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +143,7 @@ func (s *Store) Categories(ctx context.Context) ([]Category, error) {
 	var out []Category
 	for rows.Next() {
 		var c Category
-		if err := rows.Scan(&c.ID, &c.Name, &c.Position); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Position, &c.Managed); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -153,8 +155,8 @@ func (s *Store) Categories(ctx context.Context) ([]Category, error) {
 func (s *Store) CategoryByName(ctx context.Context, name string) (Category, error) {
 	var c Category
 	err := s.db.QueryRowContext(ctx,
-		"SELECT id, name, position FROM categories WHERE name = ?", strings.TrimSpace(name)).
-		Scan(&c.ID, &c.Name, &c.Position)
+		"SELECT id, name, position, managed FROM categories WHERE name = ?", strings.TrimSpace(name)).
+		Scan(&c.ID, &c.Name, &c.Position, &c.Managed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Category{}, fmt.Errorf("category %q: %w", name, ErrNotFound)
 	}
@@ -248,7 +250,7 @@ func (s *Store) CreateChannel(ctx context.Context, nc NewChannel) (Channel, erro
 }
 
 const channelColumns = `id, slug, name, category_id, COALESCE(icon, ''), color, position,
-	default_mode, retention_days, retention_count, created_at, gotify_app_id`
+	default_mode, retention_days, retention_count, created_at, gotify_app_id, managed`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -263,7 +265,7 @@ func scanChannel(r rowScanner) (Channel, error) {
 		gotifyApp          sql.NullInt64
 	)
 	if err := r.Scan(&ch.ID, &ch.Slug, &ch.Name, &category, &ch.Icon, &color, &ch.Position,
-		&ch.DefaultMode, &days, &count, &createdAt, &gotifyApp); err != nil {
+		&ch.DefaultMode, &days, &count, &createdAt, &gotifyApp, &ch.Managed); err != nil {
 		return Channel{}, err
 	}
 	if gotifyApp.Valid {

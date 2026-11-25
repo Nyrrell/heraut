@@ -43,6 +43,14 @@ const usage = `usage: heraut admin <command>
   token revoke <prefix>
   token delete <prefix>     (revoked tokens only)
 
+  apply <file|-> [--dry-run] [--prune]
+                    declare categories, channels and tokens in a YAML file
+                    (- reads stdin); declared items become read-only in the
+                    web client; --prune deletes the managed items no longer
+                    in the file, instead of releasing them
+  secret [--kind native|gotify|discord]
+                    new token secret and its secret_sha256, for that file
+
   login-link [--device-name NAME]   one-time login URL, valid 5 minutes,
                                     for when Authelia is unavailable
   device list
@@ -57,6 +65,7 @@ Environment: HERAUT_DATA_DIR (database location), HERAUT_PUBLIC_URL
 type Env struct {
 	DataDir   string
 	PublicURL string
+	Stdin     io.Reader // "apply -"; nil means os.Stdin
 }
 
 // errUsage reports a command line error; Run prints the usage after it.
@@ -82,8 +91,11 @@ func Run(ctx context.Context, args []string, env Env, stdout, stderr io.Writer) 
 }
 
 func run(ctx context.Context, args []string, env Env, out io.Writer) error {
-	if args[0] == "login-link" {
-		args = append([]string{"login-link", ""}, args[1:]...)
+	switch args[0] {
+	case "login-link", "apply":
+		args = append([]string{args[0], ""}, args[1:]...)
+	case "secret":
+		return secretCmd(args[1:], env, out)
 	}
 	if len(args) < 2 {
 		return fmt.Errorf("%w: missing subcommand for %q", errUsage, args[0])
@@ -101,6 +113,7 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 		"token revoke":       tokenRevoke,
 		"token delete":       tokenDelete,
 		"login-link ":        loginLink,
+		"apply ":             applyCmd,
 		"device list":        deviceList,
 		"device revoke":      deviceRevoke,
 		"device pair-gotify": devicePairGotify,
@@ -135,7 +148,7 @@ func parse(fs *flag.FlagSet, args []string, positional string) (string, error) {
 	fs.SetOutput(io.Discard)
 	var value string
 	if positional != "" {
-		if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		if len(args) == 0 || (strings.HasPrefix(args[0], "-") && args[0] != "-") {
 			return "", fmt.Errorf("%w: missing <%s>", errUsage, positional)
 		}
 		value, args = args[0], args[1:]
