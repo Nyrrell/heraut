@@ -32,6 +32,7 @@ func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("POST /api/v1/tokens", h.handleCreateToken)
 	route("PATCH /api/v1/tokens/{id}", h.handleUpdateToken)
 	route("POST /api/v1/tokens/{id}/revoke", h.handleRevokeToken)
+	route("POST /api/v1/tokens/{id}/regenerate", h.handleRegenerateToken)
 	route("DELETE /api/v1/tokens/{id}", h.handleDeleteToken)
 }
 
@@ -351,6 +352,46 @@ func (h *Handler) handleUpdateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": tokenJSON(t)})
+}
+
+// handleRegenerateToken gives a token a new secret, shown once; the old one
+// gets a 401 from the next request on. {"native": true} also converts a
+// gotify or discord token into a heraut one (full native API).
+func (h *Handler) handleRegenerateToken(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		notFound(w, "token")
+		return
+	}
+	var b struct {
+		Native bool `json:"native"`
+	}
+	if !decodeBody(w, r, &b) {
+		return
+	}
+	cur, err := h.store.TokenByID(r.Context(), id)
+	if err != nil {
+		h.fail(w, "token", err)
+		return
+	}
+	kind := cur.Kind
+	if b.Native {
+		kind = tokens.KindNative
+	}
+	gen, err := tokens.Generate(kind)
+	if err != nil {
+		h.fail(w, "token", err)
+		return
+	}
+	t, err := h.store.RegenerateToken(r.Context(), id, store.NewSecret{
+		Kind: gen.Kind, Prefix: gen.Prefix, SecretHash: gen.Hash, WebhookID: gen.WebhookID,
+	})
+	if err != nil {
+		h.change(w, "token", err)
+		return
+	}
+	h.log.Info("token regenerated", "token", t.ID, "prefix", t.Prefix, "kind", t.Kind, "from", cur.Kind)
+	writeJSON(w, http.StatusOK, map[string]any{"token": tokenJSON(t), "secret": gen.Plain})
 }
 
 // handleRevokeToken revokes a token: its next use gets a 401.

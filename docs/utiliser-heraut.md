@@ -78,8 +78,15 @@ tête.
 - **Débit maximal** : messages par minute.
 
 Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
-Pour en changer, crée un nouveau token et révoque l'ancien ; un token
-révoqué est refusé immédiatement, puis peut être supprimé de la liste.
+
+- **Régénérer** donne un nouveau secret au token, en cas de perte ou de
+  fuite. L'ancien est refusé dès la requête suivante ; le nom, les salons,
+  le débit et les messages ne changent pas. Pour un token Gotify ou webhook
+  Discord, la case **En faire un token Héraut** le convertit au passage :
+  il accède alors à toute l'API native, mais l'ancienne API ne l'accepte
+  plus.
+- **Révoquer** coupe le token immédiatement. Un token révoqué peut ensuite
+  être supprimé de la liste.
 
 ## Appareils
 

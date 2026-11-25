@@ -13,9 +13,11 @@
   let tokens = $state<Token[] | null>(null);
   let loadError = $state<string | null>(null);
   let editing = $state<"new" | number | null>(null);
-  let confirming = $state<{ id: number; action: "revoke" | "delete" } | null>(null);
+  let confirming = $state<{ id: number; action: "revoke" | "delete" | "regenerate" } | null>(null);
+  // Regenerating a gotify or discord token: also make it a heraut one.
+  let toNative = $state(true);
   let actionError = $state<string | null>(null);
-  let created = $state<{ name: string; items: Usage[] } | null>(null);
+  let created = $state<{ title: string; items: Usage[] } | null>(null);
   let showRevoked = $state(false);
 
   const channelName = (id: number) => app.state.channels.find((c) => c.id === id)?.name ?? `#${id}`;
@@ -36,7 +38,7 @@
     try {
       const res = await api.createToken(f);
       created = {
-        name: res.token.name,
+        title: `Token « ${res.token.name} » créé`,
         items: tokenUsage(res.token.kind, location.origin, res.secret, res.token.webhook_id),
       };
       editing = null;
@@ -56,6 +58,21 @@
     } catch (e) {
       return app.failed(e);
     }
+  }
+
+  async function regenerate(t: Token) {
+    actionError = null;
+    try {
+      const res = await api.regenerateToken(t.id, t.kind !== "native" && toNative);
+      created = {
+        title: `Nouveau secret pour « ${res.token.name} »`,
+        items: tokenUsage(res.token.kind, location.origin, res.secret, res.token.webhook_id),
+      };
+    } catch (e) {
+      actionError = app.failed(e);
+    }
+    confirming = null;
+    await load();
   }
 
   async function run(id: number, action: "revoke" | "delete") {
@@ -95,15 +112,15 @@
     {/if}
   </div>
   <p class="hint-text">
-    Un token permet à un script d'envoyer des messages. Son secret n'est affiché qu'à la création ; Héraut n'en garde
-    qu'une empreinte.
+    Un token permet à un script d'envoyer des messages. Son secret n'est affiché qu'à la création ou quand tu le
+    régénères ; Héraut n'en garde qu'une empreinte.
   </p>
 
   {#if created}
     <SecretBox
-      title="Token « {created.name} » créé"
+      title={created.title}
       items={created.items}
-      note="Copie-le maintenant : il ne sera plus jamais affiché. S'il est perdu, révoque-le et crée-en un autre."
+      note="Copie-le maintenant : il ne sera plus jamais affiché. S'il est perdu, régénère-le."
       close={() => (created = null)}
     />
   {/if}
@@ -152,12 +169,31 @@
             </div>
           </div>
           <div class="actions-row">
-            {#if confirming?.id === t.id}
+            {#if confirming?.id === t.id && confirming.action === "regenerate"}
+              <span class="confirm">
+                Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
+                changent pas.
+              </span>
+              {#if t.kind !== "native"}
+                <label class="check">
+                  <input type="checkbox" bind:checked={toNative} />
+                  En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)
+                </label>
+              {/if}
+              <button class="btn danger small" onclick={() => regenerate(t)}>Régénérer</button>
+              <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
+            {:else if confirming?.id === t.id}
               <span class="confirm">Le révoquer ? Les scripts qui l'utilisent seront refusés immédiatement.</span>
               <button class="btn danger small" onclick={() => run(t.id, "revoke")}>Révoquer</button>
               <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
             {:else}
               <button class="btn small" onclick={() => (editing = editing === t.id ? null : t.id)}>Modifier</button>
+              <button
+                class="btn ghost small"
+                onclick={() => ((confirming = { id: t.id, action: "regenerate" }), (toNative = true))}
+              >
+                Régénérer
+              </button>
               <button class="btn ghost small" onclick={() => (confirming = { id: t.id, action: "revoke" })}>
                 Révoquer
               </button>

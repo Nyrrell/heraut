@@ -244,6 +244,59 @@ func (s *Store) RevokeToken(ctx context.Context, id int64) error {
 	})
 }
 
+// NewSecret is the new credential of a regenerated token.
+type NewSecret struct {
+	Kind       string // the token's kind, or "native" to convert it
+	Prefix     string
+	SecretHash []byte
+	WebhookID  string // discord only
+}
+
+// RegenerateToken gives a token a new secret, and optionally the native
+// kind (a gotify or discord token becomes a heraut one). The old secret is
+// refused from the next request on. Its name, channels, rate and messages
+// stay. A revoked token cannot be regenerated.
+func (s *Store) RegenerateToken(ctx context.Context, id int64, ns NewSecret) (IngestToken, error) {
+	if ns.Prefix == "" || len(ns.SecretHash) == 0 {
+		return IngestToken{}, fmt.Errorf("%w: token prefix and hash are required", ErrInvalid)
+	}
+	if (ns.Kind == "discord") != (ns.WebhookID != "") {
+		return IngestToken{}, fmt.Errorf("%w: only discord tokens have a webhook id", ErrInvalid)
+	}
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var kind string
+		var revoked sql.NullInt64
+		err := tx.QueryRowContext(ctx, "SELECT kind, revoked_at FROM ingest_tokens WHERE id = ?", id).Scan(&kind, &revoked)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("token %d: %w", id, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		if revoked.Valid {
+			return fmt.Errorf("%w: token %d is revoked", ErrInvalid, id)
+		}
+		if ns.Kind != kind && ns.Kind != "native" {
+			return fmt.Errorf("%w: a token can only be converted to native", ErrInvalid)
+		}
+		_, err = tx.ExecContext(ctx,
+			"UPDATE ingest_tokens SET kind = ?, prefix = ?, secret_hash = ?, webhook_id = ? WHERE id = ?",
+			ns.Kind, ns.Prefix, ns.SecretHash, nullString(ns.WebhookID), id)
+		if isUniqueViolation(err) {
+			return fmt.Errorf("token prefix, secret or webhook id: %w", ErrConflict)
+		}
+		if err != nil {
+			return err
+		}
+		return audit(ctx, tx, s.nowMs(), "token.regenerated",
+			fmt.Sprintf("id=%d prefix=%s kind=%s from=%s", id, ns.Prefix, ns.Kind, kind))
+	})
+	if err != nil {
+		return IngestToken{}, err
+	}
+	return s.TokenByID(ctx, id)
+}
+
 // DeleteToken removes a token. Only revoked tokens can be deleted, so that
 // deleting is never the first, accidental, step.
 func (s *Store) DeleteToken(ctx context.Context, id int64) error {

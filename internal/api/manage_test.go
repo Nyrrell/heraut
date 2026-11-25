@@ -199,3 +199,58 @@ func TestRenameDeviceAPI(t *testing.T) {
 	e.call("PATCH", path, `{"name":""}`, 400)
 	e.call("PATCH", "/api/v1/devices/999", `{"name":"x"}`, 404)
 }
+
+// TestRegenerateToken: a new secret replaces the old one at once, and a
+// gotify token can become a native one, keeping its channel and messages.
+func TestRegenerateToken(t *testing.T) {
+	e := newEnv(t)
+	native := func(s string) int {
+		st, _ := e.ingest("/api/v1/messages", `{"content":"hello"}`, map[string]string{"Authorization": "Bearer " + s})
+		return st
+	}
+	gotify := func(s string) int {
+		st, _ := e.ingest("/message", `{"message":"hello"}`, map[string]string{"X-Gotify-Key": s})
+		return st
+	}
+
+	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"g","kind":"gotify","default_channel_id":%d,"rate_per_min":7}`, e.a.ID), 201)
+	old := res["secret"].(string)
+	path := fmt.Sprintf("/api/v1/tokens/%v", res["token"].(map[string]any)["id"])
+
+	// Same kind: a new gotify secret.
+	res = e.call("POST", path+"/regenerate", `{}`, 200)
+	second := res["secret"].(string)
+	tok := res["token"].(map[string]any)
+	if tok["kind"] != "gotify" || second == old || !strings.HasPrefix(second, "gt_") {
+		t.Fatalf("regenerated = %v %q", tok, second)
+	}
+	if st := gotify(old); st != http.StatusUnauthorized {
+		t.Errorf("old secret: %d, want 401", st)
+	}
+	if st := gotify(second); st >= 300 {
+		t.Errorf("new secret: %d", st)
+	}
+
+	// Converted to native: the native API accepts it, Gotify's no longer.
+	res = e.call("POST", path+"/regenerate", `{"native":true}`, 200)
+	third := res["secret"].(string)
+	tok = res["token"].(map[string]any)
+	if tok["kind"] != "native" || !strings.HasPrefix(third, "nt_") || tok["rate_per_min"] != float64(7) ||
+		tok["default_channel_id"] != float64(e.a.ID) {
+		t.Fatalf("converted = %v %q", tok, third)
+	}
+	if st := native(third); st >= 300 {
+		t.Errorf("native API with the converted token: %d", st)
+	}
+	if st := gotify(third); st != http.StatusUnauthorized {
+		t.Errorf("gotify API with the converted token: %d, want 401", st)
+	}
+	if st := gotify(second); st != http.StatusUnauthorized {
+		t.Errorf("previous gotify secret: %d, want 401", st)
+	}
+
+	// A revoked token stays revoked.
+	e.call("POST", path+"/revoke", "", 200)
+	e.call("POST", path+"/regenerate", `{}`, 400)
+	e.call("POST", "/api/v1/tokens/999/regenerate", `{}`, 404)
+}

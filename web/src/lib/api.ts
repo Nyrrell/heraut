@@ -92,6 +92,10 @@ export const api = {
   updateToken: (id: number, fields: Partial<TokenFields>) =>
     request<{ token: Token }>("PATCH", `/api/v1/tokens/${id}`, fields),
   revokeToken: (id: number) => request<{ token: Token }>("POST", `/api/v1/tokens/${id}/revoke`),
+  // A new secret (shown once), the old one refused at once; native: true also
+  // converts a gotify or discord token into a heraut one.
+  regenerateToken: (id: number, native: boolean) =>
+    request<{ token: Token; secret: string }>("POST", `/api/v1/tokens/${id}/regenerate`, { native }),
   deleteToken: (id: number) => request<void>("DELETE", `/api/v1/tokens/${id}`),
 
   devices: () => request<{ devices: DeviceInfo[] }>("GET", "/api/v1/devices"),

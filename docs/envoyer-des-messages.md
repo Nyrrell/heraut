@@ -26,8 +26,10 @@ Réglages d'un token :
 - **Débit maximal** : messages par minute, 60 par défaut. Au-delà, Héraut
   répond `429`.
 
-Un token se **révoque** à tout moment : il est refusé dès la requête
-suivante.
+Un token se **régénère** (nouveau secret, l'ancien est refusé aussitôt) ou
+se **révoque** à tout moment, depuis Réglages → Tokens. Un token importé de
+Gotify ne marche qu'au format Gotify : régénère-le en token Héraut pour
+qu'il accède à cette API, sans changer de salon.
 
 ## L'API
 
