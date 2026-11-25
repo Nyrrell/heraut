@@ -1,12 +1,15 @@
-# Builds and signs the Android app for each version tag, and attaches it
-# to the tag's release (heraut.apk, version.json). The deployment (nrl-srv,
-# role heraut) downloads them into $HERAUT_DATA_DIR/android, from where the
-# server offers the app and its updates.
+# For each version tag, attaches to the tag's release:
+#   notify, notify.py           the sending tools (tools/notify), so that a
+#                               deployment fetches them at the version it runs
+#   heraut.apk, version.json    the Android app, built and signed. The
+#                               deployment (nrl-srv, role heraut) downloads
+#                               them into $HERAUT_DATA_DIR/android, from where
+#                               the server offers the app and its updates.
 #
 # Repository secrets (make android-secrets prints them):
 #   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
 #   ANDROID_KEYSTORE_PASSWORD  its password (store and key)
-name: android
+name: release
 
 on:
   push:
@@ -21,7 +24,7 @@ permissions:
   contents: write # create the release, upload its files
 
 jobs:
-  apk:
+  release:
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -30,6 +33,14 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           fetch-depth: 0 # git describe for the version
+
+      # The tools first: they do not wait for (nor depend on) the app build.
+      - name: Release and tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
+          gh release upload "$TAG" tools/notify/notify tools/notify/notify.py --clobber
 
       - uses: actions/setup-java@v6
         with:
@@ -55,9 +66,7 @@ jobs:
           test -s "$RUNNER_TEMP/out/heraut.apk"
           cat "$RUNNER_TEMP/out/version.json"
 
-      - name: Release
+      - name: App
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
-          gh release upload "$TAG" "$RUNNER_TEMP/out/heraut.apk" "$RUNNER_TEMP/out/version.json" --clobber
+        run: gh release upload "$TAG" "$RUNNER_TEMP/out/heraut.apk" "$RUNNER_TEMP/out/version.json" --clobber

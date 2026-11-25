@@ -15,6 +15,15 @@ install -m 600 /dev/null ~/.config/heraut/notify.conf
 $EDITOR ~/.config/heraut/notify.conf
 ```
 
+Chaque release du dépôt porte `notify` et `notify.py` : un déploiement
+peut les télécharger à la version du serveur, plutôt que d'en garder une
+copie qui prend du retard.
+
+```sh
+gh release download v0.3.0 --repo Nyrrell/heraut --pattern notify --dir ~/.local/bin --clobber
+chmod 755 ~/.local/bin/notify
+```
+
 ```sh
 # ~/.config/heraut/notify.conf (mode 600 obligatoire)
 HERAUT_URL=https://heraut.example.org

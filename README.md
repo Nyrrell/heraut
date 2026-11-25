@@ -213,7 +213,9 @@ Elle s'installe depuis **Réglages → Appareils** dans un navigateur, et se met
 à jour seule à partir de l'APK servi par Héraut.
 
 Les releases sont construites et signées par GitHub Actions à chaque tag
-`v*` ([.github/workflows/android.yml](.github/workflows/android.yml)).
+`v*` ([.github/workflows/release.yml](.github/workflows/release.yml)).
+Chaque release porte aussi `notify` et `notify.py`, pour qu'un déploiement
+récupère l'outil à la version du serveur.
 Les cibles `make android-*` servent aux essais en local et à la gestion de
 la clé de signature : voir les commentaires du [Makefile](Makefile).
 
