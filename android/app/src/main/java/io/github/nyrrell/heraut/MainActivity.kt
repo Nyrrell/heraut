@@ -5,17 +5,23 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -44,6 +50,7 @@ class MainActivity : Activity() {
 
     private lateinit var prefs: Prefs
     private lateinit var web: WebView
+    private lateinit var frame: FrameLayout
     private var loadedServer = ""
     private var lastRelogin = 0L
 
@@ -54,8 +61,6 @@ class MainActivity : Activity() {
         Notifier(this).createChannels()
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#313338")) // the web client's dark background
-        web.fitsSystemWindows = true
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true // the client's offline copy (IndexedDB) and choices
@@ -76,7 +81,26 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        setContentView(web)
+        // Android 15 draws apps edge to edge: the frame keeps the WebView
+        // clear of the status bar, the navigation buttons, the camera
+        // cutout and the keyboard, and paints these bands.
+        frame = FrameLayout(this)
+        frame.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Edge to edge on Android 11+ too, so that only this padding
+            // counts (no window resize for the keyboard on top of it).
+            // Before 11, the window keeps clear of the bars by itself.
+            window.setDecorFitsSystemWindows(false)
+            frame.setOnApplyWindowInsetsListener { v, insets ->
+                val b = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+                )
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+                WindowInsets.CONSUMED
+            }
+        }
+        setContentView(frame)
+        applyTheme()
         askNotificationPermission()
         if (savedInstanceState != null && web.restoreState(savedInstanceState) != null) loadedServer = prefs.server
         handle(intent)
@@ -107,6 +131,36 @@ class MainActivity : Activity() {
         visible = false
         CookieManager.getInstance().flush()
         super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyTheme() // dark/light switch: the web client follows by itself
+    }
+
+    /**
+     * Colors of the system bands, those of the web client's sidebar
+     * (--bg-side in web/src/app.css), with matching bar icons.
+     */
+    private fun applyTheme() {
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val color = Color.parseColor(if (dark) "#2b2d31" else "#f2f3f5")
+        frame.setBackgroundColor(color)
+        web.setBackgroundColor(Color.parseColor(if (dark) "#313338" else "#ffffff"))
+        @Suppress("DEPRECATION")
+        window.statusBarColor = color // before Android 15 (ignored after)
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = color
+        if (Build.VERSION.SDK_INT >= 30) {
+            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (dark) 0 else
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

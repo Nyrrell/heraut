@@ -3,5 +3,8 @@
     <style name="Theme.Heraut" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorPrimary">@color/accent</item>
+        <!-- No title bar: both screens draw their own header. -->
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
 </resources>
