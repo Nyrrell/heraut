@@ -144,6 +144,12 @@ d'œil dans la liste :
 | `warning` | orange | quelque chose à surveiller |
 | `error` | rouge | un échec |
 
+Sans `tone`, le message prend la tonalité par défaut de son token, s'il
+en a une (voir [Le token d'envoi](envoyer-des-messages.md#le-token-denvoi)).
+Au format [webhook Discord](envoyer-des-messages.md#outils-tiers--le-webhook-discord),
+la couleur du premier embed la donne d'abord : rouge pour `error`, orange
+ou jaune pour `warning`, vert pour `success`, bleu pour `info`.
+
 Un message `urgent` sans tonalité est teinté en rouge. La tonalité ne
 change rien à la notification : c'est le rôle de la
 [priorité](envoyer-des-messages.md#priorité).
@@ -160,6 +166,10 @@ utile quand plusieurs tâches écrivent dans le même salon.
 - une **URL d'image** `http(s)`, téléchargée comme les autres images.
 
 Sans `avatar`, l'initiale de l'expéditeur sert d'avatar.
+
+Un message sans `sender` ni `avatar` prend ceux du token, s'il en a par
+défaut : un outil tiers garde ainsi son nom et son icône sans les
+envoyer.
 
 ## Lien du message
 
