@@ -25,6 +25,9 @@ Réglages d'un token :
   son salon.
 - **Débit maximal** : messages par minute, 60 par défaut. Au-delà, Héraut
   répond `429`.
+- **Valeurs par défaut des messages** : expéditeur, avatar, priorité et
+  tonalité, appliqués quand le message n'en donne pas. Un outil tiers a
+  ainsi son nom et son icône sans rien ajouter à l'URL.
 
 Un token se **régénère** (nouveau secret, l'ancien est refusé aussitôt) ou
 se **révoque** à tout moment, depuis Réglages → Tokens. Un token importé de
@@ -81,6 +84,7 @@ ou un embed.
 | `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
 | `channel` | slug | Autre salon que celui du token, s'il y est autorisé | |
 | `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
+| `thread_key` | texte | Lie le message aux précédents de même clé dans le salon, voir [Messages liés](#messages-liés) | 128 caractères |
 
 Le texte est nettoyé des espaces en début et en fin. Les URL doivent être
 absolues, en `http` ou `https`.
@@ -108,6 +112,28 @@ est propre à chaque token. Un doublon est accepté sans erreur, mais ignoré.
 
 Exemple : `"dedupe_key": "disk-full-nas-2026-11-21"` pour n'être prévenu
 qu'une fois par jour.
+
+### Messages liés
+
+Avec `thread_key`, une alerte et son retour à la normale forment un fil :
+le nouveau message **remplace** les précédents de même clé dans le salon.
+
+- Les deux messages restent. L'ancien est replié sous le nouveau
+  (« 1 message précédent · résolu » si le nouveau a la tonalité
+  `success`), et se déplie d'un clic.
+- La notification de l'ancien disparaît, dans l'app Android comme dans le
+  navigateur : seule celle du nouveau reste.
+- La clé est propre au salon, pas au token : deux scripts peuvent
+  alimenter le même fil.
+
+```sh
+notify --thread disk-nas --tone error -p urgent -t "Disque plein" -m "/srv à 97 %"
+# plus tard
+notify --thread disk-nas --tone success -t "Disque revenu sous le seuil" -m "/srv à 71 %"
+```
+
+Contrairement à `dedupe_key`, qui ignore le second message, `thread_key`
+le garde et le met en avant.
 
 ### Images
 
@@ -191,6 +217,7 @@ notify -p urgent --tone error --sender nas --avatar 💾 \
 | `--sender`, `--avatar` | `sender`, `avatar` |
 | `--url` | `click_url`, et lien du titre de l'embed |
 | `--dedupe-key` | `dedupe_key` |
+| `--thread` | `thread_key` |
 | `-d`, `--description` | description de l'embed |
 | `--color` | couleur de l'embed : `green red orange yellow blue purple grey` ou `#RRGGBB` |
 | `--field NOM=VALEUR` | champ de l'embed, répétable ; suffixe `:inline` pour les mettre côte à côte |
@@ -214,15 +241,74 @@ import notify
 notify.send(title="Sauvegarde terminée", message="Durée : **3 min**", tone="success")
 ```
 
-## Formats Gotify et Discord (migration)
+## Outils tiers : le webhook Discord
 
-Pendant la migration depuis Gotify, Héraut accepte aussi :
+Beaucoup d'outils savent envoyer leurs alertes à un webhook Discord :
+Sonarr, Radarr, Diun, Gatus, Uptime Kuma, Home Assistant, et tout ce qui
+passe par shoutrrr. Héraut accepte ce format, sans rien changer à l'outil
+que l'URL.
 
-- `POST /message` au format Gotify, avec un token de type Gotify : les
-  scripts existants n'ont qu'à changer d'URL ;
-- `POST /api/webhooks/{id}/{token}` au format des webhooks Discord
-  (`content`, `username`, `avatar_url`, `embeds`), avec un token de type
-  webhook Discord.
+1. Crée un token de type **Webhook Discord** (Réglages → Tokens). Son URL
+   s'affiche à la création :
+   `https://heraut.example.org/api/webhooks/<id>/<secret>`.
+2. Donne cette URL à l'outil, comme celle d'un webhook Discord.
+3. Pour son nom et son icône, remplis les **valeurs par défaut** du token
+   (expéditeur, avatar). Le `username` et l'`avatar_url` envoyés par
+   l'outil passent avant.
 
-Ces deux formats disparaîtront une fois la migration terminée : les
-nouveaux scripts utilisent `POST /api/v1/messages` ou `notify`.
+Héraut lit `content`, `username`, `avatar_url` et `embeds` (voir
+[Embeds](formatage.md#embeds)). Les autres champs du format Discord sont
+ignorés.
+
+**Tonalité** : la couleur du premier embed la donne. Rouge : `error`,
+orange ou jaune : `warning`, vert : `success`, bleu : `info`. Une couleur
+grise, sombre ou violette n'en donne pas.
+
+**Paramètres d'URL**, à ajouter à l'URL du webhook :
+
+| Paramètre | Rôle |
+|---|---|
+| `?channel=SLUG` | Autre salon que celui du token, s'il y est autorisé |
+| `?priority=silent\|normal\|urgent` | Priorité du message |
+| `?tone=success\|info\|warning\|error` | Tonalité, à la place de celle de la couleur |
+| `?thread=CLÉ` | [Fil](#messages-liés) à clé fixe |
+| `?thread_from=…` | Fil dont la clé est lue dans le message, voir ci-dessous |
+| `?wait=true` | Répond `200` avec le message créé, au lieu de `204` |
+
+Ordre de priorité de la tonalité : `?tone=`, puis la couleur de l'embed,
+puis la valeur par défaut du token. Pour la priorité : `?priority=`, puis
+le token.
+
+### Lier l'alerte et son retour à la normale
+
+Un outil envoie toutes ses alertes à la même URL. `?thread_from=` dit où
+lire, dans chaque message, ce qui est surveillé :
+
+| Valeur | Lu dans |
+|---|---|
+| `title` | le titre du premier embed, sinon la première ligne du texte |
+| `author` | le nom d'auteur du premier embed |
+| `bold` | le premier passage en **gras** de la description du premier embed, sinon du texte |
+| `field:NOM` | la valeur du champ d'embed appelé `NOM` |
+| `content` | tout le texte |
+
+Les mots qui disent l'état (*down*, *up*, *resolved*, *triggered*,
+*healthy*, *en panne*, *rétabli*…), les emojis et la ponctuation sont
+retirés : « ❌ Your service NAS went down » et « ✅ Your service NAS is
+up! » donnent la même clé, `nas`. Sans rien de lisible, le message reste
+seul.
+
+Exemples, à vérifier sur un premier message de ton outil :
+
+| Outil | Paramètre |
+|---|---|
+| Gatus | `?thread_from=bold` (le nom du point de contrôle est en gras) |
+| Uptime Kuma | `?thread_from=field:Service%20Name` |
+
+## Format Gotify (migration)
+
+Pendant la migration depuis Gotify, Héraut accepte aussi `POST /message`
+au format Gotify, avec un token de type Gotify : les scripts existants
+n'ont qu'à changer d'URL. Ce format disparaîtra une fois la migration
+terminée : les nouveaux scripts utilisent `POST /api/v1/messages` ou
+`notify`.

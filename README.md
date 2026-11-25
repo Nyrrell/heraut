@@ -37,8 +37,9 @@ Android).
 
 La première version (serveur, client web, Web Push, outils) est terminée et
 sert au quotidien. L'app Android (dossier [android/](android/)) est en
-cours. Les couches de compatibilité Gotify et Discord ne servent
-qu'à la migration (voir plus bas) et disparaîtront ensuite.
+cours. La compatibilité Gotify ne sert qu'à la migration (voir plus bas)
+et disparaîtra ensuite ; le format webhook Discord, lui, reste : c'est par
+lui que se branchent les outils tiers.
 
 ## Envoyer un message
 
@@ -63,7 +64,18 @@ notify -c backups -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
 Champs acceptés par `POST /api/v1/messages` : `channel` (si le token y est
 autorisé), `priority` (`silent`, `normal`, `urgent`), `tone`, `title`,
 `sender`, `avatar`, `content` (Markdown), `embeds` (format Discord),
-`click_url` et `dedupe_key` (ignore un message déjà reçu avec la même clé).
+`click_url`, `dedupe_key` (ignore un message déjà reçu avec la même clé) et
+`thread_key` (lie une alerte et son retour à la normale : le nouveau
+message remplace l'ancien, et sa notification).
+
+### Outils tiers
+
+Sonarr, Diun, Gatus, Uptime Kuma, Home Assistant, shoutrrr… savent
+envoyer à un webhook Discord. Un token de type webhook Discord leur donne
+une URL `/api/webhooks/{id}/{token}` qui accepte ce format ; la tonalité
+vient de la couleur de l'embed, et `?thread_from=` relie l'alerte à sa
+résolution. Détails dans
+[Envoyer des messages](docs/envoyer-des-messages.md#outils-tiers--le-webhook-discord).
 
 ## Déploiement
 
@@ -115,6 +127,54 @@ podman exec heraut /heraut admin help                # toutes les commandes
 La plupart de ces opérations existent aussi dans les réglages de
 l'application web.
 
+### Déclarer salons et tokens dans un fichier
+
+Pour gérer salons et tokens depuis un dépôt (Ansible, sops…), décris-les
+dans un fichier YAML et applique-le :
+
+```yaml
+categories:
+  - name: Infra
+channels:
+  - slug: alertes
+    name: Alertes
+    category: Infra
+    icon: "🚨"
+    color: "#e74c3c"
+    mode: normal              # normal, silent ou mute
+    retention_days: 30
+tokens:
+  - name: gatus
+    kind: discord             # native (par défaut), gotify ou discord
+    secret_sha256: 9f86d08…   # donné par « heraut admin secret »
+    webhook_id: "1234567890123456789"
+    channel: alertes
+    allow: [infra]            # ou ["*"]
+    rate: 60
+    defaults: {sender: Gatus, avatar: "🩺", priority: normal, tone: info}
+```
+
+```sh
+podman exec heraut /heraut admin secret --kind discord   # nouveau secret et son hash
+podman exec -i heraut /heraut admin apply - --dry-run < heraut.yaml
+podman exec -i heraut /heraut admin apply - < heraut.yaml
+```
+
+- Le fichier fait foi pour ce qu'il déclare : un champ absent prend sa
+  valeur par défaut. Les éléments déclarés passent en lecture seule dans
+  l'application web.
+- Seul le hash du secret est dans le fichier ; le secret va à l'outil qui
+  envoie. Changer le hash change le secret.
+- Les éléments sont reconnus par nom de catégorie, slug de salon et nom de
+  token. Un élément existant de même nom est repris, avec son historique.
+  Un token l'est aussi par son secret.
+- Un élément retiré du fichier redevient modifiable à la main ; avec
+  `--prune`, il est supprimé (un salon avec ses messages). Les éléments
+  jamais déclarés ne sont pas touchés.
+- `apply` est d'abord essayé sur une copie de la base : un fichier en
+  erreur ne change rien. `--dry-run` montre les changements sans les
+  faire. Relancé sans changement, il ne fait rien.
+
 ### Migration depuis Gotify (temporaire)
 
 Ces fonctions servent à passer de Gotify à Héraut sans tout changer d'un
@@ -126,8 +186,6 @@ coup. Elles seront retirées une fois la migration terminée.
   créer de doublons.
 - **Envoi au format Gotify** (`POST /message`) : les scripts existants
   marchent en changeant seulement d'URL.
-- **Webhooks façon Discord** (`POST /api/webhooks/{id}/{token}`), pour un
-  sous-ensemble du payload (`content`, `username`, `avatar_url`, `embeds`).
 - **App Android Gotify** : avec `HERAUT_GOTIFY_CLIENT_COMPAT=true`, elle se
   connecte avec un code donné par `heraut admin device pair-gotify`.
 
@@ -176,7 +234,7 @@ Organisation du code :
 | Dossier | Contenu |
 |---|---|
 | `cmd/heraut` | Point d'entrée : `serve`, `admin`, `import-gotify`, `healthcheck` |
-| `internal/ingest` | Réception des messages (API native, et Gotify et Discord pour la migration) |
+| `internal/ingest` | Réception des messages (API native, webhook Discord pour les outils tiers, Gotify pour la migration) |
 | `internal/delivery`, `internal/transport/*` | File de livraison et transports (Web Push, app Android, et Gotify pour la migration) |
 | `internal/store` | SQLite et migrations |
 | `internal/api`, `internal/auth` | API du client, OIDC, sessions |

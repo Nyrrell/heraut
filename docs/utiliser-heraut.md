@@ -43,6 +43,11 @@ téléphone :
 Chaque message a une adresse propre, `/c/<salon>/m/<id>` : c'est elle
 qu'ouvre une notification.
 
+Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
+puis son retour à la normale, s'affichent en un seul : le plus récent,
+avec les précédents repliés dessous (« 1 message précédent · résolu »).
+Un clic les déplie.
+
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.
 
@@ -72,10 +77,14 @@ tête.
 **Réglages → Tokens**. Un token permet à un script d'envoyer des messages
 (voir [Envoyer des messages](envoyer-des-messages.md#le-token-denvoi)).
 
-- **Type** : Héraut pour l'API et `notify`. Les types Gotify et webhook
-  Discord ne servent qu'à la migration.
+- **Type** : Héraut pour l'API et `notify` ; **webhook Discord** pour
+  les outils tiers qui savent écrire à un webhook Discord (voir
+  [Outils tiers](envoyer-des-messages.md#outils-tiers--le-webhook-discord)) ;
+  Gotify pour la migration seulement.
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.
 - **Débit maximal** : messages par minute.
+- **Valeurs par défaut des messages** : expéditeur, avatar, priorité et
+  tonalité des messages qui n'en donnent pas.
 
 Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
@@ -87,6 +96,14 @@ Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
   plus.
 - **Révoquer** coupe le token immédiatement. Un token révoqué peut ensuite
   être supprimé de la liste.
+
+## Éléments gérés par fichier
+
+Un salon, une catégorie ou un token marqué **fichier** est déclaré dans un
+fichier appliqué par l'administrateur (`heraut admin apply`, voir le
+[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)). Il est
+en lecture seule dans les réglages : il se modifie dans ce fichier. Les
+réglages de notification par appareil restent libres.
 
 ## Appareils
 

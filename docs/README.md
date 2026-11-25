@@ -5,7 +5,7 @@ salons et te notifie sur tes appareils.
 
 | Page | Contenu |
 |---|---|
-| [Envoyer des messages](envoyer-des-messages.md) | Tokens, API `POST /api/v1/messages`, tous les champs, réponses et erreurs, outil `notify` |
+| [Envoyer des messages](envoyer-des-messages.md) | Tokens, API `POST /api/v1/messages`, tous les champs, messages liés, réponses et erreurs, outil `notify`, outils tiers par webhook Discord |
 | [Formater un message](formatage.md) | Markdown, embeds, couleurs, images, dates, tonalité, expéditeur et avatar |
 | [Utiliser Héraut](utiliser-heraut.md) | Lire les messages, salons et catégories, tokens, appareils, notifications, PWA et app Android |
 
