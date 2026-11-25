@@ -1,4 +1,4 @@
-// Discord-flavored Markdown (docs/03): **bold**, *italic*, __underline__,
+// Discord-flavored Markdown: **bold**, *italic*, __underline__,
 // ~~strike~~, ||spoiler||, `code`, ```blocks```, > and >>> quotes,
 // # ## ### headings, -# subtext, lists, [masked](links), bare links and
 // <t:unix:style> timestamps. Raw HTML is off, the output goes through

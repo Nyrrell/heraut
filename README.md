@@ -1,0 +1,168 @@
+<p align="center">
+  <img src="web/icons/icon.svg" alt="" width="96" height="96">
+</p>
+
+<h1 align="center">Héraut</h1>
+
+Système de notifications personnel auto-hébergé. Les scripts et services
+envoient des messages dans des **salons** thématiques ; on les lit dans une
+application web (PWA) ou dans l'app Android, avec des notifications sur
+chaque appareil.
+
+- **Messages riches** : Markdown, embeds façon Discord (couleur, champs,
+  auteur, images, horodatages), tonalité (succès, avertissement, erreur…),
+  expéditeur avec avatar, lien au clic.
+- **Deux transports de notification**, par appareil : Web Push pour la PWA
+  (chiffré de bout en bout) et connexion persistante pour l'app Android
+  native.
+- **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
+  appareil (normal, silencieux, muet).
+- **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
+  distroless, déploiement en Quadlet Podman rootless.
+- **Authentification déléguée** à un fournisseur OIDC (Authelia), avec liens
+  de connexion de secours en ligne de commande.
+
+Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
+
+## État
+
+La première version (serveur, client web, Web Push, outils) est terminée et
+sert au quotidien. L'app Android native (dossier [android/](android/)) est
+en cours : réception par connexion persistante et mises à jour automatiques
+depuis le serveur. Les couches de compatibilité Gotify et Discord ne servent
+qu'à la migration (voir plus bas) et disparaîtront ensuite.
+
+## Envoyer un message
+
+Avec un token d'envoi (`heraut admin token create <nom> --channel <salon>`) :
+
+```sh
+curl -H "Authorization: Bearer $HERAUT_TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"title": "Sauvegarde terminée", "content": "Durée : **3 min**",
+          "tone": "success", "priority": "silent"}' \
+     https://heraut.example.org/api/v1/messages
+```
+
+Ou avec l'outil [tools/notify](tools/notify/README.md) (bash + curl, ou
+Python sans dépendance) :
+
+```sh
+notify -c backups -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
+       --tone success --field "Taille=12 Go" --field "Durée=3m"
+```
+
+Champs acceptés par `POST /api/v1/messages` : `channel` (si le token y est
+autorisé), `priority` (`silent`, `normal`, `urgent`), `tone`, `title`,
+`sender`, `avatar`, `content` (Markdown), `embeds` (format Discord),
+`click_url` et `dedupe_key` (ignore un message déjà reçu avec la même clé).
+
+## Déploiement
+
+Héraut tourne derrière un reverse proxy qui termine le TLS. Les exemples de
+[deploy/](deploy/) décrivent la configuration attendue :
+
+| Fichier | Rôle |
+|---|---|
+| [deploy/quadlet/heraut.container](deploy/quadlet/heraut.container) | Quadlet Podman rootless, durci (racine en lecture seule, aucune capability) |
+| [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) | Site Caddy : SSE sans tampon, tokens retirés des logs |
+| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | Client OIDC à déclarer dans Authelia |
+
+```sh
+make image     # construit localhost/heraut:latest
+```
+
+Les données (base SQLite, cache d'images, clés) vont dans `HERAUT_DATA_DIR`
+(`/data` dans le conteneur), à inclure dans les sauvegardes. Le déploiement
+réel se fait depuis le dépôt d'infrastructure.
+
+### Configuration
+
+Tout passe par des variables d'environnement :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `HERAUT_PUBLIC_URL` | — | URL publique (obligatoire) |
+| `HERAUT_LISTEN` | `:8080` | Adresse d'écoute |
+| `HERAUT_DATA_DIR` | `/data` | Dossier des données |
+| `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` |
+| `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
+| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé |
+| `HERAUT_GOTIFY_CLIENT_COMPAT` | `false` | Autorise l'app Android Gotify (migration) |
+| `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
+| `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
+| `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
+
+### Administration
+
+Les commandes tournent dans le conteneur, sur la même base :
+
+```sh
+podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
+podman exec heraut /heraut admin token create backup-nas --channel backups
+podman exec heraut /heraut admin login-link          # si le fournisseur OIDC est indisponible
+podman exec heraut /heraut admin help                # toutes les commandes
+```
+
+La plupart de ces opérations existent aussi dans les réglages de
+l'application web.
+
+### Migration depuis Gotify (temporaire)
+
+Ces fonctions servent à passer de Gotify à Héraut sans tout changer d'un
+coup. Elles seront retirées une fois la migration terminée.
+
+- **Import** : `heraut import-gotify --db gotify.db [--no-messages] [--dry-run]`.
+  Chaque application Gotify devient un salon, avec un token d'envoi **de
+  même valeur**, et l'historique suit. La commande est relançable sans
+  créer de doublons.
+- **Envoi au format Gotify** (`POST /message`) : les scripts existants
+  marchent en changeant seulement d'URL.
+- **Webhooks façon Discord** (`POST /api/webhooks/{id}/{token}`), pour un
+  sous-ensemble du payload (`content`, `username`, `avatar_url`, `embeds`).
+- **App Android Gotify** : avec `HERAUT_GOTIFY_CLIENT_COMPAT=true`, elle se
+  connecte avec un code donné par `heraut admin device pair-gotify`.
+
+Les scripts sont à basculer vers `POST /api/v1/messages` ou
+[tools/notify](tools/notify/README.md).
+
+## App Android
+
+L'app ([android/](android/)) garde une connexion ouverte avec le serveur
+dans un service au premier plan, sans dépendre des services Google. Elle
+s'installe depuis **Réglages → Appareils** et se met à jour seule à partir
+de l'APK servi par Héraut.
+
+Les releases sont construites et signées par GitHub Actions à chaque tag
+`v*` ([.github/workflows/android.yml](.github/workflows/android.yml)).
+Les cibles `make android-*` servent aux essais en local et à la gestion de
+la clé de signature : voir les commentaires du [Makefile](Makefile).
+
+## Développement
+
+Ni Go ni Node ne sont nécessaires sur la machine : chaque commande tourne
+dans un conteneur Podman.
+
+```sh
+make dev        # serveur sur :8080 (données dans ./data) + Vite sur :5173
+make dev-admin ARGS='login-link'
+make check      # gofmt, go vet, tests Go, svelte-check, tests web et outils
+make build      # binaire dans bin/heraut
+```
+
+Organisation du code :
+
+| Dossier | Contenu |
+|---|---|
+| `cmd/heraut` | Point d'entrée : `serve`, `admin`, `import-gotify`, `healthcheck` |
+| `internal/ingest` | Réception des messages (API native, et Gotify et Discord pour la migration) |
+| `internal/delivery`, `internal/transport/*` | File de livraison et transports (Web Push, app native, et Gotify pour la migration) |
+| `internal/store` | SQLite et migrations |
+| `internal/api`, `internal/auth` | API du client, OIDC, sessions |
+| `web/` | Client Svelte 5 + TypeScript (PWA) |
+| `android/` | App Android native |
+| `tools/notify` | Envoi depuis un script |
+
+## Licence
+
+[MIT](LICENSE)

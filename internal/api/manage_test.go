@@ -140,7 +140,7 @@ func (e *env) ingest(path, body string, header map[string]string) (int, string) 
 	return resp.StatusCode, string(raw)
 }
 
-// TestRevokedTokenRefusedAtOnce is the test of step 7 (docs/05): a token
+// TestRevokedTokenRefusedAtOnce checks that a token
 // revoked from the web client is refused by the very next request.
 func TestRevokedTokenRefusedAtOnce(t *testing.T) {
 	e := newEnv(t)
