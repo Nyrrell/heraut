@@ -36,6 +36,9 @@ const usage = `usage: heraut admin <command>
 
   token create <name> --channel SLUG [--kind native|gotify|discord]
                       [--allow SLUG,SLUG|*] [--rate N]
+                      [--sender NAME] [--avatar EMOJI|AB|URL]
+                      [--priority silent|normal|urgent] [--tone success|info|warning|error]
+                      (defaults of the token's messages)
   token list
   token revoke <prefix>
   token delete <prefix>     (revoked tokens only)

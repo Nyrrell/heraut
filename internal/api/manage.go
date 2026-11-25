@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -247,6 +248,10 @@ func tokenJSON(t store.IngestToken) map[string]any {
 		"allow_all":          t.Allowed.All,
 		"allowed_channels":   ids,
 		"rate_per_min":       t.RatePerMin,
+		"default_sender":     t.Defaults.Sender,
+		"default_avatar":     t.Defaults.Avatar,
+		"default_priority":   t.Defaults.Priority,
+		"default_tone":       t.Defaults.Tone,
 		"created_at":         t.CreatedAt.UnixMilli(),
 		"last_used_at":       msOrNil(t.LastUsedAt),
 		"revoked_at":         msOrNil(t.RevokedAt),
@@ -271,6 +276,26 @@ type tokenBody struct {
 	AllowAll         bool    `json:"allow_all"`
 	AllowedChannels  []int64 `json:"allowed_channels"`
 	RatePerMin       int     `json:"rate_per_min"`
+	// Defaults of the token's messages ("" for none).
+	DefaultSender   string `json:"default_sender"`
+	DefaultAvatar   string `json:"default_avatar"`
+	DefaultPriority string `json:"default_priority"`
+	DefaultTone     string `json:"default_tone"`
+}
+
+func (b tokenBody) defaults() store.TokenDefaults {
+	return store.TokenDefaults{Sender: b.DefaultSender, Avatar: b.DefaultAvatar,
+		Priority: b.DefaultPriority, Tone: b.DefaultTone}
+}
+
+// checkDefaults answers 400 for an invalid default avatar (the store
+// checks the rest).
+func checkDefaults(w http.ResponseWriter, b tokenBody) bool {
+	if err := ingest.CheckAvatar(b.DefaultAvatar); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "default_"+err.Error())
+		return false
+	}
+	return true
 }
 
 func (b tokenBody) allowList() store.AllowList {
@@ -305,6 +330,9 @@ func (h *Handler) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be native, gotify or discord")
 		return
 	}
+	if !checkDefaults(w, b) {
+		return
+	}
 	gen, err := tokens.Generate(b.Kind)
 	if err != nil {
 		h.fail(w, "token", err)
@@ -313,6 +341,7 @@ func (h *Handler) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 	t, err := h.store.CreateToken(r.Context(), store.NewToken{
 		Name: b.Name, Kind: gen.Kind, Prefix: gen.Prefix, SecretHash: gen.Hash, WebhookID: gen.WebhookID,
 		DefaultChannelID: b.DefaultChannelID, Allowed: b.allowList(), RatePerMin: b.RatePerMin,
+		Defaults: b.defaults(),
 	})
 	if err != nil {
 		h.change(w, "channel", err)
@@ -336,6 +365,8 @@ func (h *Handler) handleUpdateToken(w http.ResponseWriter, r *http.Request) {
 	b := tokenBody{
 		Name: cur.Name, Kind: cur.Kind, DefaultChannelID: cur.DefaultChannelID,
 		AllowAll: cur.Allowed.All, AllowedChannels: cur.Allowed.IDs, RatePerMin: cur.RatePerMin,
+		DefaultSender: cur.Defaults.Sender, DefaultAvatar: cur.Defaults.Avatar,
+		DefaultPriority: cur.Defaults.Priority, DefaultTone: cur.Defaults.Tone,
 	}
 	if !decodeBody(w, r, &b) {
 		return
@@ -344,8 +375,12 @@ func (h *Handler) handleUpdateToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "the kind of a token cannot change: create a new one")
 		return
 	}
+	if !checkDefaults(w, b) {
+		return
+	}
 	t, err := h.store.UpdateToken(r.Context(), id, store.TokenUpdate{
 		Name: b.Name, DefaultChannelID: b.DefaultChannelID, Allowed: b.allowList(), RatePerMin: b.RatePerMin,
+		Defaults: b.defaults(),
 	})
 	if err != nil {
 		h.change(w, "token or channel", err)

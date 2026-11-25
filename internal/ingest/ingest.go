@@ -185,9 +185,12 @@ func decodeJSON(r *http.Request, v any) *apiError {
 // submission is a message as decoded from any of the three APIs, before
 // validation.
 type submission struct {
-	channel       string // slug requested by the sender; empty for the token's default
-	priority      string
-	tone          string // "" or a store.Tone*
+	channel  string // slug requested by the sender; empty for the token's default
+	priority string
+	tone     string // "" or a store.Tone*
+	// colorTone (Discord format): the tone read from the first embed's
+	// color, used when no tone is given; the token's default comes last.
+	colorTone     string
 	title         string
 	content       string
 	contentFormat string
@@ -207,6 +210,7 @@ type submission struct {
 // accept validates a submission, checks that the token may post to the
 // requested channel, and stores the message.
 func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submission) (store.Created, store.Channel, *apiError) {
+	sub.applyDefaults(tok.Defaults)
 	nm, verr := sub.validate()
 	if verr != nil {
 		return store.Created{}, store.Channel{}, errInvalid(verr)
@@ -234,6 +238,41 @@ func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submiss
 			"priority", created.Message.Priority, "token", tok.Prefix)
 	}
 	return created, ch, nil
+}
+
+// applyDefaults fills what the message leaves out with the token's
+// defaults. Tone: the message's, else the color's, else the token's.
+func (sub *submission) applyDefaults(d store.TokenDefaults) {
+	if strings.TrimSpace(sub.authorName) == "" {
+		sub.authorName = d.Sender
+	}
+	if strings.TrimSpace(sub.avatar) == "" && sub.authorIcon == "" {
+		sub.avatar = d.Avatar
+	}
+	if sub.priority == "" {
+		sub.priority = d.Priority
+	}
+	if sub.tone == "" {
+		sub.tone = cmp.Or(sub.colorTone, d.Tone)
+	}
+}
+
+// CheckAvatar reports whether a is a valid avatar: an http(s) image URL,
+// one emoji or up to 2 letters ("" is valid: none).
+func CheckAvatar(a string) error {
+	a = strings.TrimSpace(a)
+	switch {
+	case a == "":
+		return nil
+	case strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://"):
+		if err := checkURL("avatar", a); err != nil {
+			return err
+		}
+		return nil
+	case validEmojiAvatar(a):
+		return nil
+	}
+	return invalid("avatar", "must be an http(s) image URL, an emoji or up to 2 letters")
 }
 
 func (sub *submission) validate() (store.NewMessage, *validationError) {

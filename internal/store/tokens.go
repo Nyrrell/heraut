@@ -67,9 +67,41 @@ type IngestToken struct {
 	DefaultChannelID int64
 	Allowed          AllowList
 	RatePerMin       int
+	Defaults         TokenDefaults
 	CreatedAt        time.Time
 	LastUsedAt       *time.Time
 	RevokedAt        *time.Time
+}
+
+// TokenDefaults apply to the messages of a token that do not set them
+// (empty: none). Avatar is checked by the caller (ingest.CheckAvatar).
+type TokenDefaults struct {
+	Sender   string
+	Avatar   string
+	Priority string
+	Tone     string
+}
+
+const maxDefaultSender = 80
+
+func (d *TokenDefaults) validate() error {
+	d.Sender = strings.TrimSpace(d.Sender)
+	d.Avatar = strings.TrimSpace(d.Avatar)
+	if len([]rune(d.Sender)) > maxDefaultSender {
+		return fmt.Errorf("%w: default sender is longer than %d characters", ErrInvalid, maxDefaultSender)
+	}
+	if len(d.Avatar) > 2048 {
+		return fmt.Errorf("%w: default avatar is too long", ErrInvalid)
+	}
+	switch d.Priority {
+	case "", PrioritySilent, PriorityNormal, PriorityUrgent:
+	default:
+		return fmt.Errorf("%w: default priority must be silent, normal or urgent", ErrInvalid)
+	}
+	if !ValidTone(d.Tone) {
+		return fmt.Errorf("%w: default tone must be success, info, warning or error", ErrInvalid)
+	}
+	return nil
 }
 
 // Revoked reports whether the token was revoked.
@@ -87,6 +119,7 @@ type NewToken struct {
 	DefaultChannelID int64
 	Allowed          AllowList
 	RatePerMin       int // 0 means the default (60)
+	Defaults         TokenDefaults
 }
 
 const defaultRatePerMin = 60
@@ -117,7 +150,7 @@ func (nt *NewToken) validate() error {
 	if nt.RatePerMin < 0 {
 		return fmt.Errorf("%w: rate must be positive", ErrInvalid)
 	}
-	return nil
+	return nt.Defaults.validate()
 }
 
 // CreateToken stores a new ingest token. Every channel it references must
@@ -130,7 +163,7 @@ func (s *Store) CreateToken(ctx context.Context, nt NewToken) (IngestToken, erro
 	t := IngestToken{
 		Name: nt.Name, Kind: nt.Kind, Prefix: nt.Prefix, WebhookID: nt.WebhookID,
 		DefaultChannelID: nt.DefaultChannelID, Allowed: nt.Allowed, RatePerMin: nt.RatePerMin,
-		CreatedAt: time.UnixMilli(now.UnixMilli()),
+		Defaults: nt.Defaults, CreatedAt: time.UnixMilli(now.UnixMilli()),
 	}
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		if err := channelsExist(ctx, tx, append([]int64{nt.DefaultChannelID}, nt.Allowed.IDs...)); err != nil {
@@ -138,10 +171,13 @@ func (s *Store) CreateToken(ctx context.Context, nt NewToken) (IngestToken, erro
 		}
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO ingest_tokens (name, kind, prefix, secret_hash, webhook_id, default_channel_id,
-			                           allowed_channels, rate_per_min, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			                           allowed_channels, rate_per_min, created_at,
+			                           default_sender, default_avatar, default_priority, default_tone)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			nt.Name, nt.Kind, nt.Prefix, nt.SecretHash, nullString(nt.WebhookID), nt.DefaultChannelID,
-			nt.Allowed.encode(), nt.RatePerMin, now.UnixMilli())
+			nt.Allowed.encode(), nt.RatePerMin, now.UnixMilli(),
+			nullString(nt.Defaults.Sender), nullString(nt.Defaults.Avatar),
+			nullString(nt.Defaults.Priority), nullString(nt.Defaults.Tone))
 		if isUniqueViolation(err) {
 			return fmt.Errorf("token prefix, secret or webhook id: %w", ErrConflict)
 		}
@@ -158,7 +194,8 @@ func (s *Store) CreateToken(ctx context.Context, nt NewToken) (IngestToken, erro
 }
 
 const tokenColumns = `id, name, kind, prefix, COALESCE(webhook_id, ''), default_channel_id,
-	allowed_channels, rate_per_min, created_at, last_used_at, revoked_at`
+	allowed_channels, rate_per_min, created_at, last_used_at, revoked_at,
+	COALESCE(default_sender, ''), COALESCE(default_avatar, ''), COALESCE(default_priority, ''), COALESCE(default_tone, '')`
 
 func scanToken(r rowScanner) (IngestToken, error) {
 	var (
@@ -168,7 +205,8 @@ func scanToken(r rowScanner) (IngestToken, error) {
 		lastUsed, revoke sql.NullInt64
 	)
 	if err := r.Scan(&t.ID, &t.Name, &t.Kind, &t.Prefix, &t.WebhookID, &t.DefaultChannelID,
-		&allowed, &t.RatePerMin, &createdAt, &lastUsed, &revoke); err != nil {
+		&allowed, &t.RatePerMin, &createdAt, &lastUsed, &revoke,
+		&t.Defaults.Sender, &t.Defaults.Avatar, &t.Defaults.Priority, &t.Defaults.Tone); err != nil {
 		return IngestToken{}, err
 	}
 	var err error

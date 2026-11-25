@@ -254,3 +254,54 @@ func TestRegenerateToken(t *testing.T) {
 	e.call("POST", path+"/regenerate", `{}`, 400)
 	e.call("POST", "/api/v1/tokens/999/regenerate", `{}`, 404)
 }
+
+// TestTokenDefaults: a token's sender, avatar, priority and tone apply to
+// the messages that do not set them; for the Discord format, the embed
+// color comes before the token's tone, and ?tone= before both.
+func TestTokenDefaults(t *testing.T) {
+	e := newEnv(t)
+	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"gatus","kind":"discord","default_channel_id":%d,
+		"default_sender":"Gatus","default_avatar":"🩺","default_priority":"urgent","default_tone":"info"}`, e.a.ID), 201)
+	tok := res["token"].(map[string]any)
+	if tok["default_sender"] != "Gatus" || tok["default_avatar"] != "🩺" || tok["default_tone"] != "info" {
+		t.Fatalf("token = %v", tok)
+	}
+	hook := fmt.Sprintf("/api/webhooks/%v/%v?wait=true", tok["webhook_id"], res["secret"])
+
+	last := func() map[string]any {
+		t.Helper()
+		msgs := e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+		return msgs[len(msgs)-1].(map[string]any)
+	}
+	send := func(query, body string) {
+		t.Helper()
+		if st, b := e.ingest(hook+query, body, nil); st != http.StatusOK {
+			t.Fatalf("send: %d %s", st, b)
+		}
+	}
+
+	send("", `{"embeds":[{"title":"down","color":15158332}]}`)
+	m := last()
+	if m["author_name"] != "Gatus" || m["author_emoji"] != "🩺" || m["priority"] != "urgent" || m["tone"] != "error" {
+		t.Errorf("red embed = %v", m)
+	}
+	send("", `{"username":"Kuma","embeds":[{"title":"up","color":"#2ecc71"}]}`)
+	if m = last(); m["author_name"] != "Kuma" || m["tone"] != "success" {
+		t.Errorf("green embed with username = %v", m)
+	}
+	send("", `{"content":"no color"}`)
+	if m = last(); m["tone"] != "info" {
+		t.Errorf("no color = %v", m)
+	}
+	send("&tone=warning&priority=silent", `{"embeds":[{"title":"x","color":15158332}]}`)
+	if m = last(); m["tone"] != "warning" || m["priority"] != "silent" {
+		t.Errorf("?tone= = %v", m)
+	}
+
+	path := fmt.Sprintf("/api/v1/tokens/%v", tok["id"])
+	e.call("PATCH", path, `{"default_avatar":"not an avatar"}`, 400)
+	e.call("PATCH", path, `{"default_priority":"loud"}`, 400)
+	if up := e.call("PATCH", path, `{"default_sender":""}`, 200)["token"].(map[string]any); up["default_sender"] != "" || up["default_tone"] != "info" {
+		t.Errorf("patched = %v", up)
+	}
+}

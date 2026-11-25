@@ -112,6 +112,10 @@ export interface Token {
   allow_all: boolean;
   allowed_channels: number[];
   rate_per_min: number;
+  default_sender: string;
+  default_avatar: string;
+  default_priority: Priority | "";
+  default_tone: Tone | "";
   created_at: number;
   last_used_at: number | null;
   revoked_at: number | null;
@@ -137,6 +141,11 @@ export interface TokenFields {
   allow_all: boolean;
   allowed_channels: number[];
   rate_per_min: number;
+  // Defaults of the token's messages ("": none).
+  default_sender: string;
+  default_avatar: string;
+  default_priority: Priority | "";
+  default_tone: Tone | "";
 }
 
 export interface Bootstrap {

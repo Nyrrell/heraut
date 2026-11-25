@@ -81,6 +81,7 @@ type TokenUpdate struct {
 	DefaultChannelID int64
 	Allowed          AllowList
 	RatePerMin       int
+	Defaults         TokenDefaults
 }
 
 // UpdateToken changes a token's name, channels or rate. Revoked tokens
@@ -93,14 +94,20 @@ func (s *Store) UpdateToken(ctx context.Context, id int64, u TokenUpdate) (Inges
 	if u.RatePerMin <= 0 {
 		return IngestToken{}, fmt.Errorf("%w: rate must be positive", ErrInvalid)
 	}
+	if err := u.Defaults.validate(); err != nil {
+		return IngestToken{}, err
+	}
 	var t IngestToken
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		if err := channelsExist(ctx, tx, append([]int64{u.DefaultChannelID}, u.Allowed.IDs...)); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `
-			UPDATE ingest_tokens SET name = ?, default_channel_id = ?, allowed_channels = ?, rate_per_min = ?
-			WHERE id = ?`, u.Name, u.DefaultChannelID, u.Allowed.encode(), u.RatePerMin, id)
+			UPDATE ingest_tokens SET name = ?, default_channel_id = ?, allowed_channels = ?, rate_per_min = ?,
+			       default_sender = ?, default_avatar = ?, default_priority = ?, default_tone = ?
+			WHERE id = ?`, u.Name, u.DefaultChannelID, u.Allowed.encode(), u.RatePerMin,
+			nullString(u.Defaults.Sender), nullString(u.Defaults.Avatar),
+			nullString(u.Defaults.Priority), nullString(u.Defaults.Tone), id)
 		if err != nil {
 			return err
 		}

@@ -100,6 +100,10 @@
       allow_all: t.allow_all,
       allowed_channels: t.allowed_channels,
       rate_per_min: t.rate_per_min,
+      default_sender: t.default_sender,
+      default_avatar: t.default_avatar,
+      default_priority: t.default_priority,
+      default_tone: t.default_tone,
     };
   }
 </script>
@@ -127,7 +131,17 @@
 
   {#if editing === "new"}
     <TokenForm
-      initial={{ name: "", default_channel_id: app.current?.id ?? 0, allow_all: false, allowed_channels: [], rate_per_min: 60 }}
+      initial={{
+        name: "",
+        default_channel_id: app.current?.id ?? 0,
+        allow_all: false,
+        allowed_channels: [],
+        rate_per_min: 60,
+        default_sender: "",
+        default_avatar: "",
+        default_priority: "",
+        default_tone: "",
+      }}
       channels={app.state.channels}
       creating
       save={create}

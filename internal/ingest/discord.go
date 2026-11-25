@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
 
@@ -40,6 +41,7 @@ func writeDiscordError(w http.ResponseWriter, e *apiError) {
 // handleDiscord serves POST /api/webhooks/{id}/{token}.
 //
 // Heraut extensions in the query string: ?channel=slug, ?priority=, ?tone=.
+// Without ?tone=, the first embed's color gives it (ToneOfColor).
 // Without ?wait=true the answer is 204, as with Discord.
 func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 	id, secret := r.PathValue("id"), r.PathValue("token")
@@ -64,7 +66,7 @@ func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 
 	q := r.URL.Query()
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
-		channel: q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"),
+		channel: q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"), colorTone: embedsTone(req.Embeds),
 		content: req.Content, maxContent: maxDiscordContent, embeds: req.Embeds,
 		authorName: req.Username, senderField: "username", authorIcon: req.AvatarURL,
 	})
@@ -86,4 +88,50 @@ func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 		"embeds":     json.RawMessage(m.Embeds),
 		"timestamp":  m.CreatedAt.UTC().Format(time.RFC3339Nano),
 	})
+}
+
+// embedsTone is the tone of the first embed that has a color.
+func embedsTone(embeds []Embed) string {
+	for _, e := range embeds {
+		if e.Color != nil {
+			return ToneOfColor(int(*e.Color))
+		}
+	}
+	return ""
+}
+
+// ToneOfColor maps an embed color to a tone, the way monitoring tools use
+// colors: red → error, orange and yellow → warning, green → success, blue →
+// info. Greys, very dark colors, purples and pinks give none.
+func ToneOfColor(c int) string {
+	r := float64((c>>16)&0xFF) / 255
+	g := float64((c>>8)&0xFF) / 255
+	b := float64(c&0xFF) / 255
+	hi, lo := max(r, g, b), min(r, g, b)
+	if hi < 0.25 || hi-lo < 0.2*hi || hi-lo < 0.1 { // dark or unsaturated
+		return ""
+	}
+	var hue float64 // degrees
+	switch d := hi - lo; hi {
+	case r:
+		hue = 60 * (g - b) / d
+	case g:
+		hue = 60 * (2 + (b-r)/d)
+	default:
+		hue = 60 * (4 + (r-g)/d)
+	}
+	if hue < 0 {
+		hue += 360
+	}
+	switch {
+	case hue < 18 || hue >= 340:
+		return store.ToneError
+	case hue < 65:
+		return store.ToneWarning
+	case hue < 170:
+		return store.ToneSuccess
+	case hue < 255:
+		return store.ToneInfo
+	}
+	return ""
 }

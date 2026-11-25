@@ -25,6 +25,10 @@
   let allowAll = $state(start.allow_all);
   let allowed = $state<number[]>(start.allowed_channels);
   let rate = $state(String(start.rate_per_min));
+  let sender = $state(start.default_sender);
+  let avatar = $state(start.default_avatar);
+  let priority = $state(start.default_priority);
+  let tone = $state(start.default_tone);
   let error = $state<string | null>(null);
   let busy = $state(false);
 
@@ -61,6 +65,10 @@
       allow_all: allowAll,
       allowed_channels: allowAll ? [] : allowed.filter((id) => id !== Number(defaultChannel)),
       rate_per_min: r,
+      default_sender: sender.trim(),
+      default_avatar: avatar.trim(),
+      default_priority: priority,
+      default_tone: tone,
     };
     if (creating) f.kind = kind;
     busy = true;
@@ -119,6 +127,43 @@
         {/each}
       </div>
     {/if}
+  </fieldset>
+
+  <fieldset class="field">
+    <legend>Valeurs par défaut des messages</legend>
+    <small>
+      Appliquées quand le message ne les précise pas : un outil tiers a ainsi son identité sans paramètre dans
+      l'URL.{#if kind === "discord"}
+        Pour un webhook Discord, la couleur de l'embed passe avant la tonalité par défaut.{/if}
+    </small>
+    <div class="grid">
+      <label class="field">
+        <span>Expéditeur</span>
+        <input bind:value={sender} maxlength="80" placeholder="Gatus" />
+      </label>
+      <label class="field">
+        <span>Avatar</span>
+        <input bind:value={avatar} placeholder="🩺, GS ou https://…" />
+      </label>
+      <label class="field">
+        <span>Priorité</span>
+        <select bind:value={priority}>
+          <option value="">Normale</option>
+          <option value="silent">Silencieuse</option>
+          <option value="urgent">Urgente</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Tonalité</span>
+        <select bind:value={tone}>
+          <option value="">Aucune</option>
+          <option value="success">Succès (vert)</option>
+          <option value="info">Info (bleu)</option>
+          <option value="warning">Avertissement (orange)</option>
+          <option value="error">Erreur (rouge)</option>
+        </select>
+      </label>
+    </div>
   </fieldset>
 
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nyrrell/heraut/internal/auth"
+	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -197,6 +198,11 @@ func tokenCreate(ctx context.Context, st *store.Store, args []string, env Env, o
 	kind := fs.String("kind", tokens.KindNative, "")
 	allow := fs.String("allow", "", "")
 	rate := fs.Int("rate", 0, "")
+	var d store.TokenDefaults
+	fs.StringVar(&d.Sender, "sender", "", "")
+	fs.StringVar(&d.Avatar, "avatar", "", "")
+	fs.StringVar(&d.Priority, "priority", "", "")
+	fs.StringVar(&d.Tone, "tone", "", "")
 	name, err := parse(fs, args, "name")
 	if err != nil {
 		return err
@@ -212,13 +218,16 @@ func tokenCreate(ctx context.Context, st *store.Store, args []string, env Env, o
 	if err != nil {
 		return err
 	}
+	if err := ingest.CheckAvatar(d.Avatar); err != nil {
+		return fmt.Errorf("%w: --%v", errUsage, err)
+	}
 	gen, err := tokens.Generate(*kind)
 	if err != nil {
 		return err
 	}
 	tok, err := st.CreateToken(ctx, store.NewToken{
 		Name: name, Kind: gen.Kind, Prefix: gen.Prefix, SecretHash: gen.Hash, WebhookID: gen.WebhookID,
-		DefaultChannelID: def.ID, Allowed: allowed, RatePerMin: *rate,
+		DefaultChannelID: def.ID, Allowed: allowed, RatePerMin: *rate, Defaults: d,
 	})
 	if err != nil {
 		return err
