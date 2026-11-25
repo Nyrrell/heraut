@@ -240,7 +240,7 @@ def main(argv=None):
     p.add_argument("-d", "--description", help="description of a rich message (embed), Markdown")
     p.add_argument("--color", help="green red orange yellow blue purple grey, or #RRGGBB")
     p.add_argument("--field", action="append", default=[], metavar="NAME=VALUE", help='repeatable; ":inline" suffix')
-    p.add_argument("--url", help="link of the title, opened by a click on the notification")
+    p.add_argument("--url", help="link of the message (and of the embed title), opened from the message")
     p.add_argument("--image", help="large image (http/https URL)")
     p.add_argument("--thumbnail", help="small image (http/https URL)")
     p.add_argument("--author")

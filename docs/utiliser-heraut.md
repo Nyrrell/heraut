@@ -1,0 +1,214 @@
+# Utiliser Héraut
+
+Héraut se lit dans un navigateur, en application installée (PWA) ou dans
+l'app Android. Les trois montrent la même interface.
+
+## Se connecter
+
+Dans un navigateur, **Se connecter avec Authelia** ouvre la connexion de ton
+serveur. La session dure 90 jours, prolongés à chaque utilisation.
+
+Si Authelia est indisponible, l'administrateur peut générer un lien de
+connexion de secours, valable 5 minutes et une seule fois :
+
+```sh
+heraut admin login-link
+```
+
+L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
+[App Android](#app-android)).
+
+## Lire les messages
+
+À gauche, la barre latérale liste les salons, rangés par catégorie :
+
+- le **badge** donne le nombre de messages non lus ;
+- 🔕 signale un salon en notifications silencieuses sur cet appareil, ✕ un
+  salon muet ;
+- **Tout marquer comme lu**, en haut, remet tous les compteurs à zéro ;
+- en bas, le nom de l'appareil et l'accès aux **Réglages**.
+
+Un salon ouvert affiche ses messages, du plus ancien au plus récent ; les
+nouveaux arrivent en direct. Ils sont marqués comme lus quand tu arrives en
+bas de la liste, la page étant visible. Lire un salon sur un appareil
+retire aussi ses notifications de l'app Android.
+
+Actions sur un message, au survol sur ordinateur ou par un appui long sur
+téléphone :
+
+- **ouvrir le lien** du message, s'il en a un (`click_url`) ;
+- **copier le texte** ;
+- **supprimer** le message, après confirmation.
+
+Chaque message a une adresse propre, `/c/<salon>/m/<id>` : c'est elle
+qu'ouvre une notification.
+
+Sans réseau, Héraut affiche la dernière copie connue des messages et se
+remet à jour dès que le serveur répond.
+
+## Salons et catégories
+
+**Réglages → Salons**.
+
+Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
+
+| Réglage | Rôle |
+|---|---|
+| Nom | Affiché dans la barre latérale |
+| Slug | Identifiant dans les adresses et le champ `channel` des messages : minuscules, chiffres et tirets |
+| Icône | Un emoji, `#` par défaut |
+| Couleur | Couleur de l'icône, facultative |
+| Catégorie | Groupe de la barre latérale |
+| Position | Ordre dans la catégorie |
+| Notifications par défaut | Mode du salon sur les appareils qui ne l'ont pas changé (voir [Notifications](#notifications)) |
+| Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
+
+La rétention s'applique toutes les heures. Les catégories se créent et se
+suppriment sous la liste des salons ; un salon sans catégorie s'affiche en
+tête.
+
+## Tokens d'envoi
+
+**Réglages → Tokens**. Un token permet à un script d'envoyer des messages
+(voir [Envoyer des messages](envoyer-des-messages.md#le-token-denvoi)).
+
+- **Type** : Héraut pour l'API et `notify`. Les types Gotify et webhook
+  Discord ne servent qu'à la migration.
+- **Salon par défaut** et **salons autorisés** : où le token peut écrire.
+- **Débit maximal** : messages par minute.
+
+Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
+Pour en changer, crée un nouveau token et révoque l'ancien ; un token
+révoqué est refusé immédiatement, puis peut être supprimé de la liste.
+
+## Appareils
+
+**Réglages → Appareils** liste les appareils qui ont une session : chaque
+navigateur connecté, chaque app Android appairée, avec leur dernière
+activité et leur façon de recevoir les notifications.
+
+- **Renommer** un appareil, pour le reconnaître dans la liste.
+- **Révoquer** un appareil : sa session est fermée et il ne reçoit plus
+  rien, tout de suite. Pratique pour un téléphone perdu.
+
+C'est aussi là que se télécharge et s'appaire l'app Android.
+
+## Notifications
+
+**Réglages → Notifications**.
+
+### Le mode de chaque salon
+
+Chaque appareil a, pour chaque salon, un mode qui décide de ses
+notifications :
+
+| Mode | Effet |
+|---|---|
+| Normal | Notifie selon la priorité du message |
+| Silencieux | Notification discrète, sauf pour les messages urgents |
+| Muet | Aucune notification, et le badge de non-lus est masqué |
+
+Le mode par défaut vient du salon ; tu le changes ici pour cet appareil,
+ou pour un autre appareil choisi dans la liste. Par exemple : un salon
+`backups` muet sur le téléphone mais normal sur l'ordinateur.
+
+Croisé avec la [priorité](envoyer-des-messages.md#priorité) du message :
+
+| | `silent` | `normal` | `urgent` |
+|---|---|---|---|
+| **Normal** | discrète | ordinaire | urgente |
+| **Silencieux** | discrète | discrète | urgente |
+| **Muet** | rien | rien | rien |
+
+Aucune notification n'est affichée tant qu'Héraut est ouvert à l'écran sur
+cet appareil : les messages y arrivent en direct.
+
+### Dans un navigateur : Web Push
+
+La carte **Notifications push sur cet appareil** active les notifications
+du navigateur.
+
+1. **Activer les notifications**, puis accepter la demande du navigateur.
+2. **Envoyer un test** pour vérifier.
+
+Les notifications passent par le service push du navigateur (Google pour
+Chrome, Mozilla pour Firefox), chiffrées de bout en bout : il voit qu'un
+message passe, jamais son contenu. Le **contenu des notifications** se
+règle :
+
+- **Texte dans le push** : la notification s'affiche même si le réseau
+  tombe juste après ;
+- **Signal seul** : le push ne transporte rien, l'appareil va chercher le
+  message au serveur.
+
+**Mettre en pause** coupe les notifications de ce navigateur sans perdre
+l'abonnement.
+
+Sur iPhone, le push ne marche qu'une fois Héraut installé sur l'écran
+d'accueil (voir ci-dessous).
+
+### Installer l'application web (PWA)
+
+Héraut s'installe comme une application, avec son icône et sa fenêtre :
+
+- **Chrome, Edge** (ordinateur ou Android) : menu → *Installer Héraut*, ou
+  *Ajouter à l'écran d'accueil* ;
+- **Safari sur iPhone** : Partager → *Sur l'écran d'accueil*.
+
+## App Android
+
+L'app Android affiche Héraut en plein écran et reçoit les notifications
+par sa propre connexion au serveur, sans services Google, même téléphone
+en veille.
+
+### Installation
+
+1. Sur le téléphone, dans un navigateur : **Réglages → Appareils →
+   Télécharger l'app**, puis autorise l'installation depuis le navigateur.
+2. Sur la même page, donne un nom au téléphone, puis **Générer un code**.
+3. **Ouvrir dans l'app** remplit l'adresse du serveur et le code, et
+   appaire le téléphone. Depuis un autre appareil, saisis-les à la main
+   dans l'app. Le code ne sert qu'une fois et expire au bout de 10
+   minutes.
+4. Accepte les notifications, puis la **désactivation de l'optimisation de
+   batterie** : sans elle, Android coupe la connexion en veille et les
+   notifications arrivent en retard.
+
+L'app ouvre ensuite directement les messages. L'appairage tient lieu de
+connexion : pas d'Authelia dans l'app.
+
+### Au quotidien
+
+- Une notification ouvre le message dans l'app.
+- Les liens des messages s'ouvrent dans le navigateur.
+- Les réglages par salon de **Réglages → Notifications** s'appliquent à ce
+  téléphone.
+- Une notification permanente « Connexion au serveur » est exigée par
+  Android pour garder la connexion ouverte. Tu peux la masquer dans les
+  réglages de notification de l'app sans rien perdre.
+
+### Réglages de l'app
+
+**Réglages → Notifications → Connexion, batterie et sons** ouvre l'écran de
+l'app :
+
+- l'**état de la connexion** au serveur ;
+- l'**optimisation de batterie**, si elle est encore active ;
+- **Sons et vibrations par niveau** : Android range les notifications en
+  trois catégories, *Urgent*, *Normal* et *Silencieux*, dont tu choisis
+  le son, la vibration et l'affichage ;
+- la **version** de l'app et des mises à jour ;
+- **Déconnecter ce téléphone**, qui révoque aussi l'appareil sur le
+  serveur.
+
+### Mises à jour
+
+L'app se met à jour seule, depuis ton serveur. La première mise à jour
+demande une confirmation ; les suivantes s'installent sans rien faire sur
+Android 12 et plus.
+
+### Si l'appareil est révoqué
+
+Révoqué depuis **Réglages → Appareils**, le téléphone est prévenu par une
+notification, et l'app revient à l'écran d'appairage. Un nouveau code
+suffit pour le reconnecter.

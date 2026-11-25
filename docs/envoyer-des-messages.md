@@ -1,0 +1,226 @@
+# Envoyer des messages
+
+Un message part d'un script ou d'un service, avec un **token d'envoi**, et
+arrive dans un **salon**.
+
+## Le token d'envoi
+
+Un token appartient à un salon par défaut : c'est là que vont ses messages.
+Il se crée dans **Réglages → Tokens**, ou en ligne de commande :
+
+```sh
+heraut admin token create backup-nas --channel backups
+```
+
+Le secret (`nt_…`) n'est affiché qu'une fois, à la création. Garde-le
+dans un fichier de configuration, jamais sur une ligne de commande visible
+(`ps`, historique du shell).
+
+Réglages d'un token :
+
+- **Salon par défaut** : où vont les messages qui ne précisent pas de
+  salon.
+- **Autres salons autorisés** : les salons que le token peut viser avec le
+  champ `channel` (ou tous). Par défaut, aucun : le token n'écrit que dans
+  son salon.
+- **Débit maximal** : messages par minute, 60 par défaut. Au-delà, Héraut
+  répond `429`.
+
+Un token se **révoque** à tout moment : il est refusé dès la requête
+suivante.
+
+## L'API
+
+```
+POST /api/v1/messages
+Authorization: Bearer nt_…
+Content-Type: application/json
+```
+
+Exemple complet :
+
+```json
+{
+  "title": "Sauvegarde NAS",
+  "content": "Terminée en **3 min**.",
+  "priority": "silent",
+  "tone": "success",
+  "sender": "restic",
+  "avatar": "💾",
+  "click_url": "https://nas.lan/backups",
+  "dedupe_key": "backup-2026-11-21",
+  "embeds": [
+    {
+      "title": "Détails",
+      "color": "#2ecc71",
+      "fields": [
+        { "name": "Taille", "value": "12 Go", "inline": true },
+        { "name": "Durée", "value": "3 min", "inline": true }
+      ]
+    }
+  ]
+}
+```
+
+### Les champs
+
+Tous sont facultatifs, mais un message a au moins un `title`, un `content`
+ou un embed.
+
+| Champ | Type | Rôle | Limite |
+|---|---|---|---|
+| `title` | texte | Titre du message, et de sa notification | 1 024 caractères |
+| `content` | texte | Corps du message, en [Markdown](formatage.md#markdown) | 20 000 caractères |
+| `embeds` | liste | Blocs riches façon Discord, voir [Embeds](formatage.md#embeds) | 10 embeds |
+| `priority` | `silent`, `normal`, `urgent` | Force de la notification, voir plus bas | `normal` par défaut |
+| `tone` | `success`, `info`, `warning`, `error` | Teinte du message dans la liste | aucune par défaut |
+| `sender` | texte | Nom de l'expéditeur, affiché au-dessus du message | 80 caractères |
+| `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, ou une URL d'image | |
+| `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
+| `channel` | slug | Autre salon que celui du token, s'il y est autorisé | |
+| `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
+
+Le texte est nettoyé des espaces en début et en fin. Les URL doivent être
+absolues, en `http` ou `https`.
+
+### Priorité
+
+La priorité dit à quel point le message doit se faire remarquer :
+
+| Priorité | Notification |
+|---|---|
+| `silent` | Discrète : sans son ni vibration |
+| `normal` | Ordinaire, avec le son du téléphone |
+| `urgent` | Insistante ; le message est teinté en rouge s'il n'a pas de `tone` |
+
+Le **mode du salon** sur chaque appareil s'applique ensuite (voir
+[Notifications](utiliser-heraut.md#notifications)) : un salon en mode
+silencieux rend les messages discrets, sauf les urgents, et un salon muet
+ne notifie jamais.
+
+### Dédoublonnage
+
+Avec `dedupe_key`, un même événement n'est enregistré qu'une fois, même si
+le script l'envoie plusieurs fois (relance, cron qui se chevauche). La clé
+est propre à chaque token. Un doublon est accepté sans erreur, mais ignoré.
+
+Exemple : `"dedupe_key": "disk-full-nas-2026-11-21"` pour n'être prévenu
+qu'une fois par jour.
+
+### Images
+
+Les images des messages (avatar, images et icônes des embeds) sont
+**téléchargées par Héraut à la réception**, puis servies depuis le
+serveur : elles restent visibles même si la source disparaît, et tes
+appareils ne contactent jamais le site d'origine.
+
+- Formats : PNG, JPEG, GIF, WebP, BMP ; 5 Mo au plus.
+- Seules les adresses publiques sont contactées. Pour des images d'un
+  réseau local, l'administrateur doit l'autoriser
+  (`HERAUT_IMAGE_ALLOWED_NETS`).
+- Une image impossible à télécharger n'empêche pas le message : elle est
+  remplacée par la mention « image indisponible ».
+
+### Réponses
+
+| Code | Corps | Signification |
+|---|---|---|
+| `201` | `{"id": 42, "seq": 1234, "channel": "backups"}` | Message enregistré |
+| `200` | `{"id": 42, "channel": "backups", "duplicate": true}` | Doublon (`dedupe_key` déjà vue), ignoré |
+| `400` | erreur | Message invalide |
+| `401` | erreur | Token absent, inconnu ou révoqué |
+| `403` | erreur | Salon non autorisé pour ce token |
+| `404` | erreur | Salon inconnu |
+| `413` | erreur | Requête trop grosse (256 Ko au plus) |
+| `429` | erreur | Débit dépassé ; l'en-tête `Retry-After` donne l'attente en secondes |
+
+Une erreur a cette forme, avec le champ en cause quand il y en a un :
+
+```json
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "embeds[0].fields[2].value: is required",
+    "field": "embeds[0].fields[2].value"
+  }
+}
+```
+
+Une erreur `4xx` vient du message : le renvoyer tel quel échouera encore.
+Une erreur `5xx`, un `429` ou un serveur injoignable valent une nouvelle
+tentative un peu plus tard.
+
+## L'outil `notify`
+
+Pour les scripts shell, [tools/notify](../tools/notify/README.md) évite
+d'écrire du JSON. Deux versions aux mêmes options : `notify` (bash et
+curl) et `notify.py` (Python 3, bibliothèque standard seulement).
+
+Configuration, dans `~/.config/heraut/notify.conf` (mode `600`
+obligatoire) :
+
+```sh
+HERAUT_URL=https://heraut.example.org
+HERAUT_TOKEN=nt_xxxxxxxx_...
+```
+
+Exemples :
+
+```sh
+notify "Sauvegarde terminée"
+
+notify -c backups -p silent --tone success -t "Sauvegarde NAS" \
+       -d "Terminée en **3 min**" --color green \
+       --field "Taille=12 Go:inline" --field "Durée=3 min:inline"
+
+journalctl -u restic --since today | tail -20 | notify -c backups -t "Log restic" -m -
+
+notify -p urgent --tone error --sender nas --avatar 💾 \
+       -t "Disque plein" -m "/srv à **97 %**" --dedupe-key "disk-full-$(date +%F)"
+```
+
+| Option | Champ |
+|---|---|
+| `-t`, `--title` | `title` |
+| `-m`, `--message` (ou premier argument ; `-` lit l'entrée standard) | `content` |
+| `-c`, `--channel` | `channel` |
+| `-p`, `--priority` | `priority` |
+| `--tone` | `tone` |
+| `--sender`, `--avatar` | `sender`, `avatar` |
+| `--url` | `click_url`, et lien du titre de l'embed |
+| `--dedupe-key` | `dedupe_key` |
+| `-d`, `--description` | description de l'embed |
+| `--color` | couleur de l'embed : `green red orange yellow blue purple grey` ou `#RRGGBB` |
+| `--field NOM=VALEUR` | champ de l'embed, répétable ; suffixe `:inline` pour les mettre côte à côte |
+| `--image`, `--thumbnail` | grande image, vignette en haut à droite |
+| `--author`, `--footer` | ligne d'auteur, pied de l'embed |
+| `--timestamp` | heure actuelle dans le pied de l'embed |
+| `-q`, `--quiet` | rien n'est affiché en cas de succès |
+
+Une des options d'embed (`-d`, `--color`, `--field`, `--image`,
+`--thumbnail`, `--author`, `--footer`, `--timestamp`) produit un message
+riche, dont le titre est celui de `-t`.
+
+`notify` réessaie 3 fois (après 5, 15 et 40 s) si le serveur est
+injoignable, en erreur `5xx` ou limité. Code de sortie : `0` envoyé, `1`
+non envoyé, `2` erreur d'option ou de configuration.
+
+En Python :
+
+```python
+import notify
+notify.send(title="Sauvegarde terminée", message="Durée : **3 min**", tone="success")
+```
+
+## Formats Gotify et Discord (migration)
+
+Pendant la migration depuis Gotify, Héraut accepte aussi :
+
+- `POST /message` au format Gotify, avec un token de type Gotify : les
+  scripts existants n'ont qu'à changer d'URL ;
+- `POST /api/webhooks/{id}/{token}` au format des webhooks Discord
+  (`content`, `username`, `avatar_url`, `embeds`), avec un token de type
+  webhook Discord.
+
+Ces deux formats disparaîtront une fois la migration terminée : les
+nouveaux scripts utilisent `POST /api/v1/messages` ou `notify`.

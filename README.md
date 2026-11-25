@@ -25,6 +25,14 @@ chaque appareil.
 
 Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
 
+## Documentation
+
+Le guide d'utilisation est dans [docs/](docs/README.md) :
+[envoyer des messages](docs/envoyer-des-messages.md),
+[les formater](docs/formatage.md) (Markdown, embeds, dates…) et
+[utiliser Héraut](docs/utiliser-heraut.md) (salons, notifications, app
+Android).
+
 ## État
 
 La première version (serveur, client web, Web Push, outils) est terminée et

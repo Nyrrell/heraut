@@ -1,0 +1,170 @@
+# Formater un message
+
+Un message se compose, de haut en bas :
+
+1. de l'**expéditeur** et de son avatar (`sender`, `avatar`), s'il y en a
+   un ;
+2. du **titre** (`title`) ;
+3. du **contenu** (`content`), en Markdown ;
+4. des **embeds** (`embeds`), des blocs riches façon Discord.
+
+La **tonalité** (`tone`) teinte l'ensemble.
+
+Pour voir le rendu de messages de référence, ouvre la page `/demo` de ton
+serveur.
+
+## Markdown
+
+Le contenu, la description des embeds et la valeur de leurs champs
+acceptent le Markdown de Discord.
+
+| Écrire | Pour obtenir |
+|---|---|
+| `**gras**` | **gras** |
+| `*italique*` ou `_italique_` | *italique* |
+| `__souligné__` | souligné |
+| `~~barré~~` | ~~barré~~ |
+| `\|\|spoiler\|\|` | texte masqué, révélé d'un clic |
+| `` `code` `` | `code` |
+| `[texte](https://exemple.org)` | lien masqué |
+| `https://exemple.org` | lien automatique |
+| `<t:1795267800:R>` | date, voir [Dates](#dates) |
+
+Les blocs, chacun en début de ligne :
+
+````markdown
+# Grand titre
+## Titre moyen
+### Petit titre
+-# Petite ligne grisée, pour une précision
+
+> Citation d'une ligne
+>>> Citation qui court
+jusqu'à la fin du message
+
+- liste à puces
+- deuxième point
+
+1. liste numérotée
+2. deuxième point
+
+```
+bloc de code
+sur plusieurs lignes
+```
+````
+
+Un retour à la ligne dans le texte est conservé.
+
+Ce qui n'existe pas, comme sur Discord : les tableaux, les images en
+Markdown (utilise un embed), les lignes horizontales et le HTML, qui est
+affiché tel quel. Les liens ne marchent qu'en `http`, `https` et `mailto`.
+
+## Dates
+
+`<t:HORODATAGE:STYLE>` affiche une date dans le fuseau et la langue de
+l'appareil qui lit. `HORODATAGE` est un temps Unix en secondes
+(`date +%s`). Le survol donne la date complète.
+
+Avec `1795267800` (21 novembre 2026, 14 h 30 à Paris) :
+
+| Style | Rendu |
+|---|---|
+| `t` | 14:30 |
+| `T` | 14:30:00 |
+| `d` | 21/11/2026 |
+| `D` | 21 novembre 2026 |
+| `f` (par défaut) | 21 novembre 2026 à 14:30 |
+| `F` | samedi 21 novembre 2026 à 14:30 |
+| `R` | il y a 3 heures, dans 2 jours… |
+
+```sh
+notify -t "Certificat" -m "Expire <t:$(date -d '+30 days' +%s):R>"
+```
+
+## Embeds
+
+Un embed est un bloc encadré, avec une barre de couleur à gauche. Un
+message en a jusqu'à 10. Le format est celui de Discord : un embed valide
+pour Discord l'est pour Héraut.
+
+```json
+{
+  "title": "Sauvegarde NAS",
+  "url": "https://nas.lan/backups",
+  "description": "Terminée **sans erreur**.",
+  "color": "#2ecc71",
+  "timestamp": "2026-11-21T13:30:00Z",
+  "author": { "name": "restic", "icon_url": "https://exemple.org/restic.png" },
+  "thumbnail": { "url": "https://exemple.org/nas.png" },
+  "fields": [
+    { "name": "Taille", "value": "12 Go", "inline": true },
+    { "name": "Durée", "value": "3 min", "inline": true },
+    { "name": "Dépôt", "value": "`/raid/backups`" }
+  ],
+  "image": { "url": "https://exemple.org/graphique.png" },
+  "footer": { "text": "nas.lan", "icon_url": "https://exemple.org/nas-small.png" }
+}
+```
+
+| Champ | Rôle | Limite |
+|---|---|---|
+| `title` | Titre de l'embed | 256 caractères |
+| `url` | Lien du titre | URL http(s) |
+| `description` | Texte principal, en Markdown | 4 096 caractères |
+| `color` | Couleur de la barre : `"#RRGGBB"` ou un entier (format Discord, `3066993`) | |
+| `timestamp` | Date ISO 8601 avec fuseau, affichée dans le pied | |
+| `author.name`, `author.url`, `author.icon_url` | Ligne d'auteur, au-dessus du titre | nom : 256 caractères |
+| `fields[]` | Paires nom / valeur (valeur en Markdown) ; `inline: true` les met côte à côte, jusqu'à trois par ligne | 25 champs ; nom 256, valeur 1 024 caractères |
+| `thumbnail.url` | Vignette, en haut à droite | |
+| `image.url` | Grande image, sous les champs | |
+| `footer.text`, `footer.icon_url` | Pied de l'embed | 2 048 caractères |
+
+- Un embed ne peut pas être vide, et ses champs ont toujours un nom et une
+  valeur.
+- Le texte de tous les embeds d'un message ne dépasse pas 6 000
+  caractères au total (titres, descriptions, champs, auteurs et pieds).
+- Les images sont téléchargées par Héraut, voir
+  [Images](envoyer-des-messages.md#images).
+- Les champs inconnus de Discord (`video`, `provider`…) sont ignorés.
+
+Avec `notify`, les options `-d`, `--color`, `--field`, `--image`,
+`--thumbnail`, `--author`, `--footer` et `--timestamp` construisent un
+embed sans écrire de JSON.
+
+## Tonalité
+
+`tone` teinte le message, sa bordure et son fond, pour le repérer d'un coup
+d'œil dans la liste :
+
+| `tone` | Couleur | Pour |
+|---|---|---|
+| `success` | vert | une tâche réussie |
+| `info` | bleu | une information |
+| `warning` | orange | quelque chose à surveiller |
+| `error` | rouge | un échec |
+
+Un message `urgent` sans tonalité est teinté en rouge. La tonalité ne
+change rien à la notification : c'est le rôle de la
+[priorité](envoyer-des-messages.md#priorité).
+
+## Expéditeur et avatar
+
+`sender` affiche un nom au-dessus du message, avec un avatar rond. C'est
+utile quand plusieurs tâches écrivent dans le même salon.
+
+`avatar` accepte :
+
+- un **emoji** : `💾`, `🔥`, `✅` ;
+- **une ou deux lettres ou chiffres** : `NS`, `R2` ;
+- une **URL d'image** `http(s)`, téléchargée comme les autres images.
+
+Sans `avatar`, l'initiale de l'expéditeur sert d'avatar.
+
+## Lien du message
+
+`click_url` attache au message un lien vers une page externe : un tableau
+de bord, une alerte, un journal… Il s'ouvre par l'icône de lien externe
+des actions du message (au survol sur ordinateur), ou par « Ouvrir le
+lien » dans le menu d'un appui long sur téléphone. Toucher la
+notification, elle, ouvre toujours le message dans Héraut.

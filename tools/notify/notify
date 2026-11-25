@@ -27,8 +27,8 @@ usage: notify [options] [MESSAGE]
                             grey, or #RRGGBB
       --field NAME=VALUE    embed field, repeatable; append ":inline" to put
                             fields side by side
-      --url URL             link of the title, opened by a click on the
-                            notification
+      --url URL             link of the message (and of the embed title),
+                            opened from the message
       --image URL           large image (http/https URL)
       --thumbnail URL       small image at the top right
       --author TEXT         author line of the embed
