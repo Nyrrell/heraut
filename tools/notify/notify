@@ -165,7 +165,7 @@ fi
 
 # --- configuration ---
 
-conf=${HERAUT_NOTIFY_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/heraut/notify.conf}
+conf=${HERAUT_NOTIFY_CONF:-${XDG_CONFIG_HOME:-${HOME:-}/.config}/heraut/notify.conf}
 base=${HERAUT_URL:-}
 token=${HERAUT_TOKEN:-}
 if [[ (-z $base || -z $token) && -f $conf ]]; then

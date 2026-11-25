@@ -97,6 +97,19 @@ class NotifyTest(unittest.TestCase):
                     {"channel": "backups", "priority": "silent", "tone": "success", "sender": "restic", "avatar": "💾", "title": "Sauvegarde", "content": tricky, "click_url": "https://nas.lan"},
                 )
 
+    def test_without_home(self):
+        # systemd services without User=, smartd or NUT hooks, cron: HOME
+        # may be unset; the environment is then enough.
+        for tool in TOOLS:
+            with self.subTest(tool=tool):
+                self.reset()
+                r = self.run_tool(tool, "bonjour", env={"HOME": None})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(self.sent(), {"content": "bonjour"})
+                r = self.run_tool(tool, "bonjour", env={"HOME": None, "HERAUT_URL": None})
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn("HERAUT_URL is not set", r.stderr)
+
     def test_embed(self):
         for tool in TOOLS:
             with self.subTest(tool=tool):
