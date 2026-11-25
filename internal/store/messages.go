@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -71,8 +72,13 @@ type Message struct {
 	ClickURL      string          `json:"click_url,omitempty"`
 	Extras        json.RawMessage `json:"-"` // original Gotify extras, returned as is by the Gotify API
 	DedupeKey     string          `json:"-"`
-	CreatedAt     time.Time       `json:"-"`
-	CreatedAtMs   int64           `json:"created_at"`
+	ThreadKey     string          `json:"thread_key,omitempty"`
+	// SupersededBy is the later message of the same thread, if any.
+	SupersededBy *int64 `json:"superseded_by,omitempty"`
+	// Replaces are the messages this one superseded when it arrived.
+	Replaces    []int64   `json:"replaces,omitempty"`
+	CreatedAt   time.Time `json:"-"`
+	CreatedAtMs int64     `json:"created_at"`
 }
 
 // NewMessage holds a validated message to store. Validation of the content
@@ -92,6 +98,9 @@ type NewMessage struct {
 	ClickURL      string
 	Extras        json.RawMessage
 	DedupeKey     string
+	// ThreadKey links the message to the earlier ones of its channel with
+	// the same key: it supersedes them (empty: none).
+	ThreadKey string
 	// Blobs are the hashes of the images the message points to (already
 	// added with AddBlob). They keep the images from being purged.
 	Blobs []string
@@ -164,11 +173,11 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		now := s.now()
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO messages (channel_id, token_id, priority, tone, title, content, content_format, embeds,
-			                      author_name, author_icon, author_emoji, click_url, extras, dedupe_key, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			                      author_name, author_icon, author_emoji, click_url, extras, dedupe_key, created_at, thread_key)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Tone), nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
 			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.AuthorEmoji), nullString(nm.ClickURL),
-			string(nm.Extras), nullString(nm.DedupeKey), now.UnixMilli())
+			string(nm.Extras), nullString(nm.DedupeKey), now.UnixMilli(), nullString(nm.ThreadKey))
 		if isForeignKeyViolation(err) {
 			return fmt.Errorf("channel %d or token: %w", nm.ChannelID, ErrNotFound)
 		}
@@ -182,11 +191,15 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		if err := linkBlobs(ctx, tx, id, nm.Blobs); err != nil {
 			return err
 		}
+		replaces, err := supersede(ctx, tx, id, nm.ChannelID, nm.ThreadKey)
+		if err != nil {
+			return err
+		}
 		m := Message{
 			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority, Tone: nm.Tone,
 			Title: nm.Title, Content: nm.Content, ContentFormat: nm.ContentFormat, Embeds: nm.Embeds,
 			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, AuthorEmoji: nm.AuthorEmoji, ClickURL: nm.ClickURL,
-			Extras: nm.Extras, DedupeKey: nm.DedupeKey,
+			Extras: nm.Extras, DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
 		if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
@@ -208,6 +221,38 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 	return out, err
 }
 
+// supersede marks the latest messages of a thread as superseded by id, and
+// records them as what id replaces.
+func supersede(ctx context.Context, tx *sql.Tx, id, channelID int64, key string) ([]int64, error) {
+	if key == "" {
+		return nil, nil
+	}
+	rows, err := tx.QueryContext(ctx, `
+		UPDATE messages SET superseded_by = ?
+		WHERE channel_id = ? AND thread_key = ? AND superseded_by IS NULL AND id <> ?
+		RETURNING id`, id, channelID, key, id)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var old int64
+		if err := rows.Scan(&old); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, old)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(ids) == 0 {
+		return nil, err
+	}
+	slices.Sort(ids)
+	b, _ := json.Marshal(ids)
+	_, err = tx.ExecContext(ctx, "UPDATE messages SET replaces = ? WHERE id = ?", string(b), id)
+	return ids, err
+}
+
 func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload any) (int64, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -223,17 +268,28 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	extras, COALESCE(dedupe_key, ''), created_at`
+	extras, COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
 		m              Message
 		token          sql.NullInt64
 		embeds, extras string
+		superseded     sql.NullInt64
+		replaces       string
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
-		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs); err != nil {
+		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs,
+		&m.ThreadKey, &superseded, &replaces); err != nil {
 		return Message{}, err
+	}
+	if superseded.Valid {
+		m.SupersededBy = &superseded.Int64
+	}
+	if replaces != "[]" && replaces != "" {
+		if err := json.Unmarshal([]byte(replaces), &m.Replaces); err != nil {
+			return Message{}, err
+		}
 	}
 	if token.Valid {
 		m.TokenID = &token.Int64

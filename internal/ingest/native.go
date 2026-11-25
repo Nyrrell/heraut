@@ -15,6 +15,7 @@ type nativeRequest struct {
 	Embeds    []Embed `json:"embeds"`
 	ClickURL  string  `json:"click_url"`
 	DedupeKey string  `json:"dedupe_key"`
+	ThreadKey string  `json:"thread_key"`
 }
 
 // handleNative serves POST /api/v1/messages.
@@ -36,7 +37,7 @@ func (h *Handler) handleNative(w http.ResponseWriter, r *http.Request) {
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
 		channel: req.Channel, priority: req.Priority, tone: req.Tone, title: req.Title, content: req.Content,
 		authorName: req.Sender, avatar: req.Avatar,
-		embeds: req.Embeds, clickURL: req.ClickURL, dedupeKey: req.DedupeKey,
+		embeds: req.Embeds, clickURL: req.ClickURL, dedupeKey: req.DedupeKey, threadKey: req.ThreadKey,
 	})
 	if aerr != nil {
 		writeHerautError(w, aerr)

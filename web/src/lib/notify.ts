@@ -17,6 +17,9 @@ export interface PushPayload {
   unread?: number;
   ts?: number;
   test?: boolean;
+  // Messages superseded by this one (same thread). Web notifications are
+  // one per channel (tag), so the new one already takes their place.
+  rp?: number[];
 }
 
 // Options of showNotification; some are missing from TypeScript's DOM

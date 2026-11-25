@@ -305,3 +305,48 @@ func TestTokenDefaults(t *testing.T) {
 		t.Errorf("patched = %v", up)
 	}
 }
+
+// TestThreadsEndToEnd: an alert and its resolution, sent by a tool to one
+// webhook URL, are linked by the key read from the message (?thread_from=).
+func TestThreadsEndToEnd(t *testing.T) {
+	e := newEnv(t)
+	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"gatus","kind":"discord","default_channel_id":%d}`, e.a.ID), 201)
+	tok := res["token"].(map[string]any)
+	hook := fmt.Sprintf("/api/webhooks/%v/%v?wait=true&thread_from=bold", tok["webhook_id"], res["secret"])
+	send := func(body string) {
+		t.Helper()
+		if st, b := e.ingest(hook, body, nil); st != http.StatusOK {
+			t.Fatalf("send: %d %s", st, b)
+		}
+	}
+	send(`{"embeds":[{"title":"Gatus","description":"An alert for **core/nas** has been triggered","color":15158332}]}`)
+	send(`{"embeds":[{"title":"Gatus","description":"An alert for **core/web** has been triggered","color":15158332}]}`)
+	send(`{"embeds":[{"title":"Gatus","description":"An alert for **core/nas** has been resolved","color":3066993}]}`)
+
+	msgs := e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+	if len(msgs) != 3 {
+		t.Fatalf("%d messages", len(msgs))
+	}
+	nasDown, webDown, nasUp := msgs[0].(map[string]any), msgs[1].(map[string]any), msgs[2].(map[string]any)
+	if nasDown["superseded_by"] != nasUp["id"] || webDown["superseded_by"] != nil {
+		t.Errorf("superseded_by: nas down %v, web down %v (nas up is %v)", nasDown["superseded_by"], webDown["superseded_by"], nasUp["id"])
+	}
+	if rp, _ := nasUp["replaces"].([]any); len(rp) != 1 || rp[0] != nasDown["id"] || nasUp["thread_key"] != "core/nas" || nasUp["tone"] != "success" {
+		t.Errorf("nas up = %v", nasUp)
+	}
+
+	// The native API takes the key as is.
+	nt := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"n","default_channel_id":%d}`, e.a.ID), 201)["secret"].(string)
+	for _, body := range []string{`{"title":"disk full","thread_key":"disk"}`, `{"title":"disk ok","thread_key":"disk"}`} {
+		if st, b := e.ingest("/api/v1/messages", body, map[string]string{"Authorization": "Bearer " + nt}); st != http.StatusCreated {
+			t.Fatalf("native: %d %s", st, b)
+		}
+	}
+	msgs = e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+	if last := msgs[len(msgs)-1].(map[string]any); len(last["replaces"].([]any)) != 1 {
+		t.Errorf("native thread = %v", last)
+	}
+	if st, _ := e.ingest(fmt.Sprintf("/api/webhooks/%v/%v?thread_from=colour", tok["webhook_id"], res["secret"]), `{"content":"x"}`, nil); st != http.StatusBadRequest {
+		t.Errorf("unknown thread_from: %d", st)
+	}
+}

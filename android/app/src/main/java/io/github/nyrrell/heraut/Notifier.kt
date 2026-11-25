@@ -61,6 +61,11 @@ class Notifier(private val context: Context) {
 
     /** Shows the "notify" event of the stream (delivery.Payload). */
     fun show(server: String, p: JSONObject) {
+        // The messages it supersedes (an alert, now resolved): their
+        // notifications give way to this one.
+        p.optJSONArray("rp")?.let { rp ->
+            for (i in 0 until rp.length()) nm.cancel(TAG_MESSAGE, rp.optLong(i).toInt())
+        }
         // The messages are on screen: they arrive live, as with Web Push presence.
         if (MainActivity.visible) return
         val mid = p.optLong("mid")

@@ -120,6 +120,7 @@ def build(
     footer=None,
     timestamp=False,
     dedupe_key=None,
+    thread_key=None,
 ):
     """Returns the JSON body of POST /api/v1/messages."""
     if priority and priority not in PRIORITIES:
@@ -133,7 +134,7 @@ def build(
     if not (title or message or embed):
         raise UsageError("nothing to send: give a title, a message or a description")
 
-    body = {"channel": channel, "priority": priority, "tone": tone, "sender": sender, "avatar": avatar, "content": message, "click_url": url, "dedupe_key": dedupe_key}
+    body = {"channel": channel, "priority": priority, "tone": tone, "sender": sender, "avatar": avatar, "content": message, "click_url": url, "dedupe_key": dedupe_key, "thread_key": thread_key}
     if embed:
         e = {
             "title": title,
@@ -247,6 +248,7 @@ def main(argv=None):
     p.add_argument("--footer")
     p.add_argument("--timestamp", action="store_true", help="show the current time in the embed")
     p.add_argument("--dedupe-key", help="send once: the same key is ignored afterwards")
+    p.add_argument("--thread", help="link to the earlier messages with this key in the channel (an alert, then its resolution)")
     p.add_argument("-q", "--quiet", action="store_true", help="print nothing on success")
     args = p.parse_args(argv)
 
@@ -274,6 +276,7 @@ def main(argv=None):
             footer=args.footer,
             timestamp=args.timestamp,
             dedupe_key=args.dedupe_key,
+            thread_key=args.thread,
         )
         base, token = load_config()
     except UsageError as e:

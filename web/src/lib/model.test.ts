@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, effectiveMode, emptyState, groups, load, prependOlder, setLatest, totalUnread, type State } from "./model";
+import { applyEvent, effectiveMode, emptyState, groups, load, prependOlder, setLatest, threads, totalUnread, type State } from "./model";
 import type { Bootstrap, ChannelState, Message } from "./types";
 
 function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
@@ -111,5 +111,36 @@ describe("model", () => {
     prependOlder(s, 2, [msg(3, 2), msg(4, 2), msg(5, 2)], false);
     expect(s.messages[2].messages.map((m) => m.id)).toEqual([3, 4, 5, 6]);
     expect(s.messages[2].more).toBe(false);
+  });
+});
+
+describe("threads", () => {
+  const ids = (s: ReturnType<typeof threads>) => s.map((t) => [t.message.id, t.earlier.map((m) => m.id)]);
+
+  it("folds superseded messages under the latest of their thread", () => {
+    const a = { ...msg(1, 2), superseded_by: 3 };
+    const b = msg(2, 2);
+    const c = { ...msg(3, 2), superseded_by: 4, replaces: [1] };
+    const d = { ...msg(4, 2), replaces: [3] };
+    expect(ids(threads([a, b, c, d]))).toEqual([
+      [2, []],
+      [4, [1, 3]],
+    ]);
+  });
+
+  it("keeps a message alone when its successor is not loaded", () => {
+    expect(ids(threads([{ ...msg(1, 2), superseded_by: 9 }, msg(2, 2)]))).toEqual([
+      [1, []],
+      [2, []],
+    ]);
+  });
+
+  it("links on message.created and unlinks on deletion", () => {
+    const s = boot();
+    setLatest(s, 2, [msg(6, 2)], false);
+    applyEvent(s, 11, { type: "message.created", data: { message: { ...msg(8, 2), replaces: [6] } } });
+    expect(ids(threads(s.messages[2].messages))).toEqual([[8, [6]]]);
+    applyEvent(s, 12, { type: "message.deleted", data: { id: 8, channel_id: 2 } });
+    expect(ids(threads(s.messages[2].messages))).toEqual([[6, []]]);
   });
 });

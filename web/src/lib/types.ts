@@ -64,6 +64,11 @@ export interface Message {
   author_icon?: string;
   author_emoji?: string;
   click_url?: string;
+  // Linked messages: a later message with the same thread key (an alert's
+  // "resolved") supersedes this one; replaces lists what it superseded.
+  thread_key?: string;
+  superseded_by?: number;
+  replaces?: number[];
   created_at: number;
 }
 

@@ -134,6 +134,10 @@ class NotifyTest(unittest.TestCase):
                 r = self.run_tool(tool, "--dedupe-key", "k1", "bonjour")
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertEqual(self.sent(), {"content": "bonjour", "dedupe_key": "k1"})
+                self.server.requests.clear()
+                r = self.run_tool(tool, "--thread", "nas", "revenu")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(self.sent(), {"content": "revenu", "thread_key": "nas"})
 
     def test_retry_then_success(self):
         for tool in TOOLS:

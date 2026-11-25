@@ -29,6 +29,9 @@ type Payload struct {
 	Unread  int    `json:"unread,omitempty"`
 	TS      int64  `json:"ts,omitempty"`
 	Test    bool   `json:"test,omitempty"`
+	// Replaces: the messages this one superseded (same thread), whose
+	// notifications the device removes. Ids only, sent in signal mode too.
+	Replaces []int64 `json:"rp,omitempty"`
 }
 
 // MessageURL is the stable deep link of a message.
@@ -36,7 +39,7 @@ func MessageURL(slug string, id int64) string { return fmt.Sprintf("/c/%s/m/%d",
 
 // BuildPayload makes the push payload of a message.
 func BuildPayload(m store.Message, ch store.Channel, level Level, unread int, mode string) ([]byte, error) {
-	p := Payload{V: 1, Message: m.ID, Channel: ch.ID, Level: level}
+	p := Payload{V: 1, Message: m.ID, Channel: ch.ID, Level: level, Replaces: m.Replaces}
 	if mode != store.PayloadSignal {
 		title, body := summary(m)
 		p.Name, p.Title, p.Body = ch.Name, title, truncate(body, BodyMax)

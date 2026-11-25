@@ -36,6 +36,7 @@ const (
 	maxContent    = 20000
 	maxAuthor     = 80
 	maxDedupeKey  = 128
+	maxThreadKey  = 128
 	burstPerToken = 20
 )
 
@@ -205,6 +206,7 @@ type submission struct {
 	clickURL  string
 	extras    json.RawMessage
 	dedupeKey string
+	threadKey string
 }
 
 // accept validates a submission, checks that the token may post to the
@@ -311,6 +313,7 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 		checkLen("content", sub.content, sub.maxContent),
 		checkLen(cmp.Or(sub.senderField, "sender"), sub.authorName, maxAuthor),
 		checkLen("dedupe_key", sub.dedupeKey, maxDedupeKey),
+		checkLen("thread_key", sub.threadKey, maxThreadKey),
 		checkURL("click_url", sub.clickURL),
 		checkURL("avatar_url", sub.authorIcon),
 	} {
@@ -328,7 +331,7 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 	return store.NewMessage{
 		Priority: sub.priority, Tone: sub.tone, Title: sub.title, Content: sub.content, ContentFormat: sub.contentFormat,
 		Embeds: embeds, AuthorName: sub.authorName, AuthorIcon: sub.authorIcon, AuthorEmoji: authorEmoji, ClickURL: sub.clickURL,
-		Extras: sub.extras, DedupeKey: sub.dedupeKey,
+		Extras: sub.extras, DedupeKey: sub.dedupeKey, ThreadKey: strings.TrimSpace(sub.threadKey),
 	}, nil
 }
 

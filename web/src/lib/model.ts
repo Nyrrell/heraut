@@ -109,13 +109,20 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         cm.messages.push(m);
         cm.messages.sort((a, b) => a.id - b.id);
       }
+      if (cm && m.replaces) {
+        for (const old of cm.messages) if (m.replaces.includes(old.id)) old.superseded_by = m.id;
+      }
       return "ok";
     }
     case "message.deleted": {
       const { id, channel_id } = ev.data;
       const ch = channelById(state, channel_id);
       const cm = state.messages[channel_id];
-      if (cm) cm.messages = cm.messages.filter((m) => m.id !== id);
+      if (cm) {
+        cm.messages = cm.messages.filter((m) => m.id !== id);
+        // The server unlinks them too: the previous message is the latest again.
+        for (const m of cm.messages) if (m.superseded_by === id) delete m.superseded_by;
+      }
       if (ch && id > ch.last_read_id && ch.unread > 0) ch.unread--;
       if (ch && id === ch.last_message_id) {
         // The new last message is only known if the channel is loaded.
@@ -185,4 +192,42 @@ export function refreshChannels(state: State, b: Bootstrap): void {
   for (const id of Object.keys(state.messages)) {
     if (!channelById(state, Number(id))) delete state.messages[Number(id)];
   }
+}
+
+// A message as shown in a channel: the latest of its thread, with the
+// earlier ones it superseded (oldest first), folded under it.
+export interface ThreadItem {
+  message: Message;
+  earlier: Message[];
+}
+
+// threads groups loaded messages (sorted by id) by thread: a superseded
+// message goes under the latest loaded message of its chain. One whose
+// successor is not loaded (deleted, or on another page) stays alone.
+export function threads(messages: Message[]): ThreadItem[] {
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  const head = (m: Message): Message => {
+    let cur = m;
+    for (let i = 0; i < 1000 && cur.superseded_by !== undefined; i++) {
+      const next = byId.get(cur.superseded_by);
+      if (!next) break;
+      cur = next;
+    }
+    return cur;
+  };
+  const items = new Map<number, ThreadItem>();
+  const out: ThreadItem[] = [];
+  for (const m of messages) {
+    const h = head(m);
+    if (h === m) {
+      const item = items.get(m.id) ?? { message: m, earlier: [] };
+      items.set(m.id, item);
+      out.push(item);
+    } else {
+      const item = items.get(h.id) ?? { message: h, earlier: [] };
+      items.set(h.id, item);
+      item.earlier.push(m);
+    }
+  }
+  return out;
 }

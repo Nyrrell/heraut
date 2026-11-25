@@ -35,6 +35,8 @@ usage: notify [options] [MESSAGE]
       --footer TEXT         footer of the embed
       --timestamp           show the current time in the embed footer
       --dedupe-key KEY      send once: the same key is ignored afterwards
+      --thread KEY          link to the earlier messages with this key in the
+                            channel (an alert, then its resolution)
   -q, --quiet               print nothing on success (default prints the id)
   -h, --help
 
@@ -91,7 +93,7 @@ is_url() { [[ $1 =~ ^https?://[^[:space:]]+$ ]]; }
 # --- arguments ---
 
 channel="" priority="" tone="" sender="" avatar="" title="" message="" description="" color="" url=""
-image="" thumbnail="" author="" footer="" timestamp="" dedupe="" quiet=""
+image="" thumbnail="" author="" footer="" timestamp="" dedupe="" thread="" quiet=""
 fields=()
 embed=""
 
@@ -116,6 +118,7 @@ while [[ $# -gt 0 ]]; do
 	--footer) need "$@"; footer=$2; embed=1; shift 2 ;;
 	--timestamp) timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ); embed=1; shift ;;
 	--dedupe-key) need "$@"; dedupe=$2; shift 2 ;;
+	--thread) need "$@"; thread=$2; shift 2 ;;
 	-q | --quiet) quiet=1; shift ;;
 	-h | --help) usage; exit 0 ;;
 	--) shift; break ;;
@@ -197,6 +200,7 @@ add_str body avatar "$avatar"
 add_str body content "$message"
 add_str body click_url "$url"
 add_str body dedupe_key "$dedupe"
+add_str body thread_key "$thread"
 if [[ -n $embed ]]; then
 	e=""
 	add_str e title "$title"

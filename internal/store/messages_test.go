@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 )
 
@@ -134,5 +135,60 @@ func TestDeleteChannelDeletesMessages(t *testing.T) {
 	}
 	if _, err := s.MessageByID(ctx, c.Message.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("message survived its channel: %v", err)
+	}
+}
+
+// TestThreads: a message supersedes the latest ones of its thread in its
+// channel only, and the link goes away with the newer message.
+func TestThreads(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	a, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A"})
+	b, _ := s.CreateChannel(ctx, NewChannel{Slug: "b", Name: "B"})
+	send := func(ch Channel, key string) Message {
+		t.Helper()
+		c, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, Priority: PriorityNormal, Title: "x", ThreadKey: key})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message
+	}
+	get := func(id int64) Message {
+		t.Helper()
+		m, err := s.MessageByID(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+
+	down := send(a, "nas")
+	other := send(b, "nas") // another channel: its own thread
+	unrelated := send(a, "")
+	up := send(a, "nas")
+	if !slices.Equal(up.Replaces, []int64{down.ID}) {
+		t.Errorf("up replaces %v, want [%d]", up.Replaces, down.ID)
+	}
+	if m := get(down.ID); m.SupersededBy == nil || *m.SupersededBy != up.ID {
+		t.Errorf("down superseded by %v, want %d", m.SupersededBy, up.ID)
+	}
+	if get(other.ID).SupersededBy != nil || get(unrelated.ID).SupersededBy != nil {
+		t.Error("a message outside the thread was superseded")
+	}
+	if m := get(up.ID); m.ThreadKey != "nas" || !slices.Equal(m.Replaces, []int64{down.ID}) || m.SupersededBy != nil {
+		t.Errorf("up = %+v", m)
+	}
+
+	// Only the latest is superseded again.
+	again := send(a, "nas")
+	if !slices.Equal(again.Replaces, []int64{up.ID}) {
+		t.Errorf("again replaces %v, want [%d]", again.Replaces, up.ID)
+	}
+	// Deleting the newest brings the previous one back as the latest.
+	if err := s.DeleteMessage(ctx, again.ID); err != nil {
+		t.Fatal(err)
+	}
+	if get(up.ID).SupersededBy != nil {
+		t.Error("up still superseded after the newer message was deleted")
 	}
 }

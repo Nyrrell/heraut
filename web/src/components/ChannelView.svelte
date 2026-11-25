@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
-  import { effectiveMode } from "../lib/model";
+  import { effectiveMode, threads } from "../lib/model";
   import { cssColor, dayLabel, sameDay } from "../lib/format";
   import type { ChannelState } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
+  import ThreadEarlier from "./ThreadEarlier.svelte";
 
   let { channel }: { channel: ChannelState } = $props();
 
@@ -13,6 +14,8 @@
   let visible = $state(document.visibilityState === "visible" && document.hasFocus());
 
   const cm = $derived(app.state.messages[channel.id]);
+  // Superseded messages (same thread) are folded under the latest one.
+  const items = $derived(cm ? threads(cm.messages) : []);
   const mode = $derived(effectiveMode(app.state, channel));
   // The "new messages" line stays where it was when the channel opened.
   // svelte-ignore state_referenced_locally
@@ -115,8 +118,9 @@
       {:else}
         <p class="hint start">Début du salon <strong>{channel.name}</strong>.</p>
       {/if}
-      {#each cm.messages as m, i (m.id)}
-        {@const prev = cm.messages[i - 1]}
+      {#each items as item, i (item.message.id)}
+        {@const m = item.message}
+        {@const prev = items[i - 1]?.message}
         {#if !prev || !sameDay(prev.created_at, m.created_at)}
           <div class="day"><span>{dayLabel(m.created_at)}</span></div>
         {/if}
@@ -124,6 +128,9 @@
           <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
         {/if}
         <MessageItem message={m} />
+        {#if item.earlier.length > 0}
+          <ThreadEarlier latest={m} earlier={item.earlier} />
+        {/if}
       {/each}
       {#if cm.messages.length === 0}
         <p class="hint">Aucun message pour l'instant.</p>
