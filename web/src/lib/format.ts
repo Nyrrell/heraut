@@ -79,3 +79,15 @@ export function discordTime(ms: number, style: TimeStyle, now: number = Date.now
   const text = style === "R" ? relativeTime(ms, now) : timeStyles[style].format(new Date(ms));
   return { text, title: fullDate(ms) };
 }
+
+// duration writes a length of time briefly: "moins d'une minute",
+// "12 min", "2 h 05", "3 j 4 h".
+export function duration(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "moins d'une minute";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ${String(min % 60).padStart(2, "0")}`;
+  const d = Math.floor(h / 24);
+  return h % 24 ? `${d} j ${h % 24} h` : `${d} j`;
+}

@@ -3,7 +3,8 @@
   // folded under the latest one. Opened by itself when a link points to one
   // of them.
   import { app } from "../lib/app.svelte";
-  import { shortDate } from "../lib/format";
+  import { duration, shortDate } from "../lib/format";
+  import { outage } from "../lib/model";
   import type { Message } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
 
@@ -12,9 +13,12 @@
   // svelte-ignore state_referenced_locally
   let open = $state(earlier.some((m) => m.id === app.route.message));
 
+  // A resolution says how long the trouble lasted, which tools such as
+  // Gatus do not.
+  const lasted = $derived(outage({ message: latest, earlier }));
   const label = $derived(
     (earlier.length === 1 ? "1 message précédent" : `${earlier.length} messages précédents`) +
-      (latest.tone === "success" ? " · résolu" : ""),
+      (lasted !== null ? ` · rétabli après ${duration(lasted)}` : latest.tone === "success" ? " · résolu" : ""),
   );
   const since = $derived(shortDate(earlier[0].created_at));
 </script>

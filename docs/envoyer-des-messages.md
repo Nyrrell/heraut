@@ -118,9 +118,13 @@ qu'une fois par jour.
 Avec `thread_key`, une alerte et son retour à la normale forment un fil :
 le nouveau message **remplace** les précédents de même clé dans le salon.
 
-- Les deux messages restent. L'ancien est replié sous le nouveau
-  (« 1 message précédent · résolu » si le nouveau a la tonalité
-  `success`), et se déplie d'un clic.
+- Les deux messages restent. L'ancien est replié sous le nouveau, et se
+  déplie d'un clic.
+- Un nouveau message de tonalité `success` marque la **résolution** :
+  Héraut affiche la durée de la panne, du premier message d'alerte à la
+  résolution (« 1 message précédent · rétabli après 12 min »). Pense donc
+  à `--tone success` sur le message de retour à la normale ; pour un
+  webhook Discord, un embed vert suffit.
 - La notification de l'ancien disparaît, dans l'app Android comme dans le
   navigateur : seule celle du nouveau reste.
 - La clé est propre au salon, pas au token : deux scripts peuvent

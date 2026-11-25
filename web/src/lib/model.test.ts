@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, effectiveMode, emptyState, groups, load, prependOlder, setLatest, threads, totalUnread, type State } from "./model";
+import { applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, threads, totalUnread, type State } from "./model";
 import type { Bootstrap, ChannelState, Message } from "./types";
 
 function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
@@ -142,5 +142,18 @@ describe("threads", () => {
     expect(ids(threads(s.messages[2].messages))).toEqual([[8, [6]]]);
     applyEvent(s, 12, { type: "message.deleted", data: { id: 8, channel_id: 2 } });
     expect(ids(threads(s.messages[2].messages))).toEqual([[6, []]]);
+  });
+});
+
+describe("outage", () => {
+  const at = (id: number, min: number, tone?: Message["tone"]): Message => ({ ...msg(id, 2), created_at: min * 60_000, tone });
+  it("measures from the first alert of the last run to the resolution", () => {
+    // down, up, down, still down, up: the second outage only.
+    const item = { message: at(5, 50, "success"), earlier: [at(1, 0, "error"), at(2, 5, "success"), at(3, 20, "error"), at(4, 30, "error")] };
+    expect(outage(item)).toBe(30 * 60_000);
+  });
+  it("is null without a resolution or an alert before it", () => {
+    expect(outage({ message: at(2, 10, "error"), earlier: [at(1, 0, "error")] })).toBeNull();
+    expect(outage({ message: at(2, 10, "success"), earlier: [at(1, 0, "success")] })).toBeNull();
   });
 });

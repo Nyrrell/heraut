@@ -231,3 +231,16 @@ export function threads(messages: Message[]): ThreadItem[] {
   }
   return out;
 }
+
+// outage is how long the trouble a resolved thread reports lasted: from
+// the first message of its last run of alerts (after any earlier
+// resolution) to the resolution. null when the latest message is not a
+// resolution (tone success) or nothing went wrong before it.
+export function outage(item: ThreadItem): number | null {
+  if (item.message.tone !== "success") return null;
+  let start: number | null = null;
+  for (let i = item.earlier.length - 1; i >= 0 && item.earlier[i].tone !== "success"; i--) {
+    start = item.earlier[i].created_at;
+  }
+  return start === null ? null : item.message.created_at - start;
+}

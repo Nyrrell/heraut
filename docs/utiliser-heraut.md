@@ -45,8 +45,9 @@ qu'ouvre une notification.
 
 Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
 puis son retour à la normale, s'affichent en un seul : le plus récent,
-avec les précédents repliés dessous (« 1 message précédent · résolu »).
-Un clic les déplie.
+avec les précédents repliés dessous. Un clic les déplie. Quand le dernier
+message annonce la résolution, la durée de la panne s'affiche
+(« 2 messages précédents · rétabli après 12 min »).
 
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.

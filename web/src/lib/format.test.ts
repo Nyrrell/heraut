@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cssColor, dayLabel, discordTime, relativeTime, shortDate } from "./format";
+import { cssColor, dayLabel, discordTime, duration, relativeTime, shortDate } from "./format";
 import { channelPath, parseRoute, settingsPath } from "./router";
 
 describe("format", () => {
@@ -57,5 +57,16 @@ describe("Discord timestamps", () => {
     expect(discordTime(ms, "f").text).toBe("21 novembre 2026 à 14:05");
     expect(discordTime(ms, "F").text).toBe("samedi 21 novembre 2026 à 14:05");
     expect(discordTime(ms, "R", ms + 60_000).text).toBe("il y a 1 minute");
+  });
+});
+
+describe("duration", () => {
+  it("writes short lengths of time", () => {
+    const m = 60_000;
+    expect(duration(30_000)).toBe("moins d'une minute");
+    expect(duration(12 * m)).toBe("12 min");
+    expect(duration(125 * m)).toBe("2 h 05");
+    expect(duration((3 * 24 + 4) * 60 * m)).toBe("3 j 4 h");
+    expect(duration(2 * 24 * 60 * m)).toBe("2 j");
   });
 });
