@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import org.json.JSONObject
 
 /**
@@ -51,8 +50,9 @@ class Notifier(private val context: Context) {
         )
     }
 
-    private fun open(server: String, path: String, requestCode: Int): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(server + path)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun open(path: String, requestCode: Int): PendingIntent {
+        // Opens the message in the app (MainActivity's WebView).
+        val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_PATH, path)
         return PendingIntent.getActivity(
             context, requestCode, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -61,6 +61,8 @@ class Notifier(private val context: Context) {
 
     /** Shows the "notify" event of the stream (delivery.Payload). */
     fun show(server: String, p: JSONObject) {
+        // The messages are on screen: they arrive live, as with Web Push presence.
+        if (MainActivity.visible) return
         val mid = p.optLong("mid")
         val cid = p.optLong("cid")
         val level = p.optString("level", "normal")
@@ -87,7 +89,7 @@ class Notifier(private val context: Context) {
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setGroup(group)
-            .setContentIntent(open(server, url, mid.toInt()))
+            .setContentIntent(open(url, mid.toInt()))
             .build()
         nm.notify(TAG_MESSAGE, mid.toInt(), n)
 
@@ -104,7 +106,7 @@ class Notifier(private val context: Context) {
             .setGroupSummary(true)
             .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)
-            .setContentIntent(open(server, channelPath, -cid.toInt() - 1))
+            .setContentIntent(open(channelPath, -cid.toInt() - 1))
             .build()
         nm.notify(TAG_SUMMARY, cid.toInt(), summary)
     }

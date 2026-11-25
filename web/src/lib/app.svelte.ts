@@ -2,6 +2,7 @@
 
 import { api, ApiError, errorText, Unauthorized } from "./api";
 import * as model from "./model";
+import { bridge, inApp } from "./native";
 import * as offline from "./offline";
 import * as push from "./push";
 import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
@@ -49,6 +50,8 @@ class App {
       if (d?.type === "navigate" && typeof d.url === "string" && d.url.startsWith("/")) this.navigate(d.url);
     });
     void push.registerWorker();
+    // The app calls it when a notification is tapped while it is open.
+    if (inApp) window.herautNavigate = (path) => path.startsWith("/") && this.navigate(path);
     // Keep a copy of the state for offline starts (debounced).
     $effect.root(() => {
       $effect(() => {
@@ -63,6 +66,7 @@ class App {
 
   // #ready runs once the session is known to be valid.
   #ready(): void {
+    if (inApp) return; // the app shows the notifications itself
     this.#presence ??= push.trackPresence();
     void push.ensure().catch(() => undefined);
   }
@@ -101,6 +105,8 @@ class App {
       this.#presence?.();
       this.#presence = null;
       void offline.clear(); // nothing readable stays without a session
+      // In the app, the pairing is the login: it opens a new session.
+      bridge?.relogin();
       return;
     }
     this.phase = "error";

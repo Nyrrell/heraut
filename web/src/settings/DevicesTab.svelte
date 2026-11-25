@@ -1,11 +1,13 @@
 <script lang="ts">
-  // Devices: rename, revoke, and pair the Android apps (heraut's, Gotify's).
+  // Devices: rename, revoke, and pair heraut's Android app. (The Gotify app,
+  // during the migration, is paired with `heraut admin device pair-gotify`.)
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { fullDate, shortDate } from "../lib/format";
   import { deviceKindLabel, type Usage } from "../lib/settings";
   import type { DeviceInfo } from "../lib/types";
+  import { inApp } from "../lib/native";
   import SecretBox from "./SecretBox.svelte";
 
   let devices = $state<DeviceInfo[] | null>(null);
@@ -15,8 +17,6 @@
   let revoking = $state<number | null>(null);
   let showRevoked = $state(false);
 
-  let pairName = $state("Téléphone (Gotify)");
-  let pairing = $state<{ items: Usage[]; expires: number } | null>(null);
   let nativeName = $state("Téléphone");
   // The APK on offer (null: none, or not loaded yet).
   let nativeApp = $state<{ version_name: string; size: number; url: string } | null>(null);
@@ -65,23 +65,6 @@
       return;
     }
     await load();
-  }
-
-  async function pair(e: SubmitEvent) {
-    e.preventDefault();
-    try {
-      const res = await api.pairingCode("gotify", pairName);
-      pairing = {
-        expires: res.expires_at,
-        items: [
-          { label: "URL du serveur", text: location.origin },
-          { label: "Mot de passe (code d'appairage)", text: res.code },
-        ],
-      };
-      error = null;
-    } catch (err) {
-      error = app.failed(err);
-    }
   }
 
   async function pairNative(e: SubmitEvent) {
@@ -186,11 +169,13 @@
   {/if}
 </section>
 
+<!-- Hidden in the app itself: it is already installed and paired. -->
+{#if !inApp}
 <section>
   <h2>Connecter l'app Héraut (Android)</h2>
   <p class="hint-text">
-    L'application Android reçoit les notifications même téléphone en veille, par une connexion qu'elle garde ouverte
-    avec le serveur. Dans l'app, saisis l'URL du serveur et le code ci-dessous. Si tu ouvres cette page sur le téléphone,
+    L'application Android affiche Héraut en plein écran et reçoit les notifications même téléphone en veille, par une
+    connexion qu'elle garde ouverte avec le serveur. Dans l'app, saisis l'URL du serveur et le code ci-dessous. Si tu ouvres cette page sur le téléphone,
     le bouton « Ouvrir dans l'app » remplit tout. Le code ne sert qu'une fois et expire au bout de 10 minutes.
   </p>
   {#if nativeApp}
@@ -217,28 +202,7 @@
     </form>
   {/if}
 </section>
-
-<section>
-  <h2>Connecter l'app Gotify</h2>
-  <p class="hint-text">
-    Dans l'application Android Gotify : saisis l'URL du serveur, n'importe quel nom d'utilisateur, et le code ci-dessous
-    comme mot de passe. Le code ne sert qu'une fois et expire au bout de 10 minutes. Il faut que la compatibilité
-    Gotify soit activée sur le serveur (<span class="mono">HERAUT_GOTIFY_CLIENT_COMPAT=true</span>).
-  </p>
-  {#if pairing}
-    <SecretBox
-      title="Code d'appairage"
-      items={pairing.items}
-      note="Valable jusqu'à {shortDate(pairing.expires)}, une seule fois."
-      close={() => ((pairing = null), void load())}
-    />
-  {:else}
-    <form class="pair" onsubmit={pair}>
-      <input bind:value={pairName} maxlength="100" aria-label="Nom de l'appareil" required />
-      <button class="btn primary" type="submit">Générer un code</button>
-    </form>
-  {/if}
-</section>
+{/if}
 
 <style>
   section + section {

@@ -229,6 +229,24 @@ func (s *Service) openWebSession(w http.ResponseWriter, r *http.Request, deviceN
 	return dev, nil
 }
 
+// AppCookie is a session cookie for the Android app to set in its WebView.
+type AppCookie struct {
+	Name   string
+	Value  string
+	MaxAge time.Duration
+}
+
+// OpenAppWebSession gives a paired Android device a cookie session, so the
+// web client in the app's WebView runs as that same device (its channel
+// settings, its revocation). It replaces the device's previous one.
+func (s *Service) OpenAppWebSession(ctx context.Context, deviceID int64, userAgent string) (AppCookie, error) {
+	token := tokens.NewSecret("hs")
+	if _, err := s.store.ReplaceCookieSession(ctx, deviceID, tokens.Hash(token), s.now().Add(sessionTTL), userAgent); err != nil {
+		return AppCookie{}, err
+	}
+	return AppCookie{Name: sessionCookie, Value: token, MaxAge: sessionTTL}, nil
+}
+
 // defaultDeviceName names a browser from its User-Agent, roughly: the
 // owner renames it later in the device list.
 func defaultDeviceName(userAgent string) string {

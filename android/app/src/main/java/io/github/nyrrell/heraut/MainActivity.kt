@@ -1,91 +1,182 @@
 package io.github.nyrrell.heraut
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.view.View
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import java.io.IOException
 import kotlin.concurrent.thread
 
 /**
- * The only screen: pairing, connection state, and the settings that make
- * notifications reliable (permission, battery optimization). The messages
- * themselves are read in the web client ("Ouvrir Héraut").
+ * The messages: heraut's web client in a WebView, signed in as this paired
+ * device (the pairing is the login, no identity provider in the app).
+ * Notifications come from StreamService, not from Web Push; while this
+ * screen is shown they are not displayed, the messages arrive live.
  */
 class MainActivity : Activity() {
+    companion object {
+        const val EXTRA_PATH = "path"
+        const val EXTRA_JUST_PAIRED = "just_paired"
+
+        /** True while the messages are on screen (Notifier stays quiet). */
+        @Volatile
+        var visible = false
+            private set
+
+        /** Forgets the WebView's session (unpairing, revocation). */
+        fun clearWebSession() {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+        }
+    }
+
     private lateinit var prefs: Prefs
-    private val statusListener: (StreamService.Status) -> Unit = { render() }
+    private lateinit var web: WebView
+    private var loadedServer = ""
+    private var lastRelogin = 0L
 
-    private val status by lazy { findViewById<TextView>(R.id.status) }
-    private val detail by lazy { findViewById<TextView>(R.id.detail) }
-    private val server by lazy { findViewById<EditText>(R.id.server) }
-    private val code by lazy { findViewById<EditText>(R.id.code) }
-    private val pairButton by lazy { findViewById<Button>(R.id.pair) }
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         prefs = Prefs(this)
         Notifier(this).createChannels()
 
-        findViewById<TextView>(R.id.version).text =
-            "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
-        server.setText(prefs.server)
-        pairButton.setOnClickListener { pair() }
-        findViewById<Button>(R.id.batteryButton).setOnClickListener {
-            startActivity(
-                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
-            )
+        web = WebView(this)
+        web.setBackgroundColor(Color.parseColor("#313338")) // the web client's dark background
+        web.fitsSystemWindows = true
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true // the client's offline copy (IndexedDB) and choices
+            setSupportZoom(false)
+            userAgentString = "$userAgentString HerautApp/${BuildConfig.VERSION_NAME}"
         }
-        findViewById<Button>(R.id.notifSettings).setOnClickListener {
-            startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            )
+        web.addJavascriptInterface(Bridge(), "HerautApp")
+        web.webViewClient = object : WebViewClient() {
+            // heraut's own pages stay in the app; links of the messages open
+            // in the browser.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                if (sameOrigin(uri)) return false
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) {
+                }
+                return true
+            }
         }
-        findViewById<Button>(R.id.openWeb).setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.server + "/")))
-        }
-        findViewById<Button>(R.id.unpair).setOnClickListener { unpair() }
-        handleLink(intent)
+        setContentView(web)
         askNotificationPermission()
+        if (savedInstanceState != null && web.restoreState(savedInstanceState) != null) loadedServer = prefs.server
+        handle(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleLink(intent)
+        setIntent(intent)
+        handle(intent)
     }
 
     override fun onResume() {
         super.onResume()
-        StreamService.addListener(statusListener)
-        if (prefs.paired) {
-            StreamService.start(this)
-            Updater.check(this)
+        if (!prefs.paired) {
+            // First start, or revoked: the pairing screen, which comes
+            // back here once paired (back from it leaves the app).
+            startActivity(Intent(this, SetupActivity::class.java))
+            finish()
+            return
         }
-        render()
+        visible = true
+        StreamService.start(this)
+        Updater.check(this)
+        if (loadedServer != prefs.server) load("/")
     }
 
     override fun onPause() {
-        StreamService.removeListener(statusListener)
+        visible = false
+        CookieManager.getInstance().flush()
         super.onPause()
     }
 
-    /** heraut://pair?server=…&code=… (button of the web settings). */
-    private fun handleLink(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme != "heraut" || uri.host != "pair") return
-        uri.getQueryParameter("server")?.let { server.setText(it) }
-        uri.getQueryParameter("code")?.let { code.setText(it) }
-        if (!prefs.paired) pair()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    @Deprecated("Back gesture: the web client's history first.")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_JUST_PAIRED, false) == true) {
+            intent.removeExtra(EXTRA_JUST_PAIRED)
+            askBatteryExemption()
+        }
+        val path = intent?.getStringExtra(EXTRA_PATH) ?: return
+        intent.removeExtra(EXTRA_PATH)
+        if (!path.startsWith("/") || !prefs.paired) return
+        if (loadedServer == prefs.server) {
+            // Already loaded: the client navigates without reloading.
+            val quoted = org.json.JSONObject.quote(path)
+            web.evaluateJavascript(
+                "window.herautNavigate ? window.herautNavigate($quoted) : location.assign($quoted)", null,
+            )
+        } else {
+            load(path)
+        }
+    }
+
+    /** Loads a page of heraut, with a session cookie (asked for if missing). */
+    private fun load(path: String) {
+        val server = prefs.server
+        if (server.isEmpty()) return
+        loadedServer = server
+        if (CookieManager.getInstance().getCookie(server)?.contains("__Host-heraut_session=") == true) {
+            web.loadUrl(server + path)
+            return
+        }
+        openSession { web.loadUrl(server + path) }
+    }
+
+    /**
+     * Asks the server for a session cookie for the WebView, then runs [then]
+     * on the main thread. Unreachable server: [then] runs anyway, the web
+     * client shows its offline copy.
+     */
+    private fun openSession(then: () -> Unit) {
+        val server = prefs.server
+        val token = prefs.token
+        thread {
+            val cookie = try {
+                Api.webSession(server, token).cookie
+            } catch (_: IOException) {
+                null
+            }
+            runOnUiThread {
+                if (cookie != null) {
+                    CookieManager.getInstance().setCookie(server, cookie)
+                    CookieManager.getInstance().flush()
+                }
+                then()
+            }
+        }
+    }
+
+    private fun sameOrigin(uri: Uri): Boolean {
+        val s = Uri.parse(prefs.server)
+        return uri.scheme == s.scheme && uri.host == s.host && uri.port == s.port
     }
 
     private fun askNotificationPermission() {
@@ -96,86 +187,29 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun pair() {
-        val url = Api.normalizeServer(server.text.toString())
-        val typed = code.text.toString().trim()
-        if (typed.isEmpty() || url == "https://") {
-            detail.text = "Saisis l'adresse du serveur et le code."
-            return
+    private fun askBatteryExemption() {
+        if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) return
+        startActivity(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        )
+    }
+
+    /** window.HerautApp in the web client (web/src/lib/native.ts). */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun openSettings() {
+            runOnUiThread { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
         }
-        pairButton.isEnabled = false
-        detail.text = "Appairage…"
-        val model = listOf(Build.MANUFACTURER, Build.MODEL).distinct().joinToString(" ")
-        thread {
-            val result = try {
-                Result.success(Api.pair(url, typed, model))
-            } catch (e: IOException) {
-                Result.failure(e)
-            }
+
+        /** The session expired or was closed: a new one, then a reload. */
+        @JavascriptInterface
+        fun relogin() {
             runOnUiThread {
-                pairButton.isEnabled = true
-                result.onSuccess {
-                    prefs.server = url
-                    prefs.token = it.token
-                    prefs.deviceName = it.deviceName
-                    prefs.lastEventId = ""
-                    code.setText("")
-                    StreamService.start(this)
-                    if (!batteryExempt()) {
-                        // Without it, Doze cuts the connection: ask right away.
-                        startActivity(
-                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
-                        )
-                    }
-                }.onFailure {
-                    detail.text = (it as? Api.ApiException)?.message
-                        ?: "Serveur injoignable : ${it.message}"
-                }
-                render()
+                val now = System.currentTimeMillis()
+                if (now - lastRelogin < 30_000 || !prefs.paired) return@runOnUiThread // no loop if refused
+                lastRelogin = now
+                openSession { web.reload() }
             }
-        }
-    }
-
-    private fun unpair() {
-        val s = prefs.server
-        val t = prefs.token
-        StreamService.stop(this)
-        prefs.clearPairing()
-        thread { Api.unpair(s, t) }
-        detail.text = "Téléphone déconnecté et révoqué sur le serveur."
-        render()
-    }
-
-    private fun batteryExempt() =
-        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
-
-    private fun render() {
-        val paired = prefs.paired
-        findViewById<View>(R.id.pairForm).visibility = if (paired) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.pairedPanel).visibility = if (paired) View.VISIBLE else View.GONE
-        val exempt = batteryExempt()
-        findViewById<View>(R.id.battery).visibility = if (exempt) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.batteryButton).visibility = if (exempt) View.GONE else View.VISIBLE
-
-        val st = StreamService.status
-        val host = prefs.server.substringAfter("://")
-        val (text, color) = when {
-            !paired && st.state == StreamService.State.REVOKED ->
-                "Appareil révoqué sur le serveur" to R.color.danger
-            !paired -> "Pas encore appairé" to R.color.warn
-            st.state == StreamService.State.CONNECTED -> "Connecté à $host" to R.color.ok
-            st.state == StreamService.State.WAITING -> "Hors ligne (${st.detail})" to R.color.danger
-            else -> "Connexion à $host…" to R.color.warn
-        }
-        status.text = "●  $text"
-        status.setTextColor(getColor(color))
-        if (paired) detail.text = "Appareil : ${prefs.deviceName}"
-
-        val latest = Updater.latest
-        findViewById<TextView>(R.id.update).text = when {
-            latest == null -> ""
-            latest.versionCode > BuildConfig.VERSION_CODE -> "Mise à jour ${latest.versionName} en cours d'installation…"
-            else -> "À jour (le serveur propose la version ${latest.versionName})."
         }
     }
 }

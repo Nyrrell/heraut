@@ -1,0 +1,183 @@
+package io.github.nyrrell.heraut
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import java.io.IOException
+import kotlin.concurrent.thread
+
+/**
+ * The app's own screen: pairing, connection state, and the settings that
+ * make notifications reliable (permission, battery optimization). Shown at
+ * first start, then from the web client's settings (MainActivity's bridge).
+ */
+class SetupActivity : Activity() {
+    private lateinit var prefs: Prefs
+    private val statusListener: (StreamService.Status) -> Unit = { render() }
+
+    private val status by lazy { findViewById<TextView>(R.id.status) }
+    private val detail by lazy { findViewById<TextView>(R.id.detail) }
+    private val server by lazy { findViewById<EditText>(R.id.server) }
+    private val code by lazy { findViewById<EditText>(R.id.code) }
+    private val pairButton by lazy { findViewById<Button>(R.id.pair) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_setup)
+        prefs = Prefs(this)
+        Notifier(this).createChannels()
+
+        findViewById<TextView>(R.id.version).text =
+            "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        server.setText(prefs.server)
+        pairButton.setOnClickListener { pair() }
+        findViewById<Button>(R.id.batteryButton).setOnClickListener {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+            )
+        }
+        findViewById<Button>(R.id.notifSettings).setOnClickListener {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+        }
+        findViewById<Button>(R.id.openWeb).setOnClickListener { finish() }
+        findViewById<Button>(R.id.unpair).setOnClickListener { unpair() }
+        handleLink(intent)
+        askNotificationPermission()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        StreamService.addListener(statusListener)
+        if (prefs.paired) {
+            StreamService.start(this)
+            Updater.check(this)
+        }
+        render()
+    }
+
+    override fun onPause() {
+        StreamService.removeListener(statusListener)
+        super.onPause()
+    }
+
+    /** heraut://pair?server=…&code=… (button of the web settings). */
+    private fun handleLink(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "heraut" || uri.host != "pair") return
+        uri.getQueryParameter("server")?.let { server.setText(it) }
+        uri.getQueryParameter("code")?.let { code.setText(it) }
+        if (!prefs.paired) pair()
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+
+    private fun pair() {
+        val url = Api.normalizeServer(server.text.toString())
+        val typed = code.text.toString().trim()
+        if (typed.isEmpty() || url == "https://") {
+            detail.text = "Saisis l'adresse du serveur et le code."
+            return
+        }
+        pairButton.isEnabled = false
+        detail.text = "Appairage…"
+        val model = listOf(Build.MANUFACTURER, Build.MODEL).distinct().joinToString(" ")
+        thread {
+            val result = try {
+                Result.success(Api.pair(url, typed, model))
+            } catch (e: IOException) {
+                Result.failure(e)
+            }
+            runOnUiThread {
+                pairButton.isEnabled = true
+                result.onSuccess {
+                    prefs.server = url
+                    prefs.token = it.token
+                    prefs.deviceName = it.deviceName
+                    prefs.lastEventId = ""
+                    code.setText("")
+                    StreamService.start(this)
+                    // On to the messages; MainActivity asks for the battery
+                    // exemption (without it, Doze cuts the connection).
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            .putExtra(MainActivity.EXTRA_JUST_PAIRED, true)
+                    )
+                    finish()
+                    return@runOnUiThread
+                }.onFailure {
+                    detail.text = (it as? Api.ApiException)?.message
+                        ?: "Serveur injoignable : ${it.message}"
+                }
+                render()
+            }
+        }
+    }
+
+    private fun unpair() {
+        val s = prefs.server
+        val t = prefs.token
+        StreamService.stop(this)
+        prefs.clearPairing()
+        MainActivity.clearWebSession()
+        thread { Api.unpair(s, t) }
+        detail.text = "Téléphone déconnecté et révoqué sur le serveur."
+        render()
+    }
+
+    private fun batteryExempt() =
+        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    private fun render() {
+        val paired = prefs.paired
+        findViewById<View>(R.id.pairForm).visibility = if (paired) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.pairedPanel).visibility = if (paired) View.VISIBLE else View.GONE
+        val exempt = batteryExempt()
+        findViewById<View>(R.id.battery).visibility = if (exempt) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.batteryButton).visibility = if (exempt) View.GONE else View.VISIBLE
+
+        val st = StreamService.status
+        val host = prefs.server.substringAfter("://")
+        val (text, color) = when {
+            !paired && st.state == StreamService.State.REVOKED ->
+                "Appareil révoqué sur le serveur" to R.color.danger
+            !paired -> "Pas encore appairé" to R.color.warn
+            st.state == StreamService.State.CONNECTED -> "Connecté à $host" to R.color.ok
+            st.state == StreamService.State.WAITING -> "Hors ligne (${st.detail})" to R.color.danger
+            else -> "Connexion à $host…" to R.color.warn
+        }
+        status.text = "●  $text"
+        status.setTextColor(getColor(color))
+        if (paired) detail.text = "Appareil : ${prefs.deviceName}"
+
+        val latest = Updater.latest
+        findViewById<TextView>(R.id.update).text = when {
+            latest == null -> ""
+            latest.versionCode > BuildConfig.VERSION_CODE -> "Mise à jour ${latest.versionName} en cours d'installation…"
+            else -> "À jour (le serveur propose la version ${latest.versionName})."
+        }
+    }
+}

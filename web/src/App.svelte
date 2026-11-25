@@ -3,6 +3,7 @@
   import { app } from "./lib/app.svelte";
   import { totalUnread } from "./lib/model";
   import { LOGIN_URL } from "./lib/api";
+  import { inApp } from "./lib/native";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
@@ -26,8 +27,14 @@
   <div class="center">
     <div class="card">
       <h1>Héraut</h1>
-      <p class="muted">Aucune session ouverte sur cet appareil.</p>
-      <a class="button" href={LOGIN_URL}>Se connecter avec Authelia</a>
+      {#if inApp}
+        <!-- The app is asked for a new session (app.svelte.ts), then reloads. -->
+        <p class="muted">Reconnexion au serveur…</p>
+        <button class="button" onclick={() => window.HerautApp?.openSettings()}>Réglages de l'app</button>
+      {:else}
+        <p class="muted">Aucune session ouverte sur cet appareil.</p>
+        <a class="button" href={LOGIN_URL}>Se connecter avec Authelia</a>
+      {/if}
     </div>
   </div>
 {:else if app.phase === "error"}

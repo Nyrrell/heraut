@@ -8,6 +8,8 @@
   import { cssColor } from "../lib/format";
   import { deviceKindLabel, MODE_HINTS, MODE_LABELS, sortByPosition } from "../lib/settings";
   import type { DeviceInfo, Mode } from "../lib/types";
+  import { inApp } from "../lib/native";
+  import AppCard from "./AppCard.svelte";
   import PushCard from "./PushCard.svelte";
 
   let devices = $state<DeviceInfo[]>([]);
@@ -56,7 +58,11 @@
   }
 </script>
 
-<PushCard />
+{#if inApp}
+  <AppCard />
+{:else}
+  <PushCard />
+{/if}
 
 <section>
   <h2>Notifications par salon</h2>

@@ -142,6 +142,47 @@ func (s *Store) CreateDeviceSession(ctx context.Context, ns NewSession) (Device,
 	return d, sess, err
 }
 
+// ReplaceCookieSession gives an existing device a new cookie session and
+// closes the cookie sessions it had: the Android app shows the web client
+// in a WebView, on the device of its pairing, and asks for a fresh session
+// whenever the WebView has none.
+func (s *Store) ReplaceCookieSession(ctx context.Context, deviceID int64, hash []byte, expires time.Time, userAgent string) (Session, error) {
+	if len(hash) == 0 {
+		return Session{}, fmt.Errorf("%w: token hash is required", ErrInvalid)
+	}
+	nowMs := s.nowMs()
+	sess := Session{DeviceID: deviceID, Kind: SessionCookie, CreatedAt: time.UnixMilli(nowMs),
+		ExpiresAt: ptrTime(expires.UnixMilli()), LastSeenAt: ptrTime(nowMs)}
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var revoked sql.NullInt64
+		err := tx.QueryRowContext(ctx, "SELECT revoked_at FROM devices WHERE id = ?", deviceID).Scan(&revoked)
+		if errors.Is(err, sql.ErrNoRows) || revoked.Valid {
+			return fmt.Errorf("device %d: %w", deviceID, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE device_id = ? AND kind = ?", deviceID, SessionCookie); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO sessions (device_id, token_hash, kind, created_at, expires_at, last_seen_at, user_agent)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			deviceID, hash, SessionCookie, nowMs, expires.UnixMilli(), nowMs, nullString(truncate(userAgent, 256)))
+		if isUniqueViolation(err) {
+			return fmt.Errorf("session token: %w", ErrConflict)
+		}
+		if err != nil {
+			return err
+		}
+		if sess.ID, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return audit(ctx, tx, nowMs, "session.opened", fmt.Sprintf("session=%d device=%d kind=%s", sess.ID, deviceID, SessionCookie))
+	})
+	return sess, err
+}
+
 func ptrTime(ms int64) *time.Time {
 	t := time.UnixMilli(ms)
 	return &t

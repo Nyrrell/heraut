@@ -4,6 +4,7 @@
   import { cssColor } from "../lib/format";
   import { channelPath, settingsPath } from "../lib/router";
   import type { ChannelState } from "../lib/types";
+  import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
 
   const list = $derived(groups(app.state));
@@ -87,6 +88,8 @@
     >
       <Icon name="settings" />
     </a>
+    <!-- In the Android app, the pairing is the session: unpairing is in the app's own screen. -->
+    {#if !inApp}
     <button
       class="tool logout"
       onclick={() => (confirmLogout = !confirmLogout)}
@@ -105,6 +108,7 @@
           <button class="danger" onclick={() => app.logout()} autofocus>Se déconnecter</button>
         </div>
       </div>
+    {/if}
     {/if}
   </footer>
 </nav>

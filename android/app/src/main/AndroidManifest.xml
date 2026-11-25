@@ -21,14 +21,24 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Heraut">
 
+        <!-- The messages (web client in a WebView). singleTask: a tapped
+             notification reuses it (onNewIntent) instead of stacking another. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- Pairing, connection state and notification settings. -->
+        <activity
+            android:name=".SetupActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
             <!-- heraut://pair?server=…&code=… from the web settings. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

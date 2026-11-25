@@ -237,6 +237,7 @@ class StreamService : Service() {
     private fun revoked() {
         Log.i(TAG, "device revoked")
         prefs.clearPairing()
+        MainActivity.clearWebSession()
         publish(Status(State.REVOKED))
         notifier.state(
             "Héraut : appareil déconnecté",

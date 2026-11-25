@@ -57,7 +57,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Dans Héraut (navigateur) : Réglages → Appareils → Connecter l'app Héraut, puis saisis l'adresse du serveur et le code ici." />
+                android:text="Première connexion : dans Héraut, depuis un navigateur, va dans Réglages → Appareils → Connecter l'app Héraut, puis saisis l'adresse du serveur et le code ici." />
 
             <EditText
                 android:id="@+id/server"
@@ -115,7 +115,7 @@
                 android:id="@+id/openWeb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Ouvrir Héraut" />
+                android:text="Retour aux messages" />
 
             <TextView
                 android:id="@+id/update"

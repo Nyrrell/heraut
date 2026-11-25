@@ -5,15 +5,17 @@
 <h1 align="center">Héraut</h1>
 
 Système de notifications personnel auto-hébergé. Les scripts et services
-envoient des messages dans des **salons** thématiques ; on les lit dans une
-application web (PWA), avec des notifications sur chaque appareil.
+envoient des messages dans des **salons** thématiques ; on les lit dans
+l'application web (PWA) ou dans l'app Android, avec des notifications sur
+chaque appareil.
 
 - **Messages riches** : Markdown, embeds façon Discord (couleur, champs,
   auteur, images, horodatages), tonalité (succès, avertissement, erreur…),
   expéditeur avec avatar, lien au clic.
 - **Deux transports de notification**, par appareil : Web Push pour la PWA
-  (chiffré de bout en bout), ou une petite app Android qui garde une
-  connexion ouverte pour recevoir les notifications même téléphone en veille.
+  (chiffré de bout en bout), ou l'app Android, qui garde sa propre connexion
+  ouverte et reçoit les notifications même téléphone en veille, sans services
+  Google.
 - **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
   appareil (normal, silencieux, muet).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
@@ -26,8 +28,8 @@ Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
 ## État
 
 La première version (serveur, client web, Web Push, outils) est terminée et
-sert au quotidien. L'app Android de notification (dossier
-[android/](android/)) est en cours. Les couches de compatibilité Gotify et Discord ne servent
+sert au quotidien. L'app Android (dossier [android/](android/)) est en
+cours. Les couches de compatibilité Gotify et Discord ne servent
 qu'à la migration (voir plus bas) et disparaîtront ensuite.
 
 ## Envoyer un message
@@ -126,14 +128,23 @@ Les scripts sont à basculer vers `POST /api/v1/messages` ou
 
 ## App Android
 
-Ce n'est pas un client : l'app ([android/](android/)) ne sert qu'à recevoir
-les notifications. Elle garde une connexion ouverte avec le serveur dans un
-service au premier plan, sans dépendre des services Google, et affiche les
-notifications ; un appui ouvre le message dans l'application web. Son seul
-écran sert à l'appairage et à l'état de la connexion.
+L'app ([android/](android/)) affiche l'interface d'Héraut en plein écran,
+dans une WebView. Elle s'appuie sur la WebView système, basée sur Chromium,
+et n'a pas besoin de Chrome ni des services Google. En plus :
 
-Elle s'installe depuis **Réglages → Appareils** et se met à jour seule à
-partir de l'APK servi par Héraut.
+- **Notifications** : un service au premier plan garde une connexion
+  ouverte avec le serveur. Un appui ouvre le message dans l'app. Rien ne
+  s'affiche tant que l'app est à l'écran.
+- **Connexion** : l'appairage sert de connexion, sans passer par le
+  fournisseur OIDC. L'interface tourne comme le même appareil que l'app, avec
+  les mêmes réglages par salon. Révoquer l'appareil ferme les deux.
+- **Liens** : ceux des messages s'ouvrent dans le navigateur.
+- **Réglages de l'app** : la connexion, l'optimisation de batterie, les sons
+  par niveau et le désappairage sont accessibles depuis Réglages →
+  Notifications.
+
+Elle s'installe depuis **Réglages → Appareils** dans un navigateur, et se met
+à jour seule à partir de l'APK servi par Héraut.
 
 Les releases sont construites et signées par GitHub Actions à chaque tag
 `v*` ([.github/workflows/android.yml](.github/workflows/android.yml)).
@@ -162,7 +173,7 @@ Organisation du code :
 | `internal/store` | SQLite et migrations |
 | `internal/api`, `internal/auth` | API du client, OIDC, sessions |
 | `web/` | Client Svelte 5 + TypeScript (PWA) |
-| `android/` | App Android de notification |
+| `android/` | App Android |
 | `tools/notify` | Envoi depuis un script |
 
 ## Licence

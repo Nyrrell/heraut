@@ -51,6 +51,34 @@ object Api {
         }
     }
 
+    /** A session cookie for the WebView (Set-Cookie syntax, for CookieManager). */
+    data class WebSession(val cookie: String)
+
+    /** POST /api/v1/native/web-session. Blocking: call off the main thread. */
+    fun webSession(server: String, token: String): WebSession {
+        val req = Request.Builder().url("$server/api/v1/native/web-session")
+            .post(ByteArray(0).toRequestBody(null))
+            .header("Authorization", "Bearer $token").header("User-Agent", USER_AGENT).build()
+        http.newCall(req).execute().use { res ->
+            val text = res.body?.string().orEmpty()
+            if (res.code != 201) {
+                throw ApiException(
+                    when (res.code) {
+                        401 -> "Appareil révoqué sur le serveur."
+                        404 -> "Ce serveur est trop ancien pour l'app (mise à jour d'Héraut nécessaire)."
+                        else -> "Erreur du serveur (HTTP ${res.code})."
+                    }
+                )
+            }
+            val o = JSONObject(text)
+            // __Host- cookie: Secure, Path=/ and no Domain, as heraut sets it.
+            return WebSession(
+                "${o.getString("name")}=${o.getString("value")}; Max-Age=${o.getLong("max_age")}; " +
+                    "Path=/; Secure; HttpOnly; SameSite=Lax"
+            )
+        }
+    }
+
     /** POST /api/v1/native/unpair: revokes this device. Errors are ignored. */
     fun unpair(server: String, token: String) {
         val req = Request.Builder().url("$server/api/v1/native/unpair")

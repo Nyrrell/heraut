@@ -314,3 +314,103 @@ func TestApp(t *testing.T) {
 		t.Errorf("truncated apk: %d", res.StatusCode)
 	}
 }
+
+// webSession asks for the WebView's session cookie.
+func (e *env) webSession(token string) (int, map[string]any) {
+	e.t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, e.srv.URL+"/api/v1/native/web-session", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var out map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out
+}
+
+// bootstrapAs calls the web client's bootstrap with a session cookie and
+// returns the status and the device it runs as.
+func (e *env) bootstrapAs(name, value string) (int, int64) {
+	e.t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, e.srv.URL+"/api/v1/bootstrap", nil)
+	req.AddCookie(&http.Cookie{Name: name, Value: value})
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var out struct {
+		Device struct {
+			ID int64 `json:"id"`
+		} `json:"device"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out.Device.ID
+}
+
+func TestWebSession(t *testing.T) {
+	e := newEnv(t)
+	id, token := e.pair()
+
+	status, c := e.webSession(token)
+	if status != http.StatusCreated || c["name"] != "__Host-heraut_session" || c["max_age"].(float64) <= 0 {
+		t.Fatalf("web session = %d %v", status, c)
+	}
+	name, first := c["name"].(string), c["value"].(string)
+	// The web client runs as the paired device, not as a new one.
+	if status, dev := e.bootstrapAs(name, first); status != http.StatusOK || dev != id {
+		t.Fatalf("bootstrap with the cookie = %d, device %d (want %d)", status, dev, id)
+	}
+	devices, _ := e.st.Devices(context.Background())
+	if len(devices) != 1 {
+		t.Errorf("%d devices, want 1", len(devices))
+	}
+
+	// A new session replaces the previous one.
+	_, c = e.webSession(token)
+	second := c["value"].(string)
+	if status, _ := e.bootstrapAs(name, first); status != http.StatusUnauthorized {
+		t.Errorf("replaced cookie: %d", status)
+	}
+	if status, _ := e.bootstrapAs(name, second); status != http.StatusOK {
+		t.Errorf("new cookie: %d", status)
+	}
+
+	// The cookie session cannot ask for another one (only the app's token).
+	req, _ := http.NewRequest(http.MethodPost, e.srv.URL+"/api/v1/native/web-session", nil)
+	req.AddCookie(&http.Cookie{Name: name, Value: second})
+	req.Header.Set("Origin", "https://heraut.example.org")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Errorf("web-session with the cookie: %d", res.StatusCode)
+	}
+
+	// Unpairing closes the WebView's session too.
+	if status, _ := e.unpair(token); status != http.StatusNoContent {
+		t.Fatalf("unpair: %d", status)
+	}
+	if status, _ := e.bootstrapAs(name, second); status != http.StatusUnauthorized {
+		t.Errorf("cookie after unpair: %d", status)
+	}
+	if status, _ := e.webSession(token); status != http.StatusUnauthorized {
+		t.Errorf("web-session after unpair: %d", status)
+	}
+}
+
+func (e *env) unpair(token string) (int, map[string]any) {
+	e.t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, e.srv.URL+"/api/v1/native/unpair", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.StatusCode, nil
+}

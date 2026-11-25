@@ -65,6 +65,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/native/pair", h.handlePair)
 	mux.Handle("GET /api/v1/native/stream", h.auth.Require(http.HandlerFunc(h.handleStream)))
 	mux.Handle("POST /api/v1/native/unpair", h.auth.Require(http.HandlerFunc(h.handleUnpair)))
+	mux.Handle("POST /api/v1/native/web-session", h.auth.Require(http.HandlerFunc(h.handleWebSession)))
 	mux.Handle("GET /api/v1/native/app", h.auth.Require(http.HandlerFunc(h.handleApp)))
 	mux.Handle("GET /api/v1/native/app.apk", h.auth.Require(http.HandlerFunc(h.handleAPK)))
 }
@@ -83,6 +84,26 @@ func (h *Handler) handleUnpair(w http.ResponseWriter, r *http.Request) {
 	}
 	h.log.Info("android app unpaired", "device", p.Device.ID)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleWebSession gives the app a session cookie for its WebView, which
+// shows the web client: no login through the identity provider in the app,
+// the pairing is the login. {name, value, max_age} (seconds).
+func (h *Handler) handleWebSession(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.FromContext(r.Context())
+	if p.Device.Kind != store.DeviceAndroid || p.Session.Kind != store.SessionBearer {
+		writeError(w, http.StatusForbidden, "not_native", "only the paired Android app can open its web session")
+		return
+	}
+	c, err := h.auth.OpenAppWebSession(r.Context(), p.Device.ID, r.UserAgent())
+	if err != nil {
+		h.internal(w, "web session", err)
+		return
+	}
+	h.log.Info("android app web session", "device", p.Device.ID)
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"name": c.Name, "value": c.Value, "max_age": int64(c.MaxAge / time.Second),
+	})
 }
 
 // handlePair consumes a pairing code made in the web client (Réglages →
