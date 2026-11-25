@@ -14,7 +14,7 @@ import (
 // characters: the push service sees the size (padding hides the rest).
 const BodyMax = 200
 
-// Payload is the versioned content of a push (docs/04, "Payload push").
+// Payload is the versioned content of a push (kept in sync with web/src/lib/notify.ts).
 // In signal mode only v, mid, cid and level are set: the service worker
 // fetches the message.
 type Payload struct {

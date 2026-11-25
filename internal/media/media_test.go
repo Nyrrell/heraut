@@ -108,7 +108,8 @@ func TestFetchStoresImage(t *testing.T) {
 	}
 }
 
-// TestFetchSSRF covers the cases of docs/05 step 8.
+// TestFetchSSRF checks that images are never fetched from internal
+// addresses, directly or through a redirect, nor when too large or not images.
 func TestFetchSSRF(t *testing.T) {
 	data := pngBytes(t)
 	internal := serve(t, "127.0.0.1", func(w http.ResponseWriter, r *http.Request) {

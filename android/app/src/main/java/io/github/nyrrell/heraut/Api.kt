@@ -1,0 +1,64 @@
+package io.github.nyrrell.heraut
+
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** Calls to heraut outside the stream: pairing and unpairing. */
+object Api {
+    val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private val json = "application/json".toMediaType()
+    const val USER_AGENT = "heraut-android/" + BuildConfig.VERSION_NAME
+
+    class ApiException(message: String) : IOException(message)
+
+    data class Paired(val token: String, val deviceName: String)
+
+    /** Normalizes what the user typed into "https://host[:port][/path]". */
+    fun normalizeServer(raw: String): String {
+        var s = raw.trim().trimEnd('/')
+        if (!s.startsWith("http://") && !s.startsWith("https://")) s = "https://$s"
+        return s
+    }
+
+    /** POST /api/v1/native/pair. Blocking: call off the main thread. */
+    fun pair(server: String, code: String, model: String): Paired {
+        val body = JSONObject().put("code", code).put("model", model).toString().toRequestBody(json)
+        val req = Request.Builder().url("$server/api/v1/native/pair").post(body)
+            .header("User-Agent", USER_AGENT).build()
+        http.newCall(req).execute().use { res ->
+            val text = res.body?.string().orEmpty()
+            if (res.code != 201) {
+                throw ApiException(
+                    when (res.code) {
+                        401 -> "Code inconnu, déjà utilisé ou expiré. Génère un nouveau code dans Réglages → Appareils."
+                        404 -> "Ce serveur ne connaît pas l'app Android (mise à jour d'Héraut nécessaire ?)."
+                        429 -> "Trop d'essais : attends une minute."
+                        else -> "Erreur du serveur (HTTP ${res.code})."
+                    }
+                )
+            }
+            val o = JSONObject(text)
+            return Paired(o.getString("token"), o.optString("device_name"))
+        }
+    }
+
+    /** POST /api/v1/native/unpair: revokes this device. Errors are ignored. */
+    fun unpair(server: String, token: String) {
+        val req = Request.Builder().url("$server/api/v1/native/unpair")
+            .post(ByteArray(0).toRequestBody(null))
+            .header("Authorization", "Bearer $token").header("User-Agent", USER_AGENT).build()
+        try {
+            http.newCall(req).execute().close()
+        } catch (_: IOException) {
+        }
+    }
+}

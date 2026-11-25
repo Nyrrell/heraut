@@ -1,0 +1,165 @@
+package io.github.nyrrell.heraut
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import org.json.JSONObject
+
+/**
+ * Android side of heraut's notification levels. Each level is an Android
+ * notification channel, so the user can tune sound and vibration per level
+ * in the system settings; the level itself is computed by the server
+ * (channel mode on this device × message priority).
+ */
+class Notifier(private val context: Context) {
+    private val nm = context.getSystemService(NotificationManager::class.java)
+
+    companion object {
+        const val CH_URGENT = "urgent"
+        const val CH_NORMAL = "normal"
+        const val CH_SILENT = "silent"
+        const val CH_SERVICE = "service"
+        const val SERVICE_ID = 1
+        const val STATE_ID = 2
+        private const val TAG_MESSAGE = "msg"
+        private const val TAG_SUMMARY = "sum"
+    }
+
+    fun createChannels() {
+        nm.createNotificationChannels(
+            listOf(
+                NotificationChannel(CH_URGENT, "Urgent", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Messages urgents : son, vibration et bandeau, même en mode silencieux du salon."
+                    enableVibration(true)
+                },
+                NotificationChannel(CH_NORMAL, "Normal", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Messages ordinaires."
+                },
+                NotificationChannel(CH_SILENT, "Silencieux", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Affichés sans son ni vibration."
+                },
+                NotificationChannel(CH_SERVICE, "Connexion au serveur", NotificationManager.IMPORTANCE_MIN).apply {
+                    description = "Notification permanente exigée par Android pour garder la connexion ouverte. " +
+                        "Tu peux la masquer ici sans rien perdre."
+                    setShowBadge(false)
+                },
+            )
+        )
+    }
+
+    private fun open(server: String, path: String, requestCode: Int): PendingIntent {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(server + path)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return PendingIntent.getActivity(
+            context, requestCode, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    /** Shows the "notify" event of the stream (delivery.Payload). */
+    fun show(server: String, p: JSONObject) {
+        val mid = p.optLong("mid")
+        val cid = p.optLong("cid")
+        val level = p.optString("level", "normal")
+        val channelName = p.optString("ch")
+        val title = p.optString("t").ifEmpty { channelName }
+        val body = p.optString("b")
+        val url = p.optString("url", "/")
+        val group = "c$cid"
+        val androidChannel = when (level) {
+            "urgent" -> CH_URGENT
+            "silent" -> CH_SILENT
+            else -> CH_NORMAL
+        }
+
+        val n = Notification.Builder(context, androidChannel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(context.getColor(if (level == "urgent") R.color.danger else R.color.accent))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setSubText(channelName)
+            .setWhen(p.optLong("ts", System.currentTimeMillis()))
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setGroup(group)
+            .setContentIntent(open(server, url, mid.toInt()))
+            .build()
+        nm.notify(TAG_MESSAGE, mid.toInt(), n)
+
+        // Group summary: Android shows the channel's messages under it.
+        val channelPath = url.substringBefore("/m/")
+        val unread = p.optInt("unread", 0)
+        val summary = Notification.Builder(context, androidChannel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(context.getColor(R.color.accent))
+            .setContentTitle(channelName)
+            .setContentText(if (unread > 1) "$unread non lus" else title)
+            .setSubText(channelName)
+            .setGroup(group)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+            .setAutoCancel(true)
+            .setContentIntent(open(server, channelPath, -cid.toInt() - 1))
+            .build()
+        nm.notify(TAG_SUMMARY, cid.toInt(), summary)
+    }
+
+    /**
+     * Removes notifications made obsolete elsewhere: {"cid", "up_to"} when a
+     * channel was read up to a message, {"cid", "mid"} when one was deleted.
+     */
+    fun dismiss(d: JSONObject) {
+        val cid = d.optLong("cid")
+        val upTo = d.optLong("up_to", -1)
+        val mid = d.optLong("mid", -1)
+        val group = "c$cid"
+        val active = nm.activeNotifications
+        for (sbn in active) {
+            if (sbn.tag != TAG_MESSAGE || sbn.notification.group != group) continue
+            if ((upTo >= 0 && sbn.id <= upTo) || sbn.id.toLong() == mid) nm.cancel(TAG_MESSAGE, sbn.id)
+        }
+        val left = nm.activeNotifications.any { it.tag == TAG_MESSAGE && it.notification.group == group }
+        if (!left) nm.cancel(TAG_SUMMARY, cid.toInt())
+    }
+
+    /** The foreground service's own notification (channel "service"). */
+    fun serviceNotification(text: String): Notification {
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(context, CH_SERVICE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(context.getColor(R.color.accent))
+            .setContentTitle("Héraut")
+            .setContentText(text)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setContentIntent(pi)
+            .build()
+    }
+
+    fun updateService(text: String) = nm.notify(SERVICE_ID, serviceNotification(text))
+
+    /** A notification about the app itself (device revoked...). */
+    fun state(title: String, text: String) {
+        val pi = PendingIntent.getActivity(
+            context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        nm.notify(
+            STATE_ID,
+            Notification.Builder(context, CH_NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(context.getColor(R.color.danger))
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build(),
+        )
+    }
+}

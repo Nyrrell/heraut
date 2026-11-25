@@ -3,7 +3,7 @@
 
 export type Level = "silent" | "normal" | "urgent";
 
-// The push payload, version 1 (docs/04, "Payload push"). In signal mode
+// The push payload, version 1 (internal/delivery/payload.go). In signal mode
 // only v, mid, cid and level are set.
 export interface PushPayload {
   v: number;

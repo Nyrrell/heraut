@@ -1,0 +1,63 @@
+# Builds and signs the Android app for each version tag, and attaches it
+# to the tag's release (heraut.apk, version.json). The deployment (nrl-srv,
+# role heraut) downloads them into $HERAUT_DATA_DIR/android, from where the
+# server offers the app and its updates.
+#
+# Repository secrets (make android-secrets prints them):
+#   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
+#   ANDROID_KEYSTORE_PASSWORD  its password (store and key)
+name: android
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build (v1.2.3)"
+        required: true
+
+permissions:
+  contents: write # create the release, upload its files
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0 # git describe for the version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Build
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          HERAUT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::secret ANDROID_KEYSTORE_BASE64 missing"; exit 1; }
+          export HERAUT_KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_B64" | base64 -d >"$HERAUT_KEYSTORE"
+          android/build-release.sh "$(git describe --tags)" "$RUNNER_TEMP/out"
+          test -s "$RUNNER_TEMP/out/heraut.apk"
+          cat "$RUNNER_TEMP/out/version.json"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
+          gh release upload "$TAG" "$RUNNER_TEMP/out/heraut.apk" "$RUNNER_TEMP/out/version.json" --clobber

@@ -22,7 +22,7 @@ GO = podman run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test icons dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test icons android-image android-keystore android android-secrets android-debug dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -68,6 +68,46 @@ web-check: web/node_modules
 
 web-test: web/node_modules
 	$(NPM) test
+
+# --- Android app (V2) ---
+# Build environment (JDK, Gradle, Android SDK), built once. Releases are
+# built by GitHub Actions on each tag; these targets are for local tests.
+ANDROID_RUN = podman run --rm -v $(CURDIR)/android:/src/android:Z -v heraut-gradle:/home/gradle/.gradle \
+	-e GRADLE_USER_HOME=/home/gradle/.gradle -w /src/android localhost/heraut-android-build
+# Signing key of the releases: keep it (and its password) safe, every
+# update must be signed with it. GitHub gets them as repository secrets
+# (make android-secrets).
+ANDROID_KEYS ?= $(HOME)/.config/heraut/android
+
+android-image:
+	podman build -t localhost/heraut-android-build android
+
+android-keystore:
+	@if [ -e $(ANDROID_KEYS)/release.jks ]; then echo "$(ANDROID_KEYS)/release.jks exists, kept"; exit 0; fi; \
+	mkdir -p $(ANDROID_KEYS) && chmod 700 $(ANDROID_KEYS) && \
+	(umask 077; head -c 32 /dev/urandom | base64 | tr -d '/+=' >$(ANDROID_KEYS)/release.pass) && \
+	podman run --rm -v $(ANDROID_KEYS):/keys:Z localhost/heraut-android-build sh -c \
+	  'keytool -genkeypair -keystore /keys/release.jks -storetype PKCS12 -alias heraut -keyalg RSA -keysize 4096 \
+	   -validity 36500 -dname "CN=heraut" -storepass "$$(cat /keys/release.pass)" -keypass "$$(cat /keys/release.pass)" 2>&1 | tail -1' && \
+	chmod 600 $(ANDROID_KEYS)/release.* && echo "keystore: $(ANDROID_KEYS)/release.jks (back it up with release.pass)"
+
+# Signed release APK into android/dist (heraut.apk, version.json). heraut
+# serves what is in $$HERAUT_DATA_DIR/android: copy it there to test.
+android:
+	podman run --rm -v $(CURDIR)/android:/src/android:Z -v $(ANDROID_KEYS):/keys:ro,Z \
+	  -v heraut-gradle:/home/gradle/.gradle -e GRADLE_USER_HOME=/home/gradle/.gradle \
+	  -e HERAUT_KEYSTORE=/keys/release.jks -e HERAUT_KEYSTORE_PASSWORD_FILE=/keys/release.pass \
+	  localhost/heraut-android-build /src/android/build-release.sh "$(VERSION)" /src/android/dist
+
+# The two repository secrets of the release workflow (Settings → Secrets
+# and variables → Actions), printed once to paste them.
+android-secrets:
+	@echo "ANDROID_KEYSTORE_BASE64:"; base64 -w0 $(ANDROID_KEYS)/release.jks; echo; \
+	echo "ANDROID_KEYSTORE_PASSWORD:"; cat $(ANDROID_KEYS)/release.pass
+
+# Debug APK (adb install android/app/build/outputs/apk/debug/app-debug.apk).
+android-debug:
+	$(ANDROID_RUN) gradle --no-daemon -q assembleDebug
 
 # App icons from their SVG sources (web/icons/); needs rsvg-convert.
 icons:

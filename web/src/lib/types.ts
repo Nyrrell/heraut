@@ -1,4 +1,4 @@
-// Shapes of the heraut client API (docs/04). Times are Unix milliseconds.
+// Shapes of the heraut client API. Times are Unix milliseconds.
 
 export type Priority = "silent" | "normal" | "urgent";
 export type Mode = "normal" | "silent" | "mute";

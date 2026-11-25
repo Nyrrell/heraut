@@ -23,7 +23,7 @@ func NewTransport(s *Sender, kind string) *Transport { return &Transport{sender:
 func (t *Transport) Kind() string { return t.kind }
 
 // Urgency is the RFC 8030 urgency of a level. Only "high" wakes an Android
-// phone in Doze at once (to be checked by measure, docs/05).
+// phone in Doze at once (to be checked by measure on a real phone).
 func Urgency(l delivery.Level) string {
 	if l == delivery.Silent {
 		return UrgencyNormal

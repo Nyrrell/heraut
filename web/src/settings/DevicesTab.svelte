@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Devices: rename, revoke, and pair the Gotify app.
+  // Devices: rename, revoke, and pair the Android apps (heraut's, Gotify's).
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
@@ -17,6 +17,10 @@
 
   let pairName = $state("Téléphone (Gotify)");
   let pairing = $state<{ items: Usage[]; expires: number } | null>(null);
+  let nativeName = $state("Téléphone");
+  // The APK on offer (null: none, or not loaded yet).
+  let nativeApp = $state<{ version_name: string; size: number; url: string } | null>(null);
+  let nativePairing = $state<{ items: Usage[]; expires: number; link: string } | null>(null);
 
   const active = $derived((devices ?? []).filter((d) => !d.revoked_at));
   const revoked = $derived((devices ?? []).filter((d) => d.revoked_at));
@@ -28,7 +32,13 @@
       error = app.failed(e);
     }
   }
-  onMount(load);
+  onMount(() => {
+    void load();
+    api.nativeApp().then(
+      (a) => (nativeApp = a),
+      () => (nativeApp = null), // 404: this server offers no app
+    );
+  });
 
   async function rename(e: SubmitEvent, id: number) {
     e.preventDefault();
@@ -74,8 +84,34 @@
     }
   }
 
+  async function pairNative(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      const res = await api.pairingCode("native", nativeName);
+      const link = `heraut://pair?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(res.code)}`;
+      nativePairing = {
+        expires: res.expires_at,
+        link,
+        items: [
+          { label: "URL du serveur", text: location.origin },
+          { label: "Code d'appairage", text: res.code },
+        ],
+      };
+      error = null;
+    } catch (err) {
+      error = app.failed(err);
+    }
+  }
+
   function transportLabel(kind: string): string {
-    return { gotify_ws: "WebSocket Gotify", webpush: "Web Push", unifiedpush: "UnifiedPush" }[kind] ?? kind;
+    return (
+      {
+        gotify_ws: "WebSocket Gotify",
+        webpush: "Web Push",
+        unifiedpush: "UnifiedPush",
+        native_stream: "Connexion permanente",
+      }[kind] ?? kind
+    );
   }
 </script>
 
@@ -147,6 +183,38 @@
         {/each}
       </ul>
     {/if}
+  {/if}
+</section>
+
+<section>
+  <h2>Connecter l'app Héraut (Android)</h2>
+  <p class="hint-text">
+    L'application Android reçoit les notifications même téléphone en veille, par une connexion qu'elle garde ouverte
+    avec le serveur. Dans l'app, saisis l'URL du serveur et le code ci-dessous. Si tu ouvres cette page sur le téléphone,
+    le bouton « Ouvrir dans l'app » remplit tout. Le code ne sert qu'une fois et expire au bout de 10 minutes.
+  </p>
+  {#if nativeApp}
+    <p class="hint-text">
+      <a class="btn" href={nativeApp.url} download>Télécharger l'app</a>
+      version {nativeApp.version_name}, {(nativeApp.size / 1048576).toFixed(1)} Mo. Ensuite, elle se met à jour seule
+      depuis ce serveur.
+    </p>
+  {:else}
+    <p class="hint-text">Ce serveur ne propose pas encore l'APK (il arrive avec le déploiement d'une version).</p>
+  {/if}
+  {#if nativePairing}
+    <SecretBox
+      title="Code d'appairage"
+      items={nativePairing.items}
+      note="Valable jusqu'à {shortDate(nativePairing.expires)}, une seule fois."
+      close={() => ((nativePairing = null), void load())}
+    />
+    <p><a class="btn" href={nativePairing.link}>Ouvrir dans l'app</a></p>
+  {:else}
+    <form class="pair" onsubmit={pairNative}>
+      <input bind:value={nativeName} maxlength="100" aria-label="Nom de l'appareil" required />
+      <button class="btn primary" type="submit">Générer un code</button>
+    </form>
   {/if}
 </section>
 

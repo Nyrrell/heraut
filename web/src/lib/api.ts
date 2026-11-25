@@ -97,7 +97,9 @@ export const api = {
   devices: () => request<{ devices: DeviceInfo[] }>("GET", "/api/v1/devices"),
   renameDevice: (id: number, name: string) => request<void>("PATCH", `/api/v1/devices/${id}`, { name }),
   revokeDevice: (id: number) => request<void>("DELETE", `/api/v1/devices/${id}`),
-  pairingCode: (kind: "gotify", deviceName: string) =>
+  nativeApp: () =>
+    request<{ version_code: number; version_name: string; size: number; url: string }>("GET", "/api/v1/native/app"),
+  pairingCode: (kind: "gotify" | "native", deviceName: string) =>
     request<{ code: string; expires_at: number }>("POST", "/api/v1/auth/pairing-codes", { kind, device_name: deviceName }),
 
   // Per-device notification overrides; null goes back to the default.

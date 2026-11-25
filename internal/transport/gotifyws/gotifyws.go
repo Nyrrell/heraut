@@ -5,7 +5,7 @@
 // registration) removes the compatibility.
 //
 // What the app calls was read in its source code (gotify/android, master,
-// 2026-11-22); see docs/04. The app logs in with a pairing code typed as
+// 2026-11-22). The app logs in with a pairing code typed as
 // its password: GET /current/user checks it, POST /client consumes it.
 package gotifyws
 
