@@ -76,7 +76,10 @@ type Message struct {
 	// SupersededBy is the later message of the same thread, if any.
 	SupersededBy *int64 `json:"superseded_by,omitempty"`
 	// Replaces are the messages this one superseded when it arrived.
-	Replaces    []int64   `json:"replaces,omitempty"`
+	Replaces []int64 `json:"replaces,omitempty"`
+	// OutageMs, on a resolution (tone success) that supersedes alerts, is
+	// how long they lasted: from the first of their last run to it.
+	OutageMs    *int64    `json:"outage_ms,omitempty"`
 	CreatedAt   time.Time `json:"-"`
 	CreatedAtMs int64     `json:"created_at"`
 }
@@ -195,11 +198,17 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		if err != nil {
 			return err
 		}
+		var outage *int64
+		if len(replaces) > 0 && nm.Tone == ToneSuccess {
+			if outage, err = recordOutage(ctx, tx, id, nm.ChannelID, nm.ThreadKey, now.UnixMilli()); err != nil {
+				return err
+			}
+		}
 		m := Message{
 			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority, Tone: nm.Tone,
 			Title: nm.Title, Content: nm.Content, ContentFormat: nm.ContentFormat, Embeds: nm.Embeds,
 			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, AuthorEmoji: nm.AuthorEmoji, ClickURL: nm.ClickURL,
-			Extras: nm.Extras, DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces,
+			Extras: nm.Extras, DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces, OutageMs: outage,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
 		if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
@@ -253,6 +262,38 @@ func supersede(ctx context.Context, tx *sql.Tx, id, channelID int64, key string)
 	return ids, err
 }
 
+// recordOutage measures, for a resolution, the run of alerts it ends: the
+// earlier messages of the thread back to the previous resolution.
+func recordOutage(ctx context.Context, tx *sql.Tx, id, channelID int64, key string, at int64) (*int64, error) {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT COALESCE(tone, ''), created_at FROM messages
+		WHERE channel_id = ? AND thread_key = ? AND id < ?
+		ORDER BY id DESC LIMIT 1000`, channelID, key, id)
+	if err != nil {
+		return nil, err
+	}
+	var start *int64
+	for rows.Next() {
+		var tone string
+		var created int64
+		if err := rows.Scan(&tone, &created); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if tone == ToneSuccess {
+			break
+		}
+		start = &created
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || start == nil {
+		return nil, err
+	}
+	d := max(at-*start, 0)
+	_, err = tx.ExecContext(ctx, "UPDATE messages SET outage_ms = ? WHERE id = ?", d, id)
+	return &d, err
+}
+
 func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload any) (int64, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -268,7 +309,7 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	extras, COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces`
+	extras, COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
@@ -277,14 +318,18 @@ func scanMessage(r rowScanner) (Message, error) {
 		embeds, extras string
 		superseded     sql.NullInt64
 		replaces       string
+		outage         sql.NullInt64
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
 		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs,
-		&m.ThreadKey, &superseded, &replaces); err != nil {
+		&m.ThreadKey, &superseded, &replaces, &outage); err != nil {
 		return Message{}, err
 	}
 	if superseded.Valid {
 		m.SupersededBy = &superseded.Int64
+	}
+	if outage.Valid {
+		m.OutageMs = &outage.Int64
 	}
 	if replaces != "[]" && replaces != "" {
 		if err := json.Unmarshal([]byte(replaces), &m.Replaces); err != nil {

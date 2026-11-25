@@ -1,6 +1,8 @@
 // What the service worker shows for a push. Pure functions, shared by
 // nothing else (the service worker is bundled on its own).
 
+import { duration } from "./format";
+
 export type Level = "silent" | "normal" | "urgent";
 
 // The push payload, version 1 (internal/delivery/payload.go). In signal mode
@@ -80,6 +82,7 @@ interface MessageLike {
   author_name?: string | null;
   embeds?: { title?: string; description?: string }[] | null;
   created_at?: number;
+  outage_ms?: number;
 }
 
 // fromMessage completes a signal payload with the message fetched from
@@ -87,7 +90,8 @@ interface MessageLike {
 export function fromMessage(p: PushPayload, m: MessageLike, channel?: { name: string; slug: string }): PushPayload {
   const e = m.embeds?.[0];
   const title = m.title || e?.title || m.author_name || "";
-  const raw = m.content || e?.description || "";
+  let raw = m.content || e?.description || "";
+  if (m.outage_ms !== undefined) raw = `Rétabli après ${duration(m.outage_ms)}\n${raw}`;
   const body = raw
     .split("\n")
     .map((l) => l.split(/\s+/).filter(Boolean).join(" "))

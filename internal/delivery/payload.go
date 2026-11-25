@@ -68,6 +68,9 @@ func summary(m store.Message) (title, body string) {
 	if title == "" {
 		title = m.AuthorName
 	}
+	if m.OutageMs != nil {
+		body = "Rétabli après " + Duration(*m.OutageMs) + "\n" + body
+	}
 	// Keep the lines, not the blank ones nor runs of spaces.
 	var lines []string
 	for l := range strings.SplitSeq(body, "\n") {
@@ -76,6 +79,25 @@ func summary(m store.Message) (title, body string) {
 		}
 	}
 	return title, strings.Join(lines, "\n")
+}
+
+// Duration writes a length of time briefly, as the web client does
+// (web/src/lib/format.ts): "moins d'une minute", "12 min", "2 h 05", "3 j 4 h".
+func Duration(ms int64) string {
+	m := ms / 60_000
+	switch {
+	case m < 1:
+		return "moins d'une minute"
+	case m < 60:
+		return fmt.Sprintf("%d min", m)
+	case m < 24*60:
+		return fmt.Sprintf("%d h %02d", m/60, m%60)
+	}
+	d, h := m/(24*60), m/60%24
+	if h == 0 {
+		return fmt.Sprintf("%d j", d)
+	}
+	return fmt.Sprintf("%d j %d h", d, h)
 }
 
 func truncate(s string, n int) string {

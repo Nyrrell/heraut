@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestCreateMessage(t *testing.T) {
@@ -190,5 +191,40 @@ func TestThreads(t *testing.T) {
 	}
 	if get(up.ID).SupersededBy != nil {
 		t.Error("up still superseded after the newer message was deleted")
+	}
+}
+
+// TestOutage: a resolution records how long its last run of alerts lasted.
+func TestOutage(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A"})
+	clock := s.now()
+	s.now = func() time.Time { return clock }
+	send := func(after time.Duration, tone string) Message {
+		t.Helper()
+		clock = clock.Add(after)
+		c, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, Priority: PriorityNormal, Title: "nas", Tone: tone, ThreadKey: "nas"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message
+	}
+	send(0, ToneError)
+	if up := send(5*time.Minute, ToneSuccess); up.OutageMs == nil || *up.OutageMs != 5*60_000 {
+		t.Errorf("first outage = %v", up.OutageMs)
+	}
+	send(time.Hour, ToneError)
+	send(10*time.Minute, ToneWarning)
+	up := send(2*time.Minute, ToneSuccess)
+	if up.OutageMs == nil || *up.OutageMs != 12*60_000 {
+		t.Errorf("second outage = %v, want 12 min", up.OutageMs)
+	}
+	if got, _ := s.MessageByID(ctx, up.ID); got.OutageMs == nil || *got.OutageMs != 12*60_000 {
+		t.Errorf("stored outage = %v", got.OutageMs)
+	}
+	// A resolution after a resolution has nothing to measure.
+	if again := send(time.Minute, ToneSuccess); again.OutageMs != nil {
+		t.Errorf("outage after a resolution = %v", *again.OutageMs)
 	}
 }

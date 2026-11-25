@@ -53,6 +53,10 @@ describe("fromMessage", () => {
     expect(p.b!.startsWith("plein\nà 95 % é")).toBe(true);
     expect([...p.b!].length).toBe(200);
   });
+  it("says how long a resolved outage lasted", () => {
+    const p = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, title: "NAS", content: "ok", outage_ms: 12 * 60_000 });
+    expect(p.b).toBe("Rétabli après 12 min\nok");
+  });
   it("works without the channel", () => {
     expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }).url).toBe("/");
   });

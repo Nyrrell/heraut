@@ -15,7 +15,9 @@
 
   // A resolution says how long the trouble lasted, which tools such as
   // Gatus do not.
-  const lasted = $derived(outage({ message: latest, earlier }));
+  // The server's figure counts alerts not loaded here; the local one serves
+  // messages older than it.
+  const lasted = $derived(latest.outage_ms ?? outage({ message: latest, earlier }));
   const label = $derived(
     (earlier.length === 1 ? "1 message précédent" : `${earlier.length} messages précédents`) +
       (lasted !== null ? ` · rétabli après ${duration(lasted)}` : latest.tone === "success" ? " · résolu" : ""),

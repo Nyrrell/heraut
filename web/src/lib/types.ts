@@ -71,6 +71,7 @@ export interface Message {
   thread_key?: string;
   superseded_by?: number;
   replaces?: number[];
+  outage_ms?: number; // on a resolution: how long the alerts lasted
   created_at: number;
 }
 
