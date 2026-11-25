@@ -15,6 +15,7 @@ import (
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/transport/gotifyws"
+	"github.com/nyrrell/heraut/internal/transport/native"
 	"github.com/nyrrell/heraut/web"
 )
 
@@ -74,6 +75,11 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	clientAPI.SetMedia(o.media, o.signer)
 	clientAPI.SetPush(o.push)
 	clientAPI.Register(mux)
+	nativeApp := native.New(st, authSvc, o.hub, logger, cfg.DataDir)
+	if o.ping > 0 {
+		nativeApp.SetPingInterval(o.ping)
+	}
+	nativeApp.Register(mux)
 	if cfg.GotifyClientCompat {
 		gotifyws.New(st, authSvc, o.hub, logger, cfg.PublicURL.String(), o.version, o.signer).Register(mux)
 	}
