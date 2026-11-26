@@ -47,14 +47,14 @@ qu'ouvre une notification.
 
 Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
 puis son retour à la normale, forment un **fil** : le salon n'en montre
-que le plus récent, avec un résumé dessous. Quand le dernier message
-annonce la résolution, le résumé donne la durée de la panne
-(« 2 messages précédents · rétabli après 12 min »).
+que le plus récent, avec en bas de son bloc le bouton du fil, relié à son
+avatar. Quand le dernier message annonce la résolution, ce bouton donne
+la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 
-Un clic sur le résumé ouvre le fil à côté du salon, ou en plein écran sur
+**Voir le fil** l'ouvre à côté du salon, ou en plein écran sur
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
 ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct.
-✕, Échap ou un nouveau clic sur le résumé le ferment. Le fil a sa propre
+✕, Échap ou **Fermer**, sur le même bouton, le ferment. Le fil a sa propre
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 (notification, recherche) ouvre le fil sur ce message.
 

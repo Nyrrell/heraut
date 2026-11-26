@@ -6,9 +6,15 @@
   import Content from "./Content.svelte";
   import Embed from "./Embed.svelte";
   import Icon from "./Icon.svelte";
+  import type { Snippet } from "svelte";
 
-  // readonly hides the actions (demo page).
-  let { message: m, readonly = false }: { message: Message; readonly?: boolean } = $props();
+  // readonly hides the actions (demo page). footer goes under the
+  // message, inside its block (the button of its thread).
+  let {
+    message: m,
+    readonly = false,
+    footer,
+  }: { message: Message; readonly?: boolean; footer?: Snippet } = $props();
   let confirming = $state(false);
   const clickUrl = $derived(safeUrl(m.click_url));
 
@@ -95,6 +101,7 @@
 <article
   class="message {m.priority}"
   class:toned={!!m.tone || m.priority === "urgent"}
+  class:threaded={!!footer}
   data-tone={m.tone}
   id="m{m.id}"
   onpointerdown={down}
@@ -134,6 +141,7 @@
     {#each m.embeds ?? [] as e, i (i)}
       <Embed embed={e} />
     {/each}
+    {@render footer?.()}
   </div>
 
   {#if !readonly || clickUrl}
@@ -202,6 +210,23 @@
   }
   .body {
     min-width: 0;
+  }
+  /* A thread: a line from the avatar down to its button (ThreadSummary,
+     about 32px high, at the bottom of the block). */
+  .message.threaded:has(> .avatar)::after {
+    content: "";
+    position: absolute;
+    left: calc(1rem - 3px + 17px);
+    top: calc(0.7rem + 36px + 4px);
+    bottom: calc(0.65rem + 15px);
+    width: calc(19px + 0.75rem - 6px);
+    border-left: 2px solid var(--thread-line);
+    border-bottom: 2px solid var(--thread-line);
+    border-bottom-left-radius: 10px;
+    pointer-events: none;
+  }
+  .message.threaded {
+    --thread-line: color-mix(in srgb, var(--tone, var(--accent)) 55%, var(--border));
   }
   .avatar {
     display: grid;

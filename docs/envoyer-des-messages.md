@@ -120,7 +120,7 @@ Avec `thread_key`, une alerte et son retour à la normale forment un fil :
 le nouveau message **remplace** les précédents de même clé dans le salon.
 
 - Les deux messages restent. Le salon ne montre que le nouveau ; un clic
-  sous lui ouvre le fil, avec tous ses messages.
+  sur **Voir le fil**, sous lui, ouvre le fil avec tous ses messages.
 - Un nouveau message de tonalité `success` marque la **résolution** :
   Héraut affiche la durée de la panne, du premier message d'alerte à la
   résolution (« 1 message précédent · rétabli après 12 min »), et la

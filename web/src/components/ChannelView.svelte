@@ -164,9 +164,14 @@
           {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
             <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
           {/if}
-          <MessageItem message={m} />
           {#if item.earlier.length > 0}
-            <ThreadSummary slug={channel.slug} latest={m} earlier={item.earlier} />
+            <MessageItem message={m}>
+              {#snippet footer()}
+                <ThreadSummary slug={channel.slug} latest={m} earlier={item.earlier} />
+              {/snippet}
+            </MessageItem>
+          {:else}
+            <MessageItem message={m} />
           {/if}
         {/each}
         {#if cm.messages.length === 0}

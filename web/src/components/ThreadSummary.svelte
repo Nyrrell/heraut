@@ -1,12 +1,13 @@
 <script lang="ts">
   // Under the latest message of a thread (an alert, then its "resolved"),
-  // what it follows; a click opens the thread beside the channel
-  // (ThreadPanel), a second one closes it.
+  // inside its block: what it follows. A click opens the thread beside the
+  // channel (ThreadPanel), a second one closes it.
   import { app } from "../lib/app.svelte";
   import { duration, shortDate } from "../lib/format";
   import { outage } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
   import type { Message } from "../lib/types";
+  import Icon from "./Icon.svelte";
 
   let { slug, latest, earlier }: { slug: string; latest: Message; earlier: Message[] } = $props();
 
@@ -15,9 +16,9 @@
   // The server's figure counts alerts not loaded here; the local one serves
   // messages older than it.
   const lasted = $derived(latest.outage_ms ?? outage({ message: latest, earlier }));
-  const label = $derived(
-    (earlier.length === 1 ? "1 message précédent" : `${earlier.length} messages précédents`) +
-      (lasted !== null ? ` · rétabli après ${duration(lasted)}` : latest.tone === "success" ? " · résolu" : ""),
+  const count = $derived(earlier.length === 1 ? "1 message précédent" : `${earlier.length} messages précédents`);
+  const state = $derived(
+    lasted !== null ? `rétabli après ${duration(lasted)}` : latest.tone === "success" ? "résolu" : "",
   );
   const since = $derived(shortDate(earlier[0].created_at));
   const open = $derived(
@@ -29,39 +30,69 @@
   }
 </script>
 
-<div class="thread">
-  <button class="toggle" class:open onclick={toggle} aria-pressed={open}>
-    {label}
+<button class="thread" class:open onclick={toggle} aria-pressed={open} title={open ? "Fermer le fil" : "Ouvrir le fil"}>
+  <Icon name="thread" size={16} />
+  <span class="text">
+    <strong>{count}</strong>
+    {#if state}<span class="state">· {state}</span>{/if}
     <span class="since">depuis {since}</span>
-    <span class="arrow">›</span>
-  </button>
-</div>
+  </span>
+  <span class="go">{open ? "Fermer" : "Voir le fil"} ›</span>
+</button>
 
 <style>
   .thread {
-    margin: -0.25rem 0 0.5rem 3.5rem;
-  }
-  .toggle {
-    background: none;
-    border: none;
-    padding: 0.15rem 0.4rem;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    cursor: pointer;
-    border-radius: 4px;
-  }
-  .toggle:hover {
+    --c: var(--tone, var(--accent));
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: 30px;
+    margin-top: 0.5rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--c) 10%, var(--bg-side));
     color: var(--text);
-    background: var(--bg-hover);
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
   }
-  .toggle.open {
+  .thread :global(svg) {
+    flex: none;
+    color: var(--c);
+  }
+  .thread:hover {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 18%, var(--bg-side));
+  }
+  .thread.open {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .text {
+    min-width: 0;
+  }
+  strong {
     color: var(--text-strong);
-    background: var(--bg-active);
+  }
+  .state {
+    color: var(--text);
   }
   .since {
-    opacity: 0.7;
+    color: var(--text-muted);
   }
-  .arrow {
-    margin-left: 0.15rem;
+  /* Phone: shorter, on two lines at most. */
+  @media (max-width: 760px) {
+    .since {
+      display: none;
+    }
+  }
+  .go {
+    flex: none;
+    margin-left: 0.25rem;
+    color: var(--c);
+    font-weight: 600;
+    white-space: nowrap;
   }
 </style>
