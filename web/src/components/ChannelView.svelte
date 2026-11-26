@@ -114,6 +114,27 @@
     if (placed && atBottom && !cm?.newer) void tick().then(toBottom);
   });
 
+  // Stay at the bottom while the content grows under it: images load
+  // after the first placement (lazily, with no size known before), and the
+  // view itself changes size (browser bars, keyboard, thread panel).
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    const stick = () => {
+      if (placed && atBottom && !cm?.newer) toBottom();
+    };
+    // load and error do not bubble: caught on the way down.
+    el.addEventListener("load", stick, true);
+    el.addEventListener("error", stick, true);
+    const ro = new ResizeObserver(stick);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("load", stick, true);
+      el.removeEventListener("error", stick, true);
+      ro.disconnect();
+    };
+  });
+
   // Seen = loaded, scrolled to the bottom, window visible and focused.
   $effect(() => {
     if (cm && !cm.newer && atBottom && visible && channel.last_message_id > channel.last_read_id) void app.markRead(channel);
