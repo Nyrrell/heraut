@@ -12,10 +12,10 @@ import (
 func TestUpdateCategory(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	infra, _ := s.CreateCategory(ctx, "Infra", 0)
-	_, _ = s.CreateCategory(ctx, "Maison", 1)
+	infra, _ := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 0})
+	_, _ = s.CreateCategory(ctx, CategoryFields{Name: "Maison", Position: 1})
 
-	c, err := s.UpdateCategory(ctx, infra.ID, "  Serveurs ", 5)
+	c, err := s.UpdateCategory(ctx, infra.ID, CategoryFields{Name: "  Serveurs ", Position: 5})
 	if err != nil || c.Name != "Serveurs" || c.Position != 5 {
 		t.Fatalf("UpdateCategory = %+v, %v", c, err)
 	}
@@ -23,13 +23,13 @@ func TestUpdateCategory(t *testing.T) {
 	if cats[0].Name != "Maison" || cats[1].Name != "Serveurs" {
 		t.Errorf("categories = %+v", cats)
 	}
-	if _, err := s.UpdateCategory(ctx, infra.ID, "Maison", 0); !errors.Is(err, ErrConflict) {
+	if _, err := s.UpdateCategory(ctx, infra.ID, CategoryFields{Name: "Maison", Position: 0}); !errors.Is(err, ErrConflict) {
 		t.Errorf("duplicate name: %v", err)
 	}
-	if _, err := s.UpdateCategory(ctx, infra.ID, " ", 0); !errors.Is(err, ErrInvalid) {
+	if _, err := s.UpdateCategory(ctx, infra.ID, CategoryFields{Name: " ", Position: 0}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("empty name: %v", err)
 	}
-	if _, err := s.UpdateCategory(ctx, 999, "X", 0); !errors.Is(err, ErrNotFound) {
+	if _, err := s.UpdateCategory(ctx, 999, CategoryFields{Name: "X", Position: 0}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown id: %v", err)
 	}
 	got := eventTypes(t, s, 0)
@@ -41,7 +41,7 @@ func TestUpdateCategory(t *testing.T) {
 func TestUpdateChannel(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	cat, _ := s.CreateCategory(ctx, "Infra", 0)
+	cat, _ := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 0})
 	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "nas", Name: "NAS", Color: ptr(0xff0000), RetentionDays: ptr(7)})
 	_, _ = s.CreateChannel(ctx, NewChannel{Slug: "taken", Name: "Pris"})
 	seq, _ := s.CurrentSeq(ctx)
@@ -167,7 +167,7 @@ func TestRenameDevice(t *testing.T) {
 func TestArrangeChannels(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	infra, _ := s.CreateCategory(ctx, "Infra", 0)
+	infra, _ := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 0})
 	a, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A", DefaultMode: ModeNormal})
 	b, _ := s.CreateChannel(ctx, NewChannel{Slug: "b", Name: "B", DefaultMode: ModeNormal, CategoryID: &infra.ID})
 	c, _ := s.CreateChannel(ctx, NewChannel{Slug: "c", Name: "C", DefaultMode: ModeNormal, CategoryID: &infra.ID, Position: 1})
@@ -215,9 +215,9 @@ func TestArrangeChannels(t *testing.T) {
 func TestArrangeCategories(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	a, _ := s.CreateCategory(ctx, "A", 0)
-	b, _ := s.CreateCategory(ctx, "B", 1)
-	c, _ := s.CreateCategory(ctx, "C", 2)
+	a, _ := s.CreateCategory(ctx, CategoryFields{Name: "A", Position: 0})
+	b, _ := s.CreateCategory(ctx, CategoryFields{Name: "B", Position: 1})
+	c, _ := s.CreateCategory(ctx, CategoryFields{Name: "C", Position: 2})
 	if err := s.SetManaged(ctx, ManagedCategory, c.ID, true); err != nil {
 		t.Fatal(err)
 	}

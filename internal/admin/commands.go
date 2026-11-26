@@ -47,11 +47,12 @@ func dateOrDash(t *time.Time) string {
 func categoryCreate(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
 	fs := flag.NewFlagSet("category create", flag.ContinueOnError)
 	position := fs.Int("position", 0, "")
+	icon := fs.String("icon", "", "")
 	name, err := parse(fs, args, "name")
 	if err != nil {
 		return err
 	}
-	c, err := st.CreateCategory(ctx, name, *position)
+	c, err := st.CreateCategory(ctx, store.CategoryFields{Name: name, Icon: *icon, Position: *position})
 	if err != nil {
 		return err
 	}
@@ -68,9 +69,9 @@ func categoryList(ctx context.Context, st *store.Store, args []string, _ Env, ou
 		return err
 	}
 	w := newTable(out)
-	fmt.Fprintln(w, "ID\tNAME\tPOSITION")
+	fmt.Fprintln(w, "ID\tNAME\tICON\tPOSITION")
 	for _, c := range cats {
-		fmt.Fprintf(w, "%d\t%s\t%d\n", c.ID, c.Name, c.Position)
+		fmt.Fprintf(w, "%d\t%s\t%s\t%d\n", c.ID, c.Name, orDash(c.Icon), c.Position)
 	}
 	return w.Flush()
 }

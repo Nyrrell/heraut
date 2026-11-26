@@ -11,15 +11,16 @@ import (
 // Changes made from the web client (step 7). Creation and deletion live
 // next to their types; these are the updates.
 
-// UpdateCategory renames or moves a category.
-func (s *Store) UpdateCategory(ctx context.Context, id int64, name string, position int) (Category, error) {
-	name = strings.TrimSpace(name)
-	if err := validName("category name", name); err != nil {
+// UpdateCategory renames a category, changes its icon, or moves it.
+func (s *Store) UpdateCategory(ctx context.Context, id int64, f CategoryFields) (Category, error) {
+	if err := f.validate(); err != nil {
 		return Category{}, err
 	}
-	c := Category{ID: id, Name: name, Position: position}
+	name := f.Name
+	c := Category{ID: id, Name: name, Icon: f.Icon, Position: f.Position}
 	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE categories SET name = ?, position = ? WHERE id = ?", name, position, id)
+		res, err := tx.ExecContext(ctx, "UPDATE categories SET name = ?, icon = ?, position = ? WHERE id = ?",
+			name, nullString(f.Icon), f.Position, id)
 		if isUniqueViolation(err) {
 			return fmt.Errorf("category %q: %w", name, ErrConflict)
 		}
@@ -180,9 +181,7 @@ func (s *Store) ArrangeCategories(ctx context.Context, ids []int64) error {
 		}
 		now := s.nowMs()
 		for pos, id := range ids {
-			var c Category
-			err := tx.QueryRowContext(ctx, "SELECT id, name, position, managed FROM categories WHERE id = ?", id).
-				Scan(&c.ID, &c.Name, &c.Position, &c.Managed)
+			c, err := scanCategory(tx.QueryRowContext(ctx, "SELECT "+categoryColumns+" FROM categories WHERE id = ?", id))
 			if errors.Is(err, sql.ErrNoRows) {
 				return fmt.Errorf("category %d: %w", id, ErrNotFound)
 			}

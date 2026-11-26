@@ -51,8 +51,10 @@
   // --- categories ---
 
   let newCategory = $state("");
+  let newIcon = $state("");
   let renaming = $state<number | null>(null);
   let renameValue = $state("");
+  let renameIcon = $state("");
   let categoryError = $state<string | null>(null);
 
   async function addCategory(e: SubmitEvent) {
@@ -60,23 +62,25 @@
     categoryError = null;
     const last = categories.at(-1)?.position ?? -1;
     try {
-      await api.createCategory(newCategory, last + 1);
+      await api.createCategory(newCategory, newIcon.trim(), last + 1);
       newCategory = "";
+      newIcon = "";
     } catch (err) {
       categoryError = app.failed(err);
     }
   }
 
-  function startRename(id: number, name: string) {
+  function startRename(id: number, name: string, icon: string) {
     renaming = id;
     renameValue = name;
+    renameIcon = icon;
     categoryError = null;
   }
 
   async function saveCategory(e: SubmitEvent, id: number) {
     e.preventDefault();
     try {
-      await api.updateCategory(id, { name: renameValue });
+      await api.updateCategory(id, { name: renameValue, icon: renameIcon.trim() });
       renaming = null;
       categoryError = null;
     } catch (err) {
@@ -174,30 +178,43 @@
       <li>
         {#if renaming === c.id}
           <form class="item" onsubmit={(e) => saveCategory(e, c.id)}>
-            <input class="grow" bind:value={renameValue} maxlength="100" aria-label="Nom" required />
+            <input class="icon-input" bind:value={renameIcon} maxlength="32" placeholder="Icône" aria-label="Icône (un emoji)" />
+            <input
+              class="grow"
+              bind:value={renameValue}
+              maxlength="100"
+              aria-label="Nom"
+              required
+              disabled={c.managed}
+              title={c.managed ? "Déclarée dans un fichier : son nom se modifie dans ce fichier" : undefined}
+            />
             <button class="btn primary small" type="submit">Enregistrer</button>
             <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>Annuler</button>
           </form>
         {:else}
           <div class="item">
             <div class="main">
-              <div class="name">{c.name} {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; elle se range en la faisant glisser dans la barre latérale">fichier</span>{/if}</div>
+              <div class="name">
+                {#if c.icon}<span class="cat-icon">{c.icon}</span>{/if}{c.name}
+                {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; son icône et sa place restent libres">fichier</span>{/if}
+              </div>
               <div class="meta">
                 {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
               </div>
             </div>
-            {#if !c.managed}
-              <div class="actions-row">
-                <button class="btn small" onclick={() => startRename(c.id, c.name)}>Renommer</button>
+            <div class="actions-row">
+              <button class="btn small" onclick={() => startRename(c.id, c.name, c.icon ?? "")}>Modifier</button>
+              {#if !c.managed}
                 <button class="btn ghost small" onclick={() => deleteCategory(c.id)}>Supprimer</button>
-              </div>
-            {/if}
+              {/if}
+            </div>
           </div>
         {/if}
       </li>
     {/each}
   </ul>
   <form class="item add" onsubmit={addCategory}>
+    <input class="icon-input" bind:value={newIcon} maxlength="32" placeholder="Icône" aria-label="Icône (un emoji)" />
     <input class="grow" bind:value={newCategory} placeholder="Nouvelle catégorie" maxlength="100" required />
     <button class="btn" type="submit">Ajouter</button>
   </form>
@@ -272,5 +289,12 @@
   }
   .add {
     border: 0;
+  }
+  .icon-input {
+    width: 4.5rem;
+    text-align: center;
+  }
+  .cat-icon {
+    margin-right: 0.4rem;
   }
 </style>

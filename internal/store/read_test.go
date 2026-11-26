@@ -58,7 +58,7 @@ func TestNotifierCalledAfterCommit(t *testing.T) {
 func TestChannelAndCategoryEvents(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	cat, _ := s.CreateCategory(ctx, "Infra", 0)
+	cat, _ := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 0})
 	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "nas", Name: "NAS", CategoryID: &cat.ID, Color: ptr(0xff0000)})
 	_ = s.DeleteChannel(ctx, ch.ID)
 	_ = s.DeleteCategory(ctx, cat.ID)

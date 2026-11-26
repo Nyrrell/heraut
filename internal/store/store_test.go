@@ -89,17 +89,17 @@ func TestCategories(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
 
-	infra, err := s.CreateCategory(ctx, "Infra", 1)
+	infra, err := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateCategory(ctx, "Perso", 0); err != nil {
+	if _, err := s.CreateCategory(ctx, CategoryFields{Name: "Perso", Position: 0}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateCategory(ctx, " Infra ", 2); !errors.Is(err, ErrConflict) {
+	if _, err := s.CreateCategory(ctx, CategoryFields{Name: " Infra ", Position: 2}); !errors.Is(err, ErrConflict) {
 		t.Errorf("duplicate name: err = %v, want ErrConflict", err)
 	}
-	if _, err := s.CreateCategory(ctx, "  ", 0); !errors.Is(err, ErrInvalid) {
+	if _, err := s.CreateCategory(ctx, CategoryFields{Name: "  ", Position: 0}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("blank name: err = %v, want ErrInvalid", err)
 	}
 
@@ -134,7 +134,7 @@ func TestCategories(t *testing.T) {
 func TestCreateChannel(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
-	cat, _ := s.CreateCategory(ctx, "Infra", 0)
+	cat, _ := s.CreateCategory(ctx, CategoryFields{Name: "Infra", Position: 0})
 
 	want := NewChannel{
 		Slug: "backups", Name: "Sauvegardes", CategoryID: &cat.ID, Icon: "💾",

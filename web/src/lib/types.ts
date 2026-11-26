@@ -6,8 +6,9 @@ export type Mode = "normal" | "silent" | "mute";
 export interface Category {
   id: number;
   name: string;
+  icon?: string; // an emoji, "" or missing for none
   position: number;
-  managed?: boolean; // declared in a file (heraut admin apply): read-only
+  managed?: boolean; // declared in a file (heraut admin apply): its name is locked
 }
 
 export interface Channel {

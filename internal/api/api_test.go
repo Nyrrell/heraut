@@ -132,7 +132,7 @@ func TestRequiresSession(t *testing.T) {
 
 func TestBootstrap(t *testing.T) {
 	e := newEnv(t)
-	cat, _ := e.st.CreateCategory(context.Background(), "Infra", 0)
+	cat, _ := e.st.CreateCategory(context.Background(), store.CategoryFields{Name: "Infra", Position: 0})
 	e.message(e.a, "1")
 	last := e.message(e.a, "2")
 

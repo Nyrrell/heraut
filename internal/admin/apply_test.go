@@ -250,6 +250,42 @@ func TestApplyKeepsCategoryOrder(t *testing.T) {
 	}
 }
 
+// TestApplyCategoryIcon: a declared category's icon follows the file,
+// unless changed in the app since; its name stays locked.
+func TestApplyCategoryIcon(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	file := "categories:\n  - name: Infra\n    icon: \"🖥️\"\n"
+	c.apply(file)
+	icon := func() string {
+		st := c.store()
+		defer st.Close()
+		cat, _ := st.CategoryByName(ctx, "Infra")
+		return cat.Icon
+	}
+	if i := icon(); i != "🖥️" {
+		t.Fatalf("created with icon %q", i)
+	}
+	st := c.store()
+	cat, _ := st.CategoryByName(ctx, "Infra")
+	if _, err := st.UpdateCategory(ctx, cat.ID, store.CategoryFields{Name: "Infra", Icon: "🛠️", Position: cat.Position}); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	if out := c.apply(file); !strings.Contains(out, "= category Infra: kept as changed in the app: icon") {
+		t.Errorf("apply:\n%s", out)
+	}
+	if i := icon(); i != "🛠️" {
+		t.Errorf("after apply = %q", i)
+	}
+	if out := c.apply(strings.Replace(file, "🖥️", "📦", 1)); !strings.Contains(out, "~ category Infra: icon") {
+		t.Errorf("apply 2:\n%s", out)
+	}
+	if i := icon(); i != "📦" {
+		t.Errorf("after apply 2 = %q", i)
+	}
+}
+
 func TestApplyRejects(t *testing.T) {
 	c := newCLI(t)
 	for _, tc := range []struct{ yaml, err string }{

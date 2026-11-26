@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/nyrrell/heraut/internal/ingest"
@@ -22,7 +23,8 @@ func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/categories", h.handleCategories)
 	route("POST /api/v1/categories", h.handleCreateCategory)
 	route("PUT /api/v1/categories/arrangement", h.handleArrangeCategories)
-	route("PATCH /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleUpdateCategory))
+	// A category declared in a file can change, but for its name.
+	route("PATCH /api/v1/categories/{id}", h.handleUpdateCategory)
 	route("DELETE /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleDeleteCategory))
 
 	route("GET /api/v1/channels", h.handleChannels)
@@ -94,6 +96,7 @@ func notFound(w http.ResponseWriter, what string) {
 
 type categoryBody struct {
 	Name     string `json:"name"`
+	Icon     string `json:"icon"`
 	Position int    `json:"position"`
 }
 
@@ -114,7 +117,7 @@ func (h *Handler) handleCreateCategory(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &b) {
 		return
 	}
-	c, err := h.store.CreateCategory(r.Context(), b.Name, b.Position)
+	c, err := h.store.CreateCategory(r.Context(), store.CategoryFields{Name: b.Name, Icon: b.Icon, Position: b.Position})
 	if err != nil {
 		h.change(w, "category", err)
 		return
@@ -134,9 +137,11 @@ func (h *Handler) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b *categoryBody
+	var cur store.Category
 	for _, c := range cats {
 		if c.ID == id {
-			b = &categoryBody{Name: c.Name, Position: c.Position}
+			cur = c
+			b = &categoryBody{Name: c.Name, Icon: c.Icon, Position: c.Position}
 		}
 	}
 	if b == nil {
@@ -146,7 +151,12 @@ func (h *Handler) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, b) {
 		return
 	}
-	c, err := h.store.UpdateCategory(r.Context(), id, b.Name, b.Position)
+	if cur.Managed && strings.TrimSpace(b.Name) != cur.Name {
+		writeError(w, http.StatusConflict, "managed",
+			"this category is declared in a file applied with \"heraut admin apply\": its name changes there")
+		return
+	}
+	c, err := h.store.UpdateCategory(r.Context(), id, store.CategoryFields{Name: b.Name, Icon: b.Icon, Position: b.Position})
 	if err != nil {
 		h.change(w, "category", err)
 		return

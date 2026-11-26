@@ -24,7 +24,7 @@ import (
 
 const usage = `usage: heraut admin <command>
 
-  category create <name> [--position N]
+  category create <name> [--icon ICON] [--position N]
   category list
   category delete <name> [--force]
 

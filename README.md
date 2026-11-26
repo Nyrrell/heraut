@@ -147,6 +147,7 @@ dans un fichier YAML et applique-le :
 ```yaml
 categories:
   - name: Infra
+    icon: "🖥️"
 channels:
   - slug: alertes
     name: Alertes
@@ -174,13 +175,13 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
 
 - Le fichier fait foi pour ce qu'il déclare : un champ absent prend sa
   valeur par défaut. Les tokens déclarés passent en lecture seule dans
-  l'application web ; les catégories aussi, sauf leur ordre, qui se règle
-  en les faisant glisser dans la barre latérale.
+  l'application web.
 - Les salons déclarés restent modifiables dans l'application, sauf leur
-  slug. Un réglage changé dans l'application y reste tant que le fichier
+  slug ; les catégories déclarées aussi, sauf leur nom (icône et ordre
+  restent libres). Un réglage changé dans l'application y reste tant que le fichier
   ne change pas ce réglage : `apply` ne réécrit un champ que si le fichier
   l'a modifié depuis l'application précédente (`= channel …: kept as
-  changed in the app` le signale). La position d'un salon ou d'une
+  changed in the app` le signale, de même pour une catégorie). La position d'un salon ou d'une
   catégorie n'est prise du fichier que s'il l'écrit, et suit la même
   règle ; sinon, l'ordre vient de l'application (un nouvel élément prend
   son rang dans le fichier).

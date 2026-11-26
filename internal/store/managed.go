@@ -10,9 +10,9 @@ import (
 // Items declared in a file ("heraut admin apply") are managed: the web
 // client and the API refuse to change them, the file is their source of
 // truth. Channels are the exception: only their slug is locked, and apply
-// keeps what was changed in the app (ChannelApplied). Categories can still
-// be reordered (ArrangeCategories), and apply keeps that order the same
-// way (CategoryApplied). These functions serve the apply command.
+// keeps what was changed in the app (ChannelApplied). Categories are
+// half-way: their name is locked, but their icon and order can change, and
+// apply keeps them the same way (CategoryApplied). These functions serve the apply command.
 
 // Kinds of managed items.
 const (
@@ -63,7 +63,7 @@ func (s *Store) SetManaged(ctx context.Context, kind string, id int64, managed b
 			}
 		}
 		if kind == ManagedCategory && !managed {
-			if _, err := tx.ExecContext(ctx, "UPDATE categories SET applied_position = NULL WHERE id = ?", id); err != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE categories SET applied = NULL WHERE id = ?", id); err != nil {
 				return err
 			}
 		}
@@ -77,9 +77,8 @@ func (s *Store) SetManaged(ctx context.Context, kind string, id int64, managed b
 		now := s.nowMs()
 		switch kind {
 		case ManagedCategory:
-			var c Category
-			if err := tx.QueryRowContext(ctx, "SELECT id, name, position, managed FROM categories WHERE id = ?", id).
-				Scan(&c.ID, &c.Name, &c.Position, &c.Managed); err != nil {
+			c, err := scanCategory(tx.QueryRowContext(ctx, "SELECT "+categoryColumns+" FROM categories WHERE id = ?", id))
+			if err != nil {
 				return err
 			}
 			if _, err := appendEvent(ctx, tx, now, EventCategoryUpdated, map[string]any{"category": c}); err != nil {
@@ -163,24 +162,20 @@ func (s *Store) SetChannelApplied(ctx context.Context, id int64, applied string)
 	return err
 }
 
-// CategoryApplied returns the position the last apply wrote for a
-// category; nil if none.
-func (s *Store) CategoryApplied(ctx context.Context, id int64) (*int, error) {
-	var v sql.NullInt64
-	err := s.db.QueryRowContext(ctx, "SELECT applied_position FROM categories WHERE id = ?", id).Scan(&v)
+// CategoryApplied returns what the last apply gave a category, as the
+// apply command stored it; "" if none.
+func (s *Store) CategoryApplied(ctx context.Context, id int64) (string, error) {
+	var v sql.NullString
+	err := s.db.QueryRowContext(ctx, "SELECT applied FROM categories WHERE id = ?", id).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("category %d: %w", id, ErrNotFound)
+		return "", fmt.Errorf("category %d: %w", id, ErrNotFound)
 	}
-	if err != nil || !v.Valid {
-		return nil, err
-	}
-	p := int(v.Int64)
-	return &p, nil
+	return v.String, err
 }
 
-// SetCategoryApplied records the position an apply wrote for a category
-// (nil: none). Clients never see it: no event.
-func (s *Store) SetCategoryApplied(ctx context.Context, id int64, position *int) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE categories SET applied_position = ? WHERE id = ?", position, id)
+// SetCategoryApplied records what an apply gave a category. Clients never
+// see it: no event.
+func (s *Store) SetCategoryApplied(ctx context.Context, id int64, applied string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE categories SET applied = ? WHERE id = ?", nullString(applied), id)
 	return err
 }

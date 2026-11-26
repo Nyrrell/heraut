@@ -28,8 +28,36 @@ const maxNameLen = 100
 type Category struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
+	Icon     string `json:"icon"` // an emoji, "" for none
 	Position int    `json:"position"`
-	Managed  bool   `json:"managed"` // declared in an applied file: read-only
+	Managed  bool   `json:"managed"` // declared in an applied file: its name is locked
+}
+
+// CategoryFields are what a category is made of, at creation or update.
+type CategoryFields struct {
+	Name     string
+	Icon     string
+	Position int
+}
+
+func (f *CategoryFields) validate() error {
+	f.Name = strings.TrimSpace(f.Name)
+	f.Icon = strings.TrimSpace(f.Icon)
+	if err := validName("category name", f.Name); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(f.Icon) > 32 {
+		return fmt.Errorf("%w: icon is longer than 32 characters", ErrInvalid)
+	}
+	return nil
+}
+
+const categoryColumns = "id, name, COALESCE(icon, ''), position, managed"
+
+func scanCategory(r rowScanner) (Category, error) {
+	var c Category
+	err := r.Scan(&c.ID, &c.Name, &c.Icon, &c.Position, &c.Managed)
+	return c, err
 }
 
 // Channel is a thematic stream of messages.
@@ -95,16 +123,16 @@ func FormatColor(c int) string {
 }
 
 // CreateCategory adds a category. Names are unique.
-func (s *Store) CreateCategory(ctx context.Context, name string, position int) (Category, error) {
-	name = strings.TrimSpace(name)
-	if err := validName("category name", name); err != nil {
+func (s *Store) CreateCategory(ctx context.Context, f CategoryFields) (Category, error) {
+	if err := f.validate(); err != nil {
 		return Category{}, err
 	}
-	c := Category{Name: name, Position: position}
+	name := f.Name
+	c := Category{Name: name, Icon: f.Icon, Position: f.Position}
 	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
 		now := s.nowMs()
 		res, err := tx.ExecContext(ctx,
-			"INSERT INTO categories (name, position, created_at) VALUES (?, ?, ?)", name, position, now)
+			"INSERT INTO categories (name, icon, position, created_at) VALUES (?, ?, ?, ?)", name, nullString(f.Icon), f.Position, now)
 		if isUniqueViolation(err) {
 			return fmt.Errorf("category %q: %w", name, ErrConflict)
 		}
@@ -124,15 +152,15 @@ func (s *Store) CreateCategory(ctx context.Context, name string, position int) (
 
 // Categories lists categories in display order.
 func (s *Store) Categories(ctx context.Context) ([]Category, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, name, position, managed FROM categories ORDER BY position, name")
+	rows, err := s.db.QueryContext(ctx, "SELECT "+categoryColumns+" FROM categories ORDER BY position, name")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []Category
 	for rows.Next() {
-		var c Category
-		if err := rows.Scan(&c.ID, &c.Name, &c.Position, &c.Managed); err != nil {
+		c, err := scanCategory(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -142,10 +170,8 @@ func (s *Store) Categories(ctx context.Context) ([]Category, error) {
 
 // CategoryByName finds a category by its exact name.
 func (s *Store) CategoryByName(ctx context.Context, name string) (Category, error) {
-	var c Category
-	err := s.db.QueryRowContext(ctx,
-		"SELECT id, name, position, managed FROM categories WHERE name = ?", strings.TrimSpace(name)).
-		Scan(&c.ID, &c.Name, &c.Position, &c.Managed)
+	c, err := scanCategory(s.db.QueryRowContext(ctx,
+		"SELECT "+categoryColumns+" FROM categories WHERE name = ?", strings.TrimSpace(name)))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Category{}, fmt.Errorf("category %q: %w", name, ErrNotFound)
 	}

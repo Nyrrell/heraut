@@ -390,6 +390,18 @@ func TestManagedReadOnly(t *testing.T) {
 		t.Errorf("categories after arranging = %+v", cats)
 	}
 	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v]}`, maison["id"]), 400)
+
+	// A declared category takes an icon, but keeps its name.
+	path := fmt.Sprintf("/api/v1/categories/%v", cat["id"])
+	got := e.call("PATCH", path, `{"icon":"🖥️"}`, 200)["category"].(map[string]any)
+	if got["icon"] != "🖥️" || got["name"] != "Infra" || got["position"] != float64(1) {
+		t.Errorf("icon set = %v", got)
+	}
+	if res := e.call("PATCH", path, `{"name":"Serveurs"}`, 409); res["error"].(map[string]any)["code"] != "managed" {
+		t.Errorf("rename = %v", res)
+	}
+	e.call("PATCH", path, `{"icon":"`+strings.Repeat("x", 33)+`"}`, 400)
+	e.call("POST", "/api/v1/categories", `{"name":"Perso","icon":"🙂"}`, 201)
 	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v,999]}`, maison["id"]), 404)
 	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
 	for _, c := range list {

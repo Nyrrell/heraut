@@ -110,8 +110,8 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 | Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
 
 La rétention s'applique toutes les heures. Les catégories se créent, se
-renomment et se suppriment sous la liste des salons ; un salon sans
-catégorie s'affiche en tête. L'ordre des salons et des catégories se
+modifient (nom et icône, un emoji facultatif) et se suppriment sous la
+liste des salons ; un salon sans catégorie s'affiche en tête. L'ordre des salons et des catégories se
 règle dans la barre latérale, en les faisant glisser.
 
 Pour **ranger un salon**, glisse-le dans la barre latérale : sur une
@@ -124,7 +124,9 @@ catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
 Une **catégorie** se range de la même façon : glisse son titre, et elle
 se place, avec ses salons, avant la catégorie au-dessus de laquelle tu la
 lâches (ou en dernier, sous la dernière). Un clic sur le titre, sans
-glisser, replie toujours la catégorie.
+glisser, replie la catégorie : le chevron, à droite, pointe alors vers la
+droite, et seuls restent visibles le salon ouvert et ceux qui ont des
+non-lus.
 
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur
 (`heraut admin channel merge`, voir le [README](../README.md#administration)) :
@@ -168,9 +170,9 @@ fichier appliqué par l'administrateur (`heraut admin apply`, voir le
   qui est changé ici reste, tant que le fichier ne change pas le même
   réglage ; s'il le change, c'est la valeur du fichier qui s'applique. Il
   ne se supprime qu'en le retirant du fichier.
-- Une **catégorie** se range dans la barre latérale comme les autres ;
-  le reste (son nom) se modifie dans le fichier. Son ordre reste celui
-  choisi ici, tant que le fichier ne change pas sa position.
+- Une **catégorie** se range et change d'icône ici comme les autres,
+  sauf son nom, qui se modifie dans le fichier. Son icône et son ordre
+  restent ceux choisis ici, tant que le fichier ne les change pas.
 - Un **token** est en lecture seule : il se modifie dans le fichier.
 
 Les réglages de notification par appareil restent libres.

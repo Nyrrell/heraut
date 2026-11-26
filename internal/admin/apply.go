@@ -26,6 +26,7 @@ import (
 //
 //	categories:
 //	  - name: Infra
+//	    icon: "🖥️"
 //	channels:
 //	  - slug: alertes
 //	    name: Alertes
@@ -44,12 +45,12 @@ import (
 //	    defaults: {sender: Gatus, avatar: "🩺"}
 //
 // The file is authoritative for what it declares: every field left out
-// takes its default, and the declared categories and tokens become
-// read-only in the web client. Declared channels stay editable but for
-// their slug: apply changes a channel's field only when the file changed
-// it since the last apply (or on the first), so that what was changed in
-// the app stays until the file says otherwise. Declared categories can
-// still be reordered in the app. The position of a channel or category is
+// takes its default, and the declared tokens become read-only in the web
+// client. Declared channels stay editable but for
+// their slug, declared categories but for their name: apply changes a
+// field only when the file changed it since the last apply (or on the
+// first), so that what was changed in the app stays until the file says
+// otherwise. The position of a channel or category is
 // the file's only if written, and kept the same way; a new one without it
 // gets its rank in the file. Items are matched by category name, channel
 // slug and token name; existing ones are adopted. A managed item missing
@@ -64,6 +65,7 @@ type applyFile struct {
 
 type applyCategory struct {
 	Name     string `yaml:"name"`
+	Icon     string `yaml:"icon"`
 	Position *int   `yaml:"position"`
 }
 
@@ -268,6 +270,13 @@ func (a *applier) manage(ctx context.Context, kind string, id int64, was bool, c
 	return nil
 }
 
+// categoryApplied is what a file gives a category, kept to tell later
+// what the file changed from what the app changed.
+type categoryApplied struct {
+	Icon     string `json:"icon,omitempty"`
+	Position *int   `json:"position,omitempty"`
+}
+
 func (a *applier) categories(ctx context.Context, want []applyCategory) (map[string]int64, error) {
 	have, err := a.st.Categories(ctx)
 	if err != nil {
@@ -279,13 +288,15 @@ func (a *applier) categories(ctx context.Context, want []applyCategory) (map[str
 	}
 	for i, w := range want {
 		name := strings.TrimSpace(w.Name)
-		pos := i
-		if w.Position != nil {
-			pos = *w.Position
-		}
+		file := categoryApplied{Icon: strings.TrimSpace(w.Icon), Position: w.Position}
+		fileJSON, _ := json.Marshal(file)
 		j := slices.IndexFunc(have, func(c store.Category) bool { return c.Name == name })
 		if j < 0 {
-			c, err := a.st.CreateCategory(ctx, name, pos)
+			pos := i
+			if w.Position != nil {
+				pos = *w.Position
+			}
+			c, err := a.st.CreateCategory(ctx, store.CategoryFields{Name: name, Icon: file.Icon, Position: pos})
 			if err != nil {
 				return nil, fmt.Errorf("category %q: %w", name, err)
 			}
@@ -295,44 +306,66 @@ func (a *applier) categories(ctx context.Context, want []applyCategory) (map[str
 			if err := a.manage(ctx, store.ManagedCategory, c.ID, false, true); err != nil {
 				return nil, err
 			}
-			if err := a.st.SetCategoryApplied(ctx, c.ID, w.Position); err != nil {
+			if err := a.st.SetCategoryApplied(ctx, c.ID, string(fileJSON)); err != nil {
 				return nil, err
 			}
 			continue
 		}
 		c := have[j]
-		var last *int
+		lastJSON := ""
 		if c.Managed {
-			if last, err = a.st.CategoryApplied(ctx, c.ID); err != nil {
+			if lastJSON, err = a.st.CategoryApplied(ctx, c.ID); err != nil {
 				return nil, err
 			}
 		}
-		// The file's position only if written, and changed since the last
-		// apply (or never applied): a category moved in the app stays.
-		pos = c.Position
-		if w.Position != nil {
-			if !c.Managed || !eqPtr(last, w.Position) {
-				pos = *w.Position
-			} else if c.Position != *w.Position {
-				a.report("=", "category", name, "kept as changed in the app: position")
+		var last *categoryApplied
+		if lastJSON != "" {
+			var l categoryApplied
+			if json.Unmarshal([]byte(lastJSON), &l) == nil {
+				last = &l
 			}
 		}
-		changed := c.Position != pos
-		if changed {
-			if _, err := a.st.UpdateCategory(ctx, c.ID, name, pos); err != nil {
+		// A field follows the file only if the file changed it since the
+		// last apply (or on the first); the position, only if written.
+		icon, pos := c.Icon, c.Position
+		var kept []string
+		if last == nil || last.Icon != file.Icon {
+			icon = file.Icon
+		} else if c.Icon != file.Icon {
+			kept = append(kept, "icon")
+		}
+		if w.Position != nil {
+			if last == nil || !eqPtr(last.Position, w.Position) {
+				pos = *w.Position
+			} else if c.Position != *w.Position {
+				kept = append(kept, "position")
+			}
+		}
+		if len(kept) > 0 {
+			a.report("=", "category", name, "kept as changed in the app: "+strings.Join(kept, ", "))
+		}
+		var diff []string
+		if icon != c.Icon {
+			diff = append(diff, "icon")
+		}
+		if pos != c.Position {
+			diff = append(diff, "position")
+		}
+		if len(diff) > 0 {
+			if _, err := a.st.UpdateCategory(ctx, c.ID, store.CategoryFields{Name: name, Icon: icon, Position: pos}); err != nil {
 				return nil, fmt.Errorf("category %q: %w", name, err)
 			}
 			a.stats.updated++
-			a.report("~", "category", name, "position")
+			a.report("~", "category", name, strings.Join(diff, ", "))
 		} else if !c.Managed {
 			a.stats.updated++
 			a.report("~", "category", name, "now managed by the file")
 		}
-		if err := a.manage(ctx, store.ManagedCategory, c.ID, c.Managed, changed); err != nil {
+		if err := a.manage(ctx, store.ManagedCategory, c.ID, c.Managed, len(diff) > 0); err != nil {
 			return nil, err
 		}
-		if !eqPtr(last, w.Position) {
-			if err := a.st.SetCategoryApplied(ctx, c.ID, w.Position); err != nil {
+		if string(fileJSON) != lastJSON {
+			if err := a.st.SetCategoryApplied(ctx, c.ID, string(fileJSON)); err != nil {
 				return nil, err
 			}
 		}

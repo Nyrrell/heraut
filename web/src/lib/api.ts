@@ -96,8 +96,8 @@ export const api = {
 
   // --- management (step 7) ---
 
-  createCategory: (name: string, position: number) =>
-    request<{ category: Category }>("POST", "/api/v1/categories", { name, position }),
+  createCategory: (name: string, icon: string, position: number) =>
+    request<{ category: Category }>("POST", "/api/v1/categories", { name, icon, position }),
   updateCategory: (id: number, fields: Partial<Omit<Category, "id">>) =>
     request<{ category: Category }>("PATCH", `/api/v1/categories/${id}`, fields),
   deleteCategory: (id: number) => request<void>("DELETE", `/api/v1/categories/${id}`),
