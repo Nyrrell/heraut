@@ -58,7 +58,8 @@ la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 **Voir le fil** l'ouvre à côté du salon, ou en plein écran sur
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
 ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct,
-suppressions comprises. ✕, Échap ou **Fermer**, sur le même bouton, le
+suppressions comprises. ✕, Échap, **Fermer** sur le même bouton, ou sur
+ordinateur un clic dans le salon (ailleurs que sur un lien ou un bouton) le
 ferment : il repart vers la droite, comme il est venu. Le fil a sa propre
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 (notification, recherche) ouvre le fil sur ce message.
@@ -100,7 +101,18 @@ message remplacé par un plus récent du même fil s'ouvre dans ce fil.
 
 ## Salons et catégories
 
-**Réglages → Salons**.
+**Réglages → Salons**, ou directement dans la barre latérale :
+
+- le **+** d'une catégorie (au survol sur ordinateur) crée un salon dans
+  celle-ci ;
+- sur ordinateur, un **clic droit** sur un salon propose de le modifier,
+  de le marquer comme lu ou de le supprimer ; sur une catégorie, de la
+  modifier, d'y créer un salon ou de la supprimer ; dans le vide, de créer
+  un salon ou une catégorie.
+
+Ces actions ouvrent les mêmes formulaires que les Réglages, dans une
+fenêtre par-dessus le salon ouvert. Ce qui est déclaré dans un fichier ne
+s'y supprime pas : il faut le retirer du fichier.
 
 Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 
@@ -129,8 +141,8 @@ catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
 Une **catégorie** se range de la même façon : glisse son titre, et elle
 se place, avec ses salons, avant la catégorie au-dessus de laquelle tu la
 lâches (ou en dernier, sous la dernière). Un clic sur le titre, sans
-glisser, replie la catégorie : le chevron, à droite, pointe alors vers la
-droite, et seuls restent visibles le salon ouvert et ceux qui ont des
+glisser, replie la catégorie : le chevron, juste après son nom, pointe
+alors vers la droite, et seuls restent visibles le salon ouvert et ceux qui ont des
 non-lus.
 
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur

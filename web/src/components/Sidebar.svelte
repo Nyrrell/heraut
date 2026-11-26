@@ -10,6 +10,8 @@
   import { arrange, categoryIds, move, sameOrder, unchanged } from "../lib/arrange";
   import { api } from "../lib/api";
   import type { Group } from "../lib/model";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
+  import MenuDialog, { type MenuDialogKind } from "./MenuDialog.svelte";
 
   const list = $derived(groups(app.state));
   const unread = $derived(totalUnread(app.state));
@@ -191,6 +193,72 @@
     } else stop();
   }
 
+  // --- right-click menus (mouse), and the dialogs they open ---
+
+  let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  let dialog = $state<MenuDialogKind | null>(null);
+
+  function openMenu(e: MouseEvent, items: MenuItem[]): void {
+    e.stopPropagation();
+    // A long press (touch) moves the channel: no menu, no system menu.
+    if (pending?.touch || drag || matchMedia("(hover: none)").matches) {
+      if (pending?.touch || drag) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    menu = { x: e.clientX, y: e.clientY, items };
+  }
+
+  const FROM_FILE = "Déclaré dans un fichier : il se supprime en le retirant de ce fichier";
+
+  function channelMenu(ch: ChannelState): MenuItem[] {
+    return [
+      { label: "Modifier le salon", icon: "edit", action: () => (dialog = { kind: "channel-edit", ch }) },
+      {
+        label: "Marquer comme lu",
+        icon: "readAll",
+        disabled: ch.last_message_id <= ch.last_read_id && "Aucun message non lu",
+        action: () => void app.markRead(ch),
+      },
+      {
+        label: "Supprimer le salon",
+        icon: "trash",
+        danger: true,
+        disabled: ch.managed && FROM_FILE,
+        action: () => (dialog = { kind: "channel-delete", ch }),
+      },
+    ];
+  }
+
+  function categoryMenu(cat: Category): MenuItem[] {
+    return [
+      { label: "Modifier la catégorie", icon: "edit", action: () => (dialog = { kind: "category-edit", cat }) },
+      { label: "Nouveau salon ici", icon: "plus", action: () => (dialog = { kind: "channel-new", category: cat.id }) },
+      {
+        label: "Supprimer la catégorie",
+        icon: "trash",
+        danger: true,
+        disabled: cat.managed && "Déclarée dans un fichier : elle se supprime en la retirant de ce fichier",
+        action: () => (dialog = { kind: "category-delete", cat }),
+      },
+    ];
+  }
+
+  const emptyMenu: MenuItem[] = [
+    { label: "Nouveau salon", icon: "plus", action: () => (dialog = { kind: "channel-new", category: null }) },
+    { label: "Nouvelle catégorie", icon: "folder", action: () => (dialog = { kind: "category-new" }) },
+  ];
+
+  // The "+" of a category: a new channel in it (not after a drag).
+  function addTo(e: MouseEvent, id: number): void {
+    if (dropped) {
+      e.preventDefault();
+      dropped = false;
+      return;
+    }
+    dialog = { kind: "channel-new", category: id };
+  }
+
   // A click on a category folds it, unless it ends a drag.
   function toggle(e: MouseEvent, id: number): void {
     if (dropped) {
@@ -240,30 +308,45 @@
     </button>
   </header>
 
-  <div class="channels" class:dragging={!!drag} bind:this={channelsEl}>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="channels"
+    class:dragging={!!drag}
+    bind:this={channelsEl}
+    oncontextmenu={(e) => openMenu(e, emptyMenu)}
+  >
     {#if arrangeError}<p class="arrange-error" role="alert">{arrangeError}</p>{/if}
     {#each shown as g (g.category?.id ?? 0)}
       {#if g.category}
         {@const id = g.category.id}
         {@const cat = g.category}
-        <button
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
           class="category"
           class:drop-into={drop && drop.row === undefined && drop.category === id}
           class:moving={drag?.cat?.id === id}
           class:drop-before={catDrop !== null && cats[catDrop] === id}
           data-drop-cat={id}
-          aria-expanded={!collapsed[id]}
-          onclick={(e) => toggle(e, id)}
           onpointerdown={(e) => onPointerDown(e, { cat })}
           ontouchstart={(e) => onTouchStart(e, { cat })}
-          oncontextmenu={(e) => (pending?.touch || drag) && e.preventDefault()}
+          oncontextmenu={(e) => openMenu(e, categoryMenu(cat))}
         >
-          {#if catIcons}<span class="icon cat-icon" aria-hidden="true">{cat.icon ?? ""}</span>{/if}
-          <span class="cat-name">{cat.name}</span>
-          <svg class="chevron" class:folded={collapsed[id]} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
+          <button class="cat-toggle" aria-expanded={!collapsed[id]} onclick={(e) => toggle(e, id)}>
+            {#if catIcons}<span class="icon cat-icon" aria-hidden="true">{cat.icon ?? ""}</span>{/if}
+            <span class="cat-name">{cat.name}</span>
+            <svg class="chevron" class:folded={collapsed[id]} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button
+            class="cat-add"
+            onclick={(e) => addTo(e, id)}
+            title="Nouveau salon dans {cat.name}"
+            aria-label="Nouveau salon dans {cat.name}"
+          >
+            <Icon name="plus" size={15} />
+          </button>
+        </div>
       {:else if drag?.ch && noneEmpty}
         <div class="category" class:drop-into={drop && drop.row === undefined && drop.category === null} data-drop-cat="">
           Sans catégorie
@@ -276,6 +359,7 @@
           <a
             href={channelPath(ch.slug)}
             class="channel"
+            class:in-cat={!!g.category}
             class:active
             class:muted={mode === "mute"}
             class:unread={ch.unread > 0 && mode !== "mute"}
@@ -290,7 +374,7 @@
             onclick={(e) => select(e, ch)}
             onpointerdown={(e) => onPointerDown(e, { ch })}
             ontouchstart={(e) => onTouchStart(e, { ch })}
-            oncontextmenu={(e) => (pending?.touch || drag) && e.preventDefault()}
+            oncontextmenu={(e) => openMenu(e, channelMenu(ch))}
           >
             <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
             <span class="name">{ch.name}</span>
@@ -354,6 +438,13 @@
     {/if}
   </footer>
 </nav>
+
+{#if menu}
+  <ContextMenu {...menu} close={() => (menu = null)} />
+{/if}
+{#if dialog}
+  <MenuDialog {dialog} close={() => (dialog = null)} />
+{/if}
 
 <svelte:window onkeydown={(e) => confirmLogout && e.key === "Escape" && (confirmLogout = false)} />
 
@@ -469,31 +560,50 @@
     overflow-y: auto;
     padding: 0.5rem;
   }
-  /* A category: its icon (aligned with the channels'), its name, and on
-     the right a chevron that turns when it is folded. */
+  /* A category, a section title: a thin line above it, small spaced
+     capitals, a dimmed icon, the chevron (turned when folded) right after
+     its name, and on the right a "+" for a new channel in it. Its channels
+     are indented under it. */
   .category {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
     width: 100%;
-    margin-top: 1rem;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
+    margin-top: 0.9rem;
+    padding: 0.55rem 0.25rem 0.15rem 0.5rem;
+    border-top: 1px solid var(--separator);
+    font-size: 0.7rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--text-muted);
+    letter-spacing: 0.07em;
+    color: var(--text-faint);
+  }
+  .channels > .category:first-child {
+    margin-top: 0.25rem;
+    border-top-color: transparent;
+  }
+  .cat-toggle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
     text-align: left;
   }
-  .category:hover {
+  .cat-toggle:hover {
     color: var(--text);
   }
   .cat-icon {
-    font-size: 0.95rem;
+    font-size: 0.8rem;
     letter-spacing: 0;
+    opacity: 0.75;
   }
   .cat-name {
-    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -501,8 +611,34 @@
   }
   .chevron {
     flex: none;
-    opacity: 0.7;
+    opacity: 0.8;
     transition: transform 150ms ease-out;
+  }
+  .cat-add {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    opacity: 0;
+  }
+  .category:hover .cat-add,
+  .cat-add:focus-visible {
+    opacity: 1;
+  }
+  .cat-add:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+  @media (hover: none) {
+    .cat-add {
+      opacity: 1;
+    }
+  }
+  .channel.in-cat {
+    margin-left: 0.5rem;
   }
   .chevron.folded {
     transform: rotate(-90deg);
@@ -663,14 +799,23 @@
       font-size: 19px;
     }
     .category {
-      margin-top: 1.25rem;
-      padding: 0.4rem 0.6rem;
-      gap: 0.75rem;
-      font-size: 13px;
+      margin-top: 1.1rem;
+      padding: 0.7rem 0.25rem 0.2rem 0.6rem;
+      font-size: 12px;
+    }
+    .cat-toggle {
+      gap: 0.6rem;
     }
     .cat-icon {
       width: 24px;
-      font-size: 17px;
+      font-size: 15px;
+    }
+    .cat-add {
+      width: 36px;
+      height: 36px;
+    }
+    .channel.in-cat {
+      margin-left: 0.6rem;
     }
     .badge {
       min-width: 22px;

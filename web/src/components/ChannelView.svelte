@@ -8,7 +8,7 @@
   import MessageItem from "./MessageItem.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
   import ThreadSummary from "./ThreadSummary.svelte";
-  import { threadPath } from "../lib/router";
+  import { channelPath, threadPath } from "../lib/router";
 
   let { channel }: { channel: ChannelState } = $props();
 
@@ -148,6 +148,16 @@
       void app.markRead(channel);
   });
 
+  // On a computer, a click in the channel closes its thread, unless it is
+  // on something clickable or ends a text selection.
+  function closeThread(e: MouseEvent): void {
+    if (!app.route.thread || e.button !== 0 || matchMedia("(max-width: 760px)").matches) return;
+    const target = e.target as Element;
+    if (target.closest("a, button, input, textarea, select, summary, label, [role='toolbar'], [role='dialog']")) return;
+    if (getSelection()?.toString()) return;
+    app.navigate(channelPath(channel.slug));
+  }
+
   onMount(() => {
     const update = () => (visible = document.visibilityState === "visible" && document.hasFocus());
     window.addEventListener("focus", update);
@@ -162,7 +172,8 @@
 </script>
 
 <section class="channel-view" class:has-thread={!!app.route.thread} aria-label={channel.name}>
-  <div class="column">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes it too) -->
+  <div class="column" onclick={closeThread}>
     <header>
       <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
       <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
@@ -319,7 +330,11 @@
     flex: 1;
     overflow-y: auto;
     overflow-anchor: none;
-    padding: 0 0 1.5rem;
+  }
+  /* The space under the last message is its own: a tinted message keeps
+     its colour down to the bottom edge. */
+  .scroller > :global(article.message:last-of-type) {
+    padding-bottom: 1.4rem;
   }
   .hint {
     color: var(--text-muted);

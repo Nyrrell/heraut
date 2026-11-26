@@ -169,7 +169,9 @@
     min-height: 0;
     height: 100%;
     background: var(--bg);
-    border-left: 1px solid var(--bg-deep);
+    /* Set apart from the channel: a line and a shadow over it. */
+    border-left: 1px solid var(--border);
+    box-shadow: -6px 0 18px rgb(0 0 0 / 0.22);
   }
   header {
     display: flex;
@@ -219,7 +221,9 @@
   .list {
     flex: 1;
     overflow-y: auto;
-    padding: 0 0 1.5rem;
+  }
+  .list > :global(article.message:last-of-type) {
+    padding-bottom: 1.4rem;
   }
   .list :global(.day + .message) {
     border-top-color: transparent;
