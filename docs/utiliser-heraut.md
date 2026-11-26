@@ -106,13 +106,13 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 | Icône | Un emoji, `#` par défaut |
 | Couleur | Couleur de l'icône, facultative |
 | Catégorie | Groupe de la barre latérale |
-| Position | Ordre dans la catégorie |
 | Notifications par défaut | Mode du salon sur les appareils qui ne l'ont pas changé (voir [Notifications](#notifications)) |
 | Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
 
-La rétention s'applique toutes les heures. Les catégories se créent et se
-suppriment sous la liste des salons ; un salon sans catégorie s'affiche en
-tête.
+La rétention s'applique toutes les heures. Les catégories se créent, se
+renomment et se suppriment sous la liste des salons ; un salon sans
+catégorie s'affiche en tête. L'ordre des salons et des catégories se
+règle dans la barre latérale, en les faisant glisser.
 
 Pour **ranger un salon**, glisse-le dans la barre latérale : sur une
 catégorie, il va à la fin de celle-ci ; entre deux salons, il s'y place.

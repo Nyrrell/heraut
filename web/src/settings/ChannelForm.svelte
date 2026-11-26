@@ -32,7 +32,6 @@
   let color = $state(hexColor(start.color));
   let categoryId = $state(start.category_id === null ? "" : String(start.category_id));
   let mode = $state<Mode>(start.default_mode);
-  let position = $state(String(start.position));
   let days = $state(start.retention_days === null ? "" : String(start.retention_days));
   let count = $state(start.retention_count === null ? "" : String(start.retention_count));
   let error = $state<string | null>(null);
@@ -53,8 +52,6 @@
     const d = optionalInt(days);
     const c = optionalInt(count);
     if (d === undefined || c === undefined) return "Les durées de rétention doivent être des entiers positifs, ou vides pour illimité.";
-    const p = Number(position);
-    if (!Number.isInteger(p)) return "La position doit être un entier.";
     if ([...icon].length > 32) return "L'icône est trop longue (32 caractères au plus).";
     return {
       name: name.trim(),
@@ -63,7 +60,7 @@
       color: hasColor ? parseHex(color) : null,
       category_id: categoryId === "" ? null : Number(categoryId),
       default_mode: mode,
-      position: p,
+      position: start.position, // set by dragging the channel in the sidebar
       retention_days: d,
       retention_count: c,
     };
@@ -114,11 +111,6 @@
         <option value="">Aucune</option>
         {#each categories as c (c.id)}<option value={String(c.id)}>{c.name}</option>{/each}
       </select>
-    </label>
-    <label class="field">
-      <span>Position</span>
-      <input type="number" step="1" bind:value={position} />
-      <small>Ordre dans la barre latérale (croissant).</small>
     </label>
     <label class="field">
       <span>Notifications par défaut</span>

@@ -53,7 +53,6 @@
   let newCategory = $state("");
   let renaming = $state<number | null>(null);
   let renameValue = $state("");
-  let renamePosition = $state("0");
   let categoryError = $state<string | null>(null);
 
   async function addCategory(e: SubmitEvent) {
@@ -68,22 +67,16 @@
     }
   }
 
-  function startRename(id: number, name: string, position: number) {
+  function startRename(id: number, name: string) {
     renaming = id;
     renameValue = name;
-    renamePosition = String(position);
     categoryError = null;
   }
 
   async function saveCategory(e: SubmitEvent, id: number) {
     e.preventDefault();
-    const position = Number(renamePosition);
-    if (!Number.isInteger(position)) {
-      categoryError = "La position doit être un entier.";
-      return;
-    }
     try {
-      await api.updateCategory(id, { name: renameValue, position });
+      await api.updateCategory(id, { name: renameValue });
       renaming = null;
       categoryError = null;
     } catch (err) {
@@ -141,7 +134,6 @@
             </div>
             <div class="meta">
               {categoryName(ch.category_id)} · {MODE_LABELS[ch.default_mode]} · rétention {retentionLabel(ch.retention_days, ch.retention_count)}
-              · position {ch.position}
             </div>
           </div>
           <div class="actions-row">
@@ -174,7 +166,8 @@
 
 <section>
   <h2>Catégories</h2>
-  <p class="hint-text">Elles regroupent les salons dans la barre latérale. Supprimer une catégorie garde ses salons.</p>
+  <p class="hint-text">Elles regroupent les salons dans la barre latérale, où elles se rangent en faisant glisser leur titre.
+    Supprimer une catégorie garde ses salons.</p>
   {#if categoryError}<p class="form-error" role="alert">{categoryError}</p>{/if}
   <ul class="list">
     {#each categories as c (c.id)}
@@ -182,7 +175,6 @@
         {#if renaming === c.id}
           <form class="item" onsubmit={(e) => saveCategory(e, c.id)}>
             <input class="grow" bind:value={renameValue} maxlength="100" aria-label="Nom" required />
-            <input class="pos" type="number" step="1" bind:value={renamePosition} aria-label="Position" />
             <button class="btn primary small" type="submit">Enregistrer</button>
             <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>Annuler</button>
           </form>
@@ -191,12 +183,12 @@
             <div class="main">
               <div class="name">{c.name} {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; elle se range en la faisant glisser dans la barre latérale">fichier</span>{/if}</div>
               <div class="meta">
-                position {c.position} · {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
+                {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
               </div>
             </div>
             {#if !c.managed}
               <div class="actions-row">
-                <button class="btn small" onclick={() => startRename(c.id, c.name, c.position)}>Modifier</button>
+                <button class="btn small" onclick={() => startRename(c.id, c.name)}>Renommer</button>
                 <button class="btn ghost small" onclick={() => deleteCategory(c.id)}>Supprimer</button>
               </div>
             {/if}
@@ -277,9 +269,6 @@
   .grow {
     flex: 1;
     min-width: 10rem;
-  }
-  .pos {
-    width: 5rem;
   }
   .add {
     border: 0;
