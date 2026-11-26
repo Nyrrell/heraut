@@ -200,12 +200,29 @@
     position: relative;
     overflow: hidden; /* the thread panel slides in from the right edge */
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    /* Always two columns, the thread's empty without one: so its width can
+       go from one to the other smoothly. */
+    grid-template-columns: minmax(0, 1fr) 0px;
     grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
   .channel-view.has-thread {
     grid-template-columns: minmax(0, 1fr) min(420px, 40%);
+  }
+  /* The thread's column opens and closes smoothly, as the panel slides in
+     and out (ThreadPanel); the panel lies over it at its full width, so
+     that its text does not reflow meanwhile. */
+  @media (min-width: 761px) {
+    .channel-view {
+      transition: grid-template-columns 200ms ease-out;
+    }
+    .channel-view > :global(.thread-panel) {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 40%);
+    }
   }
   .column {
     position: relative;

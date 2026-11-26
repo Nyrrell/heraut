@@ -55,7 +55,7 @@ la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
 ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct,
 suppressions comprises. ✕, Échap ou **Fermer**, sur le même bouton, le
-ferment ; sur téléphone, il repart vers la droite, comme il est venu. Le fil a sa propre
+ferment : il repart vers la droite, comme il est venu. Le fil a sa propre
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 (notification, recherche) ouvre le fil sur ce message.
 

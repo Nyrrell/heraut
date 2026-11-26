@@ -11,7 +11,7 @@
   import { channelPath, threadPath } from "../lib/router";
   import type { ChannelState, Message } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
-  import { PHONE, swipe } from "../lib/swipe";
+  import { swipe } from "../lib/swipe";
   import { cubicIn, cubicOut } from "svelte/easing";
 
   let { channel, id }: { channel: ChannelState; id: number } = $props();
@@ -100,9 +100,9 @@
   });
 
   // The panel slides in from the right (over the channel on a phone),
-  // unless the system asks for less motion. On a phone it slides out the
-  // same way, unless a swipe already took it out. (On a wider screen the
-  // channel takes the room back at once: the panel just goes.)
+  // unless the system asks for less motion. It slides out the same way,
+  // unless a swipe already took it out; on a wider screen, the channel
+  // gives the room and takes it back meanwhile (ChannelView).
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const slide = (t: number) => `transform: translateX(${(1 - t) * 100}%)`;
   function slideIn(_node: Element) {
@@ -111,7 +111,7 @@
   }
   let swiped = false;
   function slideOut(_node: Element) {
-    if (swiped || reduced() || !matchMedia(PHONE).matches) return { duration: 0 };
+    if (swiped || reduced()) return { duration: 0 };
     return { duration: 180, easing: cubicIn, css: slide };
   }
 
