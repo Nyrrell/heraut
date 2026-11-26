@@ -60,12 +60,11 @@ func (s *Service) handlePairingCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kinds := map[string]struct{ code, defaultName string }{
-		"gotify": {store.CodePairGotify, "App Gotify"},
 		"native": {store.CodePairNative, "App Android"},
 	}
 	k, ok := kinds[req.Kind]
 	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be gotify or native")
+		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be native")
 		return
 	}
 	name := strings.TrimSpace(req.DeviceName)
@@ -89,13 +88,8 @@ func CreatePairingCode(ctx context.Context, st *store.Store, kind, deviceName st
 	return code, expires, err
 }
 
-// CheckPairingCode reports whether a typed code is valid, without using it.
-func (s *Service) CheckPairingCode(ctx context.Context, kind, typed string) (bool, error) {
-	return s.store.CheckOneTimeCode(ctx, kind, tokens.Hash(tokens.NormalizePairingCode(typed)))
-}
-
-// ConsumePairingCode checks a code typed into an app (step 5: Gotify
-// client login) and returns the device name it was made for.
+// ConsumePairingCode checks a code typed into an app and returns the
+// device name it was made for.
 func (s *Service) ConsumePairingCode(ctx context.Context, kind, typed string) (string, error) {
 	return s.store.ConsumeOneTimeCode(ctx, kind, tokens.Hash(tokens.NormalizePairingCode(typed)))
 }

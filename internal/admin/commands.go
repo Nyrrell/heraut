@@ -443,27 +443,6 @@ func loginLink(ctx context.Context, st *store.Store, args []string, env Env, out
 	return nil
 }
 
-func devicePairGotify(ctx context.Context, st *store.Store, args []string, env Env, out io.Writer) error {
-	fs := flag.NewFlagSet("device pair-gotify", flag.ContinueOnError)
-	name := fs.String("device-name", "App Gotify", "")
-	if _, err := parse(fs, args, ""); err != nil {
-		return err
-	}
-	code, expires, err := auth.CreatePairingCode(ctx, st, store.CodePairGotify, *name)
-	if err != nil {
-		return err
-	}
-	server := "the heraut URL"
-	if env.PublicURL != "" {
-		server = strings.TrimSuffix(env.PublicURL, "/")
-	}
-	fmt.Fprintf(out, "Pairing code, single use, valid until %s:\n\n  %s\n\n"+
-		"In the Gotify app: server %s, any user name, this code as the password.\n"+
-		"(Requires HERAUT_GOTIFY_CLIENT_COMPAT=true.)\n",
-		expires.UTC().Format("15:04:05Z"), code, server)
-	return nil
-}
-
 func deviceList(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
 	if _, err := parse(flag.NewFlagSet("device list", flag.ContinueOnError), args, ""); err != nil {
 		return err

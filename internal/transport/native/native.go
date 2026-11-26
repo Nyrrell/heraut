@@ -5,7 +5,7 @@
 // ones to remove (message read or deleted elsewhere).
 //
 // No third party is involved (no Google, no UnifiedPush distributor): the
-// connection is the transport, like the Gotify app's WebSocket.
+// connection is the transport.
 package native
 
 import (

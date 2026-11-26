@@ -1,10 +1,9 @@
-// Package ingest receives messages from scripts through three APIs:
+// Package ingest receives messages from scripts through two APIs:
 //
 //	POST /api/v1/messages                 native API (nt_ tokens)
-//	POST /message                         Gotify-compatible (gt_ tokens)
 //	POST /api/webhooks/{id}/{token}       Discord-compatible subset
 //
-// Each API only accepts tokens of its own kind. All three share the same
+// Each API only accepts tokens of its own kind. Both share the same
 // path: authenticate, rate limit, decode, validate, resolve the channel,
 // store. Only the request and response formats differ.
 package ingest
@@ -56,7 +55,6 @@ func New(st *store.Store, logger *slog.Logger, m *media.Fetcher) *Handler {
 // Register adds the ingest routes to mux.
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/messages", h.handleNative)
-	mux.HandleFunc("POST /message", h.handleGotify)
 	mux.HandleFunc("POST /api/webhooks/{id}/{token}", h.handleDiscord)
 }
 
@@ -84,6 +82,10 @@ var (
 )
 
 func errWrongKind(kind string) *apiError {
+	if kind == "gotify" {
+		return &apiError{status: http.StatusUnauthorized, code: "wrong_token_kind",
+			message: "Gotify tokens are no longer accepted: regenerate this one as a heraut token"}
+	}
 	return &apiError{status: http.StatusUnauthorized, code: "wrong_token_kind",
 		message: fmt.Sprintf("this is a %s token: it cannot be used on this API", kind)}
 }
@@ -200,11 +202,10 @@ type submission struct {
 	authorName    string
 	senderField   string // name of authorName in the API, for errors ("sender" by default)
 	authorIcon    string
-	// avatar (native and Gotify APIs): an image URL, which becomes
+	// avatar (native API): an image URL, which becomes
 	// authorIcon, or an emoji or short text, which becomes the emoji avatar.
 	avatar    string
 	clickURL  string
-	extras    json.RawMessage
 	dedupeKey string
 	threadKey string
 	// threadFrom (thread_from): where to read the thread key in the
@@ -368,7 +369,7 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 	return store.NewMessage{
 		Priority: sub.priority, Tone: sub.tone, Title: sub.title, Content: sub.content, ContentFormat: sub.contentFormat,
 		Embeds: embeds, AuthorName: sub.authorName, AuthorIcon: sub.authorIcon, AuthorEmoji: authorEmoji, ClickURL: sub.clickURL,
-		Extras: sub.extras, DedupeKey: sub.dedupeKey, ThreadKey: strings.TrimSpace(sub.threadKey),
+		DedupeKey: sub.dedupeKey, ThreadKey: strings.TrimSpace(sub.threadKey),
 	}, nil
 }
 

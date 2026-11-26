@@ -2,12 +2,12 @@
 //
 // The core only knows devices and their transports (device_transports).
 // It computes the notification level for a device here, and each
-// transport turns that level into its own form (a Gotify priority, a Web
-// Push Urgency header...). Adding a transport does not change this code.
+// transport turns that level into its own form (a Web Push Urgency
+// header...). Adding a transport does not change this code.
 //
 // The persistent delivery queue (retries, ErrGone) comes with the first
-// push transport (Web Push). The gotify_ws transport is live: it reads the
-// event log through the real-time hub.
+// push transport (Web Push). The native_stream transport is live: it reads
+// the event log through the real-time hub.
 package delivery
 
 import "github.com/nyrrell/heraut/internal/store"

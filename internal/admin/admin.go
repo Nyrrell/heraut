@@ -38,7 +38,7 @@ const usage = `usage: heraut admin <command>
                     and delete <source>; refused while an active token sends
                     to it; --dry-run counts the messages
 
-  token create <name> --channel SLUG [--kind native|gotify|discord]
+  token create <name> --channel SLUG [--kind native|discord]
                       [--allow SLUG,SLUG|*] [--rate N]
                       [--sender NAME] [--avatar EMOJI|AB|URL]
                       [--priority silent|normal|urgent] [--tone success|info|warning|error]
@@ -60,15 +60,13 @@ const usage = `usage: heraut admin <command>
                     app stays until the file changes it; --prune deletes
                     the managed items no longer in the file, instead of
                     releasing them
-  secret [--kind native|gotify|discord]
+  secret [--kind native|discord]
                     new token secret and its secret_sha256, for that file
 
   login-link [--device-name NAME]   one-time login URL, valid 5 minutes,
                                     for when Authelia is unavailable
   device list
   device revoke <id>
-  device pair-gotify [--device-name NAME]   pairing code for the Gotify app
-                                    (its password), valid 10 minutes
 
 Environment: HERAUT_DATA_DIR (database location), HERAUT_PUBLIC_URL
 (used to print full URLs; required by login-link).`
@@ -114,22 +112,21 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 	}
 	type handler func(context.Context, *store.Store, []string, Env, io.Writer) error
 	handlers := map[string]handler{
-		"category create":    categoryCreate,
-		"category list":      categoryList,
-		"category delete":    categoryDelete,
-		"channel create":     channelCreate,
-		"channel list":       channelList,
-		"channel delete":     channelDelete,
-		"channel merge":      channelMerge,
-		"token create":       tokenCreate,
-		"token list":         tokenList,
-		"token revoke":       tokenRevoke,
-		"token delete":       tokenDelete,
-		"login-link ":        loginLink,
-		"apply ":             applyCmd,
-		"device list":        deviceList,
-		"device revoke":      deviceRevoke,
-		"device pair-gotify": devicePairGotify,
+		"category create": categoryCreate,
+		"category list":   categoryList,
+		"category delete": categoryDelete,
+		"channel create":  channelCreate,
+		"channel list":    channelList,
+		"channel delete":  channelDelete,
+		"channel merge":   channelMerge,
+		"token create":    tokenCreate,
+		"token list":      tokenList,
+		"token revoke":    tokenRevoke,
+		"token delete":    tokenDelete,
+		"login-link ":     loginLink,
+		"apply ":          applyCmd,
+		"device list":     deviceList,
+		"device revoke":   deviceRevoke,
 	}
 	h, ok := handlers[args[0]+" "+args[1]]
 	if !ok {

@@ -92,7 +92,7 @@ func (l *ipLimiter) allow(ip netip.Addr) bool {
 
 // AllowAttempt takes one attempt from the client IP's budget (5 per
 // minute). Other packages call it before checking a secret sent without a
-// session (Gotify pairing codes).
+// session (pairing codes of the Android app).
 func (s *Service) AllowAttempt(r *http.Request) bool {
 	return s.ipLimit.allow(ClientIP(r, s.trusted))
 }

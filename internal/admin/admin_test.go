@@ -167,10 +167,7 @@ func TestTokenKinds(t *testing.T) {
 		t.Errorf("discord token = %+v", tok)
 	}
 
-	out = c.ok("token", "create", "legacy", "--channel", "backups", "--kind", "gotify")
-	if !regexp.MustCompile(`(?m)^  gt_[a-z2-7]{8}_\S{43}$`).MatchString(out) {
-		t.Errorf("no gotify token in output:\n%s", out)
-	}
+	c.fails(1, "unknown token kind", "token", "create", "legacy", "--channel", "backups", "--kind", "gotify")
 
 	c.fails(1, "unknown token kind", "token", "create", "x", "--channel", "backups", "--kind", "slack")
 	c.fails(1, "not found", "token", "create", "x", "--channel", "nope")

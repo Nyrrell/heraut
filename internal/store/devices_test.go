@@ -52,8 +52,8 @@ func TestDeviceSessions(t *testing.T) {
 	}
 
 	// Bearer sessions without expiry.
-	_, bearer, err := s.CreateDeviceSession(ctx, NewSession{DeviceName: "Gotify", DeviceKind: DeviceGotify,
-		TokenHash: []byte("h2"), Kind: SessionGotify})
+	_, bearer, err := s.CreateDeviceSession(ctx, NewSession{DeviceName: "Phone", DeviceKind: DeviceAndroid,
+		TokenHash: []byte("h2"), Kind: SessionBearer})
 	if err != nil || bearer.ExpiresAt != nil {
 		t.Fatalf("bearer = %+v, %v", bearer, err)
 	}
@@ -124,17 +124,17 @@ func TestOneTimeCodes(t *testing.T) {
 	s := openTest(t)
 	start := s.now()
 
-	if _, err := s.CreateOneTimeCode(ctx, CodePairGotify, []byte("c1"), "Pixel - Gotify", 10*time.Minute); err != nil {
+	if _, err := s.CreateOneTimeCode(ctx, CodePairNative, []byte("c1"), "Pixel", 10*time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ConsumeOneTimeCode(ctx, CodeLoginLink, []byte("c1")); !errors.Is(err, ErrNotFound) {
 		t.Errorf("other kind: %v", err)
 	}
-	name, err := s.ConsumeOneTimeCode(ctx, CodePairGotify, []byte("c1"))
-	if err != nil || name != "Pixel - Gotify" {
+	name, err := s.ConsumeOneTimeCode(ctx, CodePairNative, []byte("c1"))
+	if err != nil || name != "Pixel" {
 		t.Errorf("consume = %q, %v", name, err)
 	}
-	if _, err := s.ConsumeOneTimeCode(ctx, CodePairGotify, []byte("c1")); !errors.Is(err, ErrNotFound) {
+	if _, err := s.ConsumeOneTimeCode(ctx, CodePairNative, []byte("c1")); !errors.Is(err, ErrNotFound) {
 		t.Errorf("reuse: %v", err)
 	}
 

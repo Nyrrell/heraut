@@ -14,7 +14,6 @@ import (
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
-	"github.com/nyrrell/heraut/internal/transport/gotifyws"
 	"github.com/nyrrell/heraut/internal/transport/native"
 	"github.com/nyrrell/heraut/web"
 )
@@ -24,7 +23,6 @@ type options struct {
 	ping    time.Duration
 	version string
 	media   *media.Fetcher
-	signer  *media.Signer
 	push    *api.Push
 }
 
@@ -39,17 +37,15 @@ func WithHub(h *hub.Hub) Option { return func(o *options) { o.hub = h } }
 func WithPingInterval(d time.Duration) Option { return func(o *options) { o.ping = d } }
 
 // WithMedia downloads the images of incoming messages with f and serves
-// them; s signs the image URLs given to the Gotify app. Without it, image
-// URLs are stored as sent (tests).
-func WithMedia(f *media.Fetcher, s *media.Signer) Option {
-	return func(o *options) { o.media, o.signer = f, s }
+// them. Without it, image URLs are stored as sent (tests).
+func WithMedia(f *media.Fetcher) Option {
+	return func(o *options) { o.media = f }
 }
 
 // WithPush enables Web Push (subscriptions, presence, test sends).
 func WithPush(p *api.Push) Option { return func(o *options) { o.push = p } }
 
-// WithVersion sets the build version, shown in the client's settings and
-// by the Gotify GET /version.
+// WithVersion sets the build version, shown in the client's settings.
 func WithVersion(v string) Option { return func(o *options) { o.version = v } }
 
 // New returns the root HTTP handler. It registers the hub as the store's
@@ -73,7 +69,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	if o.ping > 0 {
 		clientAPI.SetPingInterval(o.ping)
 	}
-	clientAPI.SetMedia(o.media, o.signer)
+	clientAPI.SetMedia(o.media)
 	clientAPI.SetPush(o.push)
 	clientAPI.SetVersion(o.version)
 	clientAPI.Register(mux)
@@ -82,9 +78,6 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 		nativeApp.SetPingInterval(o.ping)
 	}
 	nativeApp.Register(mux)
-	if cfg.GotifyClientCompat {
-		gotifyws.New(st, authSvc, o.hub, logger, cfg.PublicURL.String(), o.version, o.signer).Register(mux)
-	}
 	// The web client; without a build, "/" shows the session placeholder.
 	api.NewSPA(web.Dist(), authSvc.HandleHome).Register(mux)
 

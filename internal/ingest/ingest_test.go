@@ -3,13 +3,12 @@ package ingest_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -31,14 +30,16 @@ type env struct {
 	secrets []string // every token secret, checked against the logs
 
 	backups, alerts, private store.Channel
-	native, gotify, discord  tokens.Generated
+	native, discord          tokens.Generated
+	gotify                   string // an old gotify token: refused
 	revoked                  tokens.Generated
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	ctx := context.Background()
-	st, err := store.Open(ctx, filepath.Join(t.TempDir(), store.FileName))
+	dbPath := filepath.Join(t.TempDir(), store.FileName)
+	st, err := store.Open(ctx, dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,8 @@ func newEnv(t *testing.T) *env {
 	e.private = e.channel("private")
 	allow := store.AllowList{IDs: []int64{e.alerts.ID}}
 	e.native = e.token("native", allow, 0)
-	e.gotify = e.token("gotify", allow, 0)
+	e.gotify = legacyGotifyToken(t, dbPath, e.backups.ID)
+	e.secrets = append(e.secrets, e.gotify)
 	e.discord = e.token("discord", allow, 0)
 	e.revoked = e.token("native", allow, 0)
 	tok, _ := st.TokenBySecretHash(ctx, e.revoked.Hash)
@@ -198,7 +200,7 @@ func TestNative(t *testing.T) {
 		{"no token", "", `{"content":"x"}`, 401, "missing_token", ""},
 		{"unknown token", "nt_aaaaaaaa_nope", `{"content":"x"}`, 401, "invalid_token", ""},
 		{"revoked token", e.revoked.Plain, `{"content":"x"}`, 401, "token_revoked", ""},
-		{"gotify token", e.gotify.Plain, `{"content":"x"}`, 401, "wrong_token_kind", ""},
+		{"gotify token", e.gotify, `{"content":"x"}`, 401, "wrong_token_kind", ""},
 		{"forbidden channel", e.native.Plain, `{"channel":"private","content":"x"}`, 403, "channel_forbidden", "channel"},
 		{"unknown channel", e.native.Plain, `{"channel":"nope","content":"x"}`, 404, "unknown_channel", "channel"},
 		{"empty", e.native.Plain, `{}`, 400, "invalid_request", ""},
@@ -310,161 +312,6 @@ func TestRateLimit(t *testing.T) {
 	}
 }
 
-func TestGotify(t *testing.T) {
-	e := newEnv(t)
-	tok := e.gotify.Plain
-
-	t.Run("json with header", func(t *testing.T) {
-		rec := e.do(req{target: "/message", header: map[string]string{"X-Gotify-Key": tok, "Content-Type": "application/json"},
-			body: `{"title":"Disque","message":"/srv à 97 %","priority":8,"extras":{"other::key":{"a":1}}}`})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		body := decode(t, rec)
-		for _, k := range []string{"id", "appid", "message", "title", "priority", "extras", "date"} {
-			if _, ok := body[k]; !ok {
-				t.Errorf("response lacks %q: %v", k, body)
-			}
-		}
-		if body["priority"] != float64(8) || body["appid"] != float64(e.backups.ID) {
-			t.Errorf("body = %v", body)
-		}
-		m := e.lastMessage()
-		if m.Priority != "urgent" || m.ContentFormat != "text" || m.Title != "Disque" || string(m.Extras) != `{"other::key":{"a":1}}` {
-			t.Errorf("message = %+v, extras %s", m, m.Extras)
-		}
-	})
-
-	t.Run("query token, no content type, no priority", func(t *testing.T) {
-		rec := e.do(req{target: "/message?token=" + url.QueryEscape(tok), body: `{"message":"x"}`})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		if body := decode(t, rec); body["priority"] != float64(5) {
-			t.Errorf("echoed priority = %v, want 5", body["priority"])
-		}
-		if m := e.lastMessage(); m.Priority != "normal" {
-			t.Errorf("priority = %s, want normal", m.Priority)
-		}
-	})
-
-	t.Run("bearer, urlencoded form", func(t *testing.T) {
-		form := url.Values{"title": {"T"}, "message": {"form body"}, "priority": {"2"}}
-		rec := e.do(req{target: "/message", body: form.Encode(), header: map[string]string{
-			"Authorization": "Bearer " + tok, "Content-Type": "application/x-www-form-urlencoded"}})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		if m := e.lastMessage(); m.Content != "form body" || m.Priority != "silent" || m.Title != "T" {
-			t.Errorf("message = %+v", m)
-		}
-	})
-
-	t.Run("multipart form (curl -F)", func(t *testing.T) {
-		var buf bytes.Buffer
-		mw := multipart.NewWriter(&buf)
-		_ = mw.WriteField("title", "Backup")
-		_ = mw.WriteField("message", "multipart body")
-		_ = mw.WriteField("priority", "5")
-		mw.Close()
-		rec := e.do(req{target: "/message?token=" + tok, body: buf.String(),
-			header: map[string]string{"Content-Type": mw.FormDataContentType()}})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		if m := e.lastMessage(); m.Content != "multipart body" || m.Priority != "normal" {
-			t.Errorf("message = %+v", m)
-		}
-	})
-
-	t.Run("form does not read the token from the query as a field", func(t *testing.T) {
-		rec := e.do(req{target: "/message?token=" + tok + "&message=from-query", body: "title=T",
-			header: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		if m := e.lastMessage(); m.Content != "" {
-			t.Errorf("content taken from the query string: %q", m.Content)
-		}
-	})
-
-	t.Run("extras", func(t *testing.T) {
-		body := `{"message":"**md**","extras":{
-			"client::display":{"contentType":"text/markdown"},
-			"client::notification":{"click":{"url":"https://nas.lan"},"bigImageUrl":"https://x.org/big.png"},
-			"heraut::channel":"alerts",
-			"heraut::tone":"warning",
-			"heraut::sender":"cron",
-			"heraut::avatar":"⏰",
-			"heraut::embeds":[{"title":"rich","color":"#ff0000"}]}}`
-		rec := e.do(req{target: "/message", body: body, header: map[string]string{"X-Gotify-Key": tok}})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		m := e.lastMessage()
-		if m.ContentFormat != "markdown" || m.ClickURL != "https://nas.lan" || m.ChannelID != e.alerts.ID || m.Tone != "warning" ||
-			m.AuthorName != "cron" || m.AuthorEmoji != "⏰" {
-			t.Errorf("message = %+v", m)
-		}
-		if want := `[{"title":"rich","color":16711680},{"image":{"url":"https://x.org/big.png"}}]`; string(m.Embeds) != want {
-			t.Errorf("embeds = %s, want %s", m.Embeds, want)
-		}
-		var extras map[string]any
-		_ = json.Unmarshal(m.Extras, &extras)
-		if _, ok := extras["heraut::embeds"]; ok || extras["client::display"] == nil || extras["client::notification"] == nil {
-			t.Errorf("stored extras = %s", m.Extras)
-		}
-	})
-
-	t.Run("markdown images", func(t *testing.T) {
-		body := `{"title":"Dune","message":"Ajouté\n\n![poster](https://x.org/p.jpg)","extras":{
-			"client::display":{"contentType":"text/markdown"},
-			"client::notification":{"bigImageUrl":"https://x.org/p.jpg"}}}`
-		rec := e.do(req{target: "/message", body: body, header: map[string]string{"X-Gotify-Key": tok}})
-		if rec.Code != 200 {
-			t.Fatalf("status %d: %s", rec.Code, rec.Body)
-		}
-		m := e.lastMessage()
-		if want := `[{"image":{"url":"https://x.org/p.jpg"}}]`; m.Content != "Ajouté" || string(m.Embeds) != want {
-			t.Errorf("content %q, embeds %s", m.Content, m.Embeds)
-		}
-	})
-
-	errorCases := []struct {
-		name   string
-		r      req
-		status int
-	}{
-		{"no token", req{target: "/message", body: `{"message":"x"}`}, 401},
-		{"native token", req{target: "/message", body: `{"message":"x"}`, header: map[string]string{"X-Gotify-Key": e.native.Plain}}, 401},
-		{"empty message", req{target: "/message", body: `{"message":""}`, header: map[string]string{"X-Gotify-Key": tok}}, 400},
-		{"bad form priority", req{target: "/message", body: "message=x&priority=high",
-			header: map[string]string{"X-Gotify-Key": tok, "Content-Type": "application/x-www-form-urlencoded"}}, 400},
-		{"string priority in json", req{target: "/message", body: `{"message":"x","priority":"9"}`,
-			header: map[string]string{"X-Gotify-Key": tok}}, 200},
-		{"forbidden channel", req{target: "/message", body: `{"message":"x","extras":{"heraut::channel":"private"}}`,
-			header: map[string]string{"X-Gotify-Key": tok}}, 403},
-		{"bad extension embeds", req{target: "/message", body: `{"message":"x","extras":{"heraut::embeds":[{"color":1}]}}`,
-			header: map[string]string{"X-Gotify-Key": tok}}, 400},
-		{"form over 256 KiB", req{target: "/message", body: "message=" + strings.Repeat("x", 300<<10),
-			header: map[string]string{"X-Gotify-Key": tok, "Content-Type": "application/x-www-form-urlencoded"}}, 413},
-	}
-	for _, tt := range errorCases {
-		t.Run(tt.name, func(t *testing.T) {
-			rec := e.do(tt.r)
-			if rec.Code != tt.status {
-				t.Fatalf("status = %d, want %d: %s", rec.Code, tt.status, rec.Body)
-			}
-			if tt.status >= 400 {
-				body := decode(t, rec)
-				if body["errorCode"] != float64(tt.status) || body["error"] == nil || body["errorDescription"] == nil {
-					t.Errorf("not a Gotify error: %v", body)
-				}
-			}
-		})
-	}
-}
-
 func TestDiscord(t *testing.T) {
 	e := newEnv(t)
 	hook := fmt.Sprintf("/api/webhooks/%s/%s", e.discord.WebhookID, e.discord.Plain)
@@ -535,4 +382,22 @@ func TestDiscord(t *testing.T) {
 			t.Errorf("status = %d, want 401", rec.Code)
 		}
 	})
+}
+
+// legacyGotifyToken adds a token of the gotify kind, which heraut no longer
+// makes, as an older database may hold; it returns its secret.
+func legacyGotifyToken(t *testing.T, dbPath string, channelID int64) string {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+dbPath+"?_pragma=busy_timeout(5000)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	prefix := tokens.NewPrefix()
+	secret := "gt_" + prefix + "_" + tokens.NewSecret("x")
+	if _, err := db.Exec(`INSERT INTO ingest_tokens (name, kind, prefix, secret_hash, default_channel_id, created_at)
+		VALUES ('legacy', 'gotify', ?, ?, ?, 0)`, prefix, tokens.Hash(secret), channelID); err != nil {
+		t.Fatal(err)
+	}
+	return secret
 }

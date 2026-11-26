@@ -13,19 +13,16 @@ import (
 const (
 	DeviceWeb     = "web"
 	DeviceAndroid = "android"
-	DeviceGotify  = "gotify_client"
 )
 
 // Session kinds.
 const (
 	SessionCookie = "cookie"
 	SessionBearer = "bearer"
-	SessionGotify = "gotify"
 )
 
 // One-time code kinds.
 const (
-	CodePairGotify = "pair_gotify"
 	CodePairNative = "pair_native"
 	CodeLoginLink  = "login_link"
 )
@@ -60,7 +57,7 @@ type NewSession struct {
 	UserAgent  string
 	OIDCSub    string // empty for a rescue login or a pairing
 	// Transport, when set, is registered for the device in the same
-	// transaction (e.g. "gotify_ws" for a paired Gotify app).
+	// transaction (e.g. "native" for the paired Android app).
 	Transport string
 }
 
@@ -80,12 +77,12 @@ func (s *Store) CreateDeviceSession(ctx context.Context, ns NewSession) (Device,
 		return Device{}, Session{}, fmt.Errorf("%w: device name is required", ErrInvalid)
 	}
 	switch ns.DeviceKind {
-	case DeviceWeb, DeviceAndroid, DeviceGotify:
+	case DeviceWeb, DeviceAndroid:
 	default:
 		return Device{}, Session{}, fmt.Errorf("%w: device kind %q", ErrInvalid, ns.DeviceKind)
 	}
 	switch ns.Kind {
-	case SessionCookie, SessionBearer, SessionGotify:
+	case SessionCookie, SessionBearer:
 	default:
 		return Device{}, Session{}, fmt.Errorf("%w: session kind %q", ErrInvalid, ns.Kind)
 	}
@@ -328,7 +325,7 @@ func (s *Store) RevokeDevice(ctx context.Context, id int64) error {
 // CreateOneTimeCode stores the hash of a single-use code.
 func (s *Store) CreateOneTimeCode(ctx context.Context, kind string, hash []byte, deviceName string, ttl time.Duration) (time.Time, error) {
 	switch kind {
-	case CodePairGotify, CodePairNative, CodeLoginLink:
+	case CodePairNative, CodeLoginLink:
 	default:
 		return time.Time{}, fmt.Errorf("%w: code kind %q", ErrInvalid, kind)
 	}
@@ -354,18 +351,6 @@ func (s *Store) CreateOneTimeCode(ctx context.Context, kind string, hash []byte,
 		return audit(ctx, tx, now.UnixMilli(), "code.created", "kind="+kind)
 	})
 	return expires, err
-}
-
-// CheckOneTimeCode reports whether a code is valid, without using it. The
-// Gotify app checks its credentials (GET /current/user) before it creates
-// its client (POST /client): only the second call consumes the code.
-func (s *Store) CheckOneTimeCode(ctx context.Context, kind string, hash []byte) (bool, error) {
-	var ok bool
-	err := s.db.QueryRowContext(ctx, `
-		SELECT EXISTS (SELECT 1 FROM one_time_codes
-		               WHERE code_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?)`,
-		hash, kind, s.nowMs()).Scan(&ok)
-	return ok, err
 }
 
 // ConsumeOneTimeCode marks a code as used and returns the device name it

@@ -251,7 +251,7 @@ func TestTokens(t *testing.T) {
 		t.Errorf("allow list = %+v", got.Allowed)
 	}
 
-	all := newToken("bbbbbbbb", "gotify", backups.ID)
+	all := newToken("bbbbbbbb", "native", backups.ID)
 	all.Allowed = AllowList{All: true}
 	if _, err := s.CreateToken(ctx, all); err != nil {
 		t.Fatal(err)
@@ -301,7 +301,7 @@ func TestCreateTokenRejects(t *testing.T) {
 		nt   NewToken
 		want error
 	}{
-		{"duplicate prefix", newToken("aaaaaaaa", "gotify", ch.ID), ErrConflict},
+		{"duplicate prefix", newToken("aaaaaaaa", "native", ch.ID), ErrConflict},
 		{"duplicate secret", sameHash, ErrConflict},
 		{"unknown default channel", newToken("bbbbbbbb", "native", 999), ErrNotFound},
 		{"unknown allowed channel", badAllowed, ErrNotFound},

@@ -370,9 +370,9 @@ func (h *Handler) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch b.Kind {
-	case tokens.KindNative, tokens.KindGotify, tokens.KindDiscord:
+	case tokens.KindNative, tokens.KindDiscord:
 	default:
-		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be native, gotify or discord")
+		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be native or discord")
 		return
 	}
 	if !checkDefaults(w, b) {
@@ -436,7 +436,8 @@ func (h *Handler) handleUpdateToken(w http.ResponseWriter, r *http.Request) {
 
 // handleRegenerateToken gives a token a new secret, shown once; the old one
 // gets a 401 from the next request on. {"native": true} also converts a
-// gotify or discord token into a heraut one (full native API).
+// discord token into a heraut one (full native API); an old gotify token
+// always becomes one.
 func (h *Handler) handleRegenerateToken(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
@@ -455,7 +456,7 @@ func (h *Handler) handleRegenerateToken(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	kind := cur.Kind
-	if b.Native {
+	if b.Native || kind == tokens.KindGotify {
 		kind = tokens.KindNative
 	}
 	gen, err := tokens.Generate(kind)

@@ -36,7 +36,7 @@ import (
 //	    retention_days: 30
 //	tokens:
 //	  - name: gatus
-//	    kind: discord           # native (default), gotify or discord
+//	    kind: discord           # native (default) or discord
 //	    secret_sha256: 9f86d0…  # from "heraut admin secret"
 //	    webhook_id: "1234567890123456789"
 //	    channel: alertes

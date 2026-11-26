@@ -14,7 +14,8 @@
   let loadError = $state<string | null>(null);
   let editing = $state<"new" | number | null>(null);
   let confirming = $state<{ id: number; action: "revoke" | "delete" | "regenerate" } | null>(null);
-  // Regenerating a gotify or discord token: also make it a heraut one.
+  // Regenerating a discord token: also make it a heraut one (an old gotify
+  // token always becomes one).
   let toNative = $state(true);
   let actionError = $state<string | null>(null);
   let created = $state<{ title: string; items: Usage[] } | null>(null);
@@ -168,6 +169,7 @@
           <div class="main">
             <div class="name">
               {t.name} <span class="tag">{KIND_LABELS[t.kind]}</span>
+              {#if t.kind === "gotify"}<span class="tag bad" title="L'API Gotify n'existe plus : régénère-le en token Héraut">refusé</span>{/if}
               {#if t.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}
               <span class="mono prefix" title="Début du secret">{t.prefix}…</span>
             </div>
@@ -191,7 +193,9 @@
                 Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
                 changent pas.
               </span>
-              {#if t.kind !== "native"}
+              {#if t.kind === "gotify"}
+                <span class="confirm">Il devient un token Héraut : l'API Gotify n'existe plus.</span>
+              {:else if t.kind !== "native"}
                 <label class="check">
                   <input type="checkbox" bind:checked={toNative} />
                   En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)

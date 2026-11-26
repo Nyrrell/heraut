@@ -10,7 +10,7 @@ import (
 )
 
 // Transport kinds known to the store. Push kinds get deliveries; live
-// kinds (gotify_ws) read the event log.
+// kinds (native_stream) read the event log.
 const (
 	TransportWebPush     = "webpush"
 	TransportUnifiedPush = "unifiedpush"

@@ -3,8 +3,10 @@
 // Formats (the secret part carries 256 bits or more of randomness):
 //
 //	native   nt_<prefix>_<secret>          Authorization: Bearer
-//	gotify   gt_<prefix>_<secret>          X-Gotify-Key, ?token= or Bearer
 //	discord  /api/webhooks/<id>/<token>    id: 19 digits, token: 68 chars
+//
+// Older databases may hold gotify tokens (gt_…), from the Gotify
+// compatibility removed in v0.6.0: none is made, nor accepted, any more.
 //
 // <prefix> is 8 lowercase base32 characters, random and independent of the
 // secret (for discord it appears nowhere in the URL). It is not secret: it
@@ -27,7 +29,7 @@ import (
 // Token kinds.
 const (
 	KindNative  = "native"
-	KindGotify  = "gotify"
+	KindGotify  = "gotify" // legacy: neither made nor accepted
 	KindDiscord = "discord"
 )
 
@@ -35,8 +37,8 @@ const (
 // stored.
 type Generated struct {
 	Kind string
-	// Plain is what the client sends: the full token for native and gotify,
-	// the {token} path segment for discord.
+	// Plain is what the client sends: the full token for native, the
+	// {token} path segment for discord.
 	Plain     string
 	Prefix    string
 	WebhookID string // discord only
@@ -49,12 +51,8 @@ var lowerBase32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPad
 func Generate(kind string) (Generated, error) {
 	g := Generated{Kind: kind, Prefix: NewPrefix()}
 	switch kind {
-	case KindNative, KindGotify:
-		tag := "nt_"
-		if kind == KindGotify {
-			tag = "gt_"
-		}
-		g.Plain = tag + g.Prefix + "_" + base64.RawURLEncoding.EncodeToString(randomBytes(32))
+	case KindNative:
+		g.Plain = "nt_" + g.Prefix + "_" + base64.RawURLEncoding.EncodeToString(randomBytes(32))
 	case KindDiscord:
 		// Discord webhook ids are 64-bit snowflakes, written in decimal.
 		// Some client libraries check that the id is numeric, so keep the
@@ -66,15 +64,13 @@ func Generate(kind string) (Generated, error) {
 		g.WebhookID = n.Add(n, big.NewInt(1e18)).String()
 		g.Plain = base64.RawURLEncoding.EncodeToString(randomBytes(51)) // 68 characters
 	default:
-		return Generated{}, fmt.Errorf("unknown token kind %q (want native, gotify or discord)", kind)
+		return Generated{}, fmt.Errorf("unknown token kind %q (want native or discord)", kind)
 	}
 	g.Hash = Hash(g.Plain)
 	return g, nil
 }
 
 // NewPrefix returns a random token prefix: 8 lowercase base32 characters.
-// It is used alone for tokens whose secret comes from elsewhere (import of
-// Gotify application tokens).
 func NewPrefix() string {
 	return lowerBase32.EncodeToString(randomBytes(5))
 }

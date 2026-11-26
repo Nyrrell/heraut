@@ -155,7 +155,7 @@ export function samples(origin: string): Sample[] {
       }),
     },
     {
-      label: "Message Gotify en texte brut (pas de Markdown)",
+      label: "Message en texte brut (importé de Gotify, pas de Markdown)",
       message: msg({
         title: "Script cron",
         content_format: "text",

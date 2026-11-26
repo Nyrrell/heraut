@@ -21,7 +21,6 @@ import (
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/server"
 	"github.com/nyrrell/heraut/internal/store"
-	"github.com/nyrrell/heraut/internal/tokens"
 )
 
 // imageEnv is an env whose server downloads images; img serves a PNG on
@@ -31,7 +30,6 @@ type imageEnv struct {
 	img     *httptest.Server
 	png     []byte
 	fetcher *media.Fetcher
-	signer  *media.Signer
 }
 
 func newImageEnv(t *testing.T) *imageEnv {
@@ -54,7 +52,7 @@ func newImageEnv(t *testing.T) *imageEnv {
 	t.Cleanup(img.Close)
 
 	// The fetcher needs the env's store: it is built once the store exists.
-	ie := &imageEnv{png: data, img: img, signer: media.NewSigner(bytes.Repeat([]byte{7}, 32))}
+	ie := &imageEnv{png: data, img: img}
 	dir := t.TempDir()
 	ie.env = newEnvStore(t, func(st *store.Store) []server.Option {
 		f, err := media.New(st, logging.New(io.Discard, slog.LevelInfo), media.Options{
@@ -64,7 +62,7 @@ func newImageEnv(t *testing.T) *imageEnv {
 			t.Fatal(err)
 		}
 		ie.fetcher = f
-		return []server.Option{server.WithMedia(f, ie.signer)}
+		return []server.Option{server.WithMedia(f)}
 	})
 	return ie
 }
@@ -96,7 +94,7 @@ func TestIngestDownloadsImages(t *testing.T) {
 	_ = json.Unmarshal(m.Embeds, &embeds)
 
 	path, ok := embeds[0]["image"].(map[string]any)["url"].(string)
-	sha, isBlob := media.HashFromPath(path)
+	_, isBlob := media.HashFromPath(path)
 	if !ok || !isBlob {
 		t.Fatalf("image not rewritten: %s", m.Embeds)
 	}
@@ -130,18 +128,15 @@ func TestIngestDownloadsImages(t *testing.T) {
 		!strings.Contains(h.Get("Cache-Control"), "immutable") {
 		t.Errorf("blob: %d %v", resp.StatusCode, h)
 	}
-	// Without a session: refused; with the signature: served.
-	for _, c := range []struct {
-		query string
-		want  int
-	}{{"", 401}, {"?sig=" + e.signer.Sign(sha), 200}, {"?sig=forged", 403}, {"?sig=" + e.signer.Sign(strings.Repeat("0", 64)), 403}} {
-		resp, err := http.Get(e.srv.URL + path + c.query)
+	// Without a session: refused, signature or not.
+	for _, query := range []string{"", "?sig=x"} {
+		resp, err := http.Get(e.srv.URL + path + query)
 		if err != nil {
 			t.Fatal(err)
 		}
 		resp.Body.Close()
-		if resp.StatusCode != c.want {
-			t.Errorf("GET %s%s without session: %d, want %d", path, c.query, resp.StatusCode, c.want)
+		if resp.StatusCode != 401 {
+			t.Errorf("GET %s%s without session: %d, want 401", path, query, resp.StatusCode)
 		}
 	}
 	e.call("GET", "/api/v1/blobs/"+strings.Repeat("0", 64), "", 404)
@@ -158,49 +153,4 @@ func TestIngestDownloadsImages(t *testing.T) {
 		t.Errorf("discord avatar: %d %s, author_icon %q, %v", status, raw, m.AuthorIcon, err)
 	}
 	e.call("GET", "/api/v1/blobs/not-a-hash", "", 404)
-}
-
-func TestGotifyImagesAreSigned(t *testing.T) {
-	e := newImageEnv(t)
-	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"g","kind":"gotify","default_channel_id":%d}`, e.a.ID), 201)
-	body := fmt.Sprintf(`{"message":"m","extras":{"client::notification":{"bigImageUrl":%q,"click":{"url":"https://x.example"}}}}`,
-		e.img.URL+"/big.png")
-	status, raw := e.ingest("/message", body, map[string]string{"X-Gotify-Key": res["secret"].(string)})
-	if status != 200 {
-		t.Fatalf("gotify ingest: %d %s", status, raw)
-	}
-	// The response echoes the sender's own extras (as Gotify does), but
-	// the stored message keeps no trace of the original URL.
-	var created struct{ ID int64 }
-	_ = json.Unmarshal([]byte(raw), &created)
-	if m, err := e.st.MessageByID(context.Background(), created.ID); err != nil ||
-		strings.Contains(string(m.Extras)+string(m.Embeds), "127.0.0.2") {
-		t.Errorf("stored message: %+v, %v", m, err)
-	}
-
-	// The Gotify app reads the message with its client token.
-	client := tokens.NewSecret("gc")
-	if _, _, err := e.st.CreateDeviceSession(context.Background(), store.NewSession{DeviceName: "Pixel", DeviceKind: store.DeviceGotify,
-		TokenHash: tokens.Hash(client), Kind: store.SessionGotify}); err != nil {
-		t.Fatal(err)
-	}
-	resp := e.request("GET", "/message?limit=1", "", map[string]string{"X-Gotify-Key": client})
-	out, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	var page struct {
-		Messages []struct {
-			Message string
-			Extras  map[string]map[string]any
-		}
-	}
-	if err := json.Unmarshal(out, &page); err != nil || len(page.Messages) != 1 {
-		t.Fatalf("gotify messages: %v %s", err, out)
-	}
-	big, _ := page.Messages[0].Extras["client::notification"]["bigImageUrl"].(string)
-	if !strings.HasPrefix(big, publicURL+"/api/v1/blobs/") || !strings.Contains(big, "?sig=") {
-		t.Errorf("bigImageUrl = %q", big)
-	}
-	if !strings.Contains(page.Messages[0].Message, big) {
-		t.Errorf("Markdown image not signed: %q", page.Messages[0].Message)
-	}
 }

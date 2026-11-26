@@ -4,8 +4,6 @@
 //
 //	heraut [serve]      start the HTTP server (default)
 //	heraut admin ...    manage channels, categories and ingest tokens
-//	heraut import-gotify --db PATH   import a Gotify server's applications,
-//	                    tokens and messages
 //	heraut healthcheck  probe the local server; exit 0 when healthy
 //	heraut version      print the build version
 package main
@@ -26,7 +24,6 @@ import (
 	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/delivery"
-	"github.com/nyrrell/heraut/internal/gotifyimport"
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/jobs"
 	"github.com/nyrrell/heraut/internal/logging"
@@ -39,7 +36,7 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-const usage = "usage: heraut [serve|admin|import-gotify|healthcheck|version]"
+const usage = "usage: heraut [serve|admin|healthcheck|version]"
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -56,8 +53,6 @@ func run(args []string) int {
 	case "admin":
 		env := admin.Env{DataDir: config.DataDir(os.Getenv), PublicURL: os.Getenv("HERAUT_PUBLIC_URL")}
 		return admin.Run(context.Background(), args[1:], env, os.Stdout, os.Stderr)
-	case "import-gotify":
-		return importGotify(args[1:])
 	case "healthcheck":
 		return healthcheck()
 	case "version":
@@ -106,11 +101,7 @@ func serve() int {
 		logger.Error("image cache", "error", err)
 		return 1
 	}
-	signer, err := media.LoadSigner(cfg.DataDir)
-	if err != nil {
-		logger.Error("image signing key", "error", err)
-		return 1
-	}
+	warnGotify(ctx, st, logger)
 
 	vapid, err := webpush.LoadVAPID(cfg.DataDir, cfg.VAPIDContact)
 	if err != nil {
@@ -131,7 +122,7 @@ func serve() int {
 	srv := &http.Server{
 		Addr: cfg.Listen,
 		Handler: server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version),
-			server.WithMedia(fetcher, signer),
+			server.WithMedia(fetcher),
 			server.WithPush(&api.Push{Sender: sender, Worker: worker, Presence: presence})),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
@@ -142,9 +133,6 @@ func serve() int {
 
 	errCh := make(chan error, 1)
 	go func() {
-		if cfg.GotifyClientCompat {
-			logger.Info("gotify client compatibility enabled")
-		}
 		logger.Info("listening", "addr", cfg.Listen, "public_url", cfg.PublicURL.String(), "version", version)
 		errCh <- srv.ListenAndServe()
 	}()
@@ -171,47 +159,23 @@ func serve() int {
 	return 0
 }
 
-// importGotify runs "heraut import-gotify", next to the server like the
-// admin commands (the database is in WAL mode).
-func importGotify(args []string) int {
-	if len(args) > 0 && (args[0] == "help" || args[0] == "-h" || args[0] == "--help") {
-		fmt.Println(gotifyimport.Usage())
-		return 0
+// warnGotify reports what is left of the Gotify compatibility, removed in
+// v0.6.0: its setting, and tokens of the Gotify kind, which no longer
+// authenticate anywhere (regenerate them as heraut tokens).
+func warnGotify(ctx context.Context, st *store.Store, logger *slog.Logger) {
+	if os.Getenv("HERAUT_GOTIFY_CLIENT_COMPAT") != "" {
+		logger.Warn("HERAUT_GOTIFY_CLIENT_COMPAT is ignored: the Gotify compatibility was removed")
 	}
-	opts, err := gotifyimport.ParseArgs(args)
+	toks, err := st.Tokens(ctx)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n\n%s\n", err, gotifyimport.Usage())
-		return 2
+		return
 	}
-	ctx := context.Background()
-	st, err := admin.OpenExisting(ctx, config.DataDir(os.Getenv))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return 1
-	}
-	defer st.Close()
-	if opts.Messages && !opts.NoImages && !opts.DryRun {
-		nets, err := config.ImageNets(os.Getenv)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: HERAUT_IMAGE_ALLOWED_NETS: %v\n", err)
-			return 2
+	for _, t := range toks {
+		if t.Kind == "gotify" && !t.Revoked() {
+			logger.Warn("gotify token no longer accepted: regenerate it as a heraut token (Settings, Tokens)",
+				"token", t.Name, "prefix", t.Prefix)
 		}
-		dataDir := config.DataDir(os.Getenv)
-		fetcher, err := media.New(st, slog.New(slog.DiscardHandler), media.Options{
-			Dir: filepath.Join(dataDir, "blobs"), Allowed: nets,
-		})
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: image cache: %v\n", err)
-			return 1
-		}
-		opts.Images = fetcher
-		fmt.Println("Downloading the images of the messages (--no-images to skip)...")
 	}
-	if _, err := gotifyimport.Run(ctx, st, opts, os.Stdout); err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return 1
-	}
-	return 0
 }
 
 // healthcheck is run by the container runtime inside the distroless image,

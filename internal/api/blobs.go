@@ -11,25 +11,15 @@ import (
 
 // SetMedia enables GET /api/v1/blobs/{sha256}. Without it the route
 // answers 404.
-func (h *Handler) SetMedia(f *media.Fetcher, s *media.Signer) {
+func (h *Handler) SetMedia(f *media.Fetcher) {
 	h.media = f
-	h.signer = s
 }
 
-// handleBlob serves a downloaded image. It needs a session, or a valid
-// ?sig= for clients that load images on their own (the Gotify app).
+// handleBlob serves a downloaded image, to a session.
 func (h *Handler) handleBlob(w http.ResponseWriter, r *http.Request) {
 	sha := r.PathValue("sha")
 	if h.media == nil || !media.ValidHash(sha) {
 		writeError(w, http.StatusNotFound, "not_found", "no such image")
-		return
-	}
-	if sig := r.URL.Query().Get("sig"); sig != "" {
-		if h.signer == nil || !h.signer.Verify(sha, sig) {
-			writeError(w, http.StatusForbidden, "bad_signature", "invalid signature")
-			return
-		}
-		h.serveBlob(w, r, sha)
 		return
 	}
 	h.auth.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

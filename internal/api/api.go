@@ -39,7 +39,6 @@ type Handler struct {
 	// checks that its session is still valid.
 	pingEvery time.Duration
 	media     *media.Fetcher
-	signer    *media.Signer
 	push      *Push
 	version   string // build version, given to the client
 }

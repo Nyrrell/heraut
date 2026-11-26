@@ -219,31 +219,6 @@ func TestGuard(t *testing.T) {
 	}
 }
 
-func TestSigner(t *testing.T) {
-	dir := t.TempDir()
-	s1, err := LoadSigner(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s2, err := LoadSigner(dir) // reads the same key
-	if err != nil {
-		t.Fatal(err)
-	}
-	sha := strings.Repeat("ab", 32)
-	if !s2.Verify(sha, s1.Sign(sha)) {
-		t.Error("signature not verified after reload")
-	}
-	if s1.Verify(strings.Repeat("cd", 32), s1.Sign(sha)) || s1.Verify(sha, "") {
-		t.Error("wrong signature accepted")
-	}
-	if info, _ := os.Stat(filepath.Join(dir, KeyFile)); info.Mode().Perm() != 0o600 {
-		t.Errorf("key mode = %v", info.Mode())
-	}
-	if u := s1.SignedURL("https://h.example", sha); !strings.HasPrefix(u, "https://h.example/api/v1/blobs/"+sha+"?sig=") {
-		t.Errorf("SignedURL = %s", u)
-	}
-}
-
 func TestPurge(t *testing.T) {
 	data := pngBytes(t)
 	srv := serve(t, "127.0.0.2", func(w http.ResponseWriter, r *http.Request) {

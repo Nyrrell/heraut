@@ -46,7 +46,6 @@ describe("settings helpers", () => {
   it("gives usage examples per kind", () => {
     const o = "https://heraut.example.org";
     expect(tokenUsage("native", o, "nt_x")[1].text).toContain(`Bearer nt_x`);
-    expect(tokenUsage("gotify", o, "gt_x")[1].text).toContain(`${o}/message?token=gt_x`);
     expect(tokenUsage("discord", o, "sec", "123")).toEqual([{ label: "URL du webhook", text: `${o}/api/webhooks/123/sec` }]);
   });
 

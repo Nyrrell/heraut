@@ -39,7 +39,7 @@ func NewSPA(files fs.FS, fallback http.HandlerFunc) *SPA {
 func (s *SPA) Built() bool { return s.index != nil }
 
 // Register adds the client routes. Only known paths serve index.html, so
-// unknown URLs (old Gotify paths, typos) stay 404.
+// unknown URLs (old paths, typos) stay 404.
 func (s *SPA) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.serveIndex)
 	mux.HandleFunc("GET /c/{slug}", s.serveIndex)

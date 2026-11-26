@@ -116,7 +116,7 @@ export const api = {
     request<{ token: Token }>("PATCH", `/api/v1/tokens/${id}`, fields),
   revokeToken: (id: number) => request<{ token: Token }>("POST", `/api/v1/tokens/${id}/revoke`),
   // A new secret (shown once), the old one refused at once; native: true also
-  // converts a gotify or discord token into a heraut one.
+  // converts a discord token into a heraut one (an old gotify one always is).
   regenerateToken: (id: number, native: boolean) =>
     request<{ token: Token; secret: string }>("POST", `/api/v1/tokens/${id}/regenerate`, { native }),
   deleteToken: (id: number) => request<void>("DELETE", `/api/v1/tokens/${id}`),
@@ -126,7 +126,7 @@ export const api = {
   revokeDevice: (id: number) => request<void>("DELETE", `/api/v1/devices/${id}`),
   nativeApp: () =>
     request<{ version_code: number; version_name: string; size: number; url: string }>("GET", "/api/v1/native/app"),
-  pairingCode: (kind: "gotify" | "native", deviceName: string) =>
+  pairingCode: (kind: "native", deviceName: string) =>
     request<{ code: string; expires_at: number }>("POST", "/api/v1/auth/pairing-codes", { kind, device_name: deviceName }),
 
   // Per-device notification overrides; null goes back to the default.

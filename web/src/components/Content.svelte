@@ -1,6 +1,7 @@
 <script lang="ts">
   // Message text. "markdown" goes through lib/markdown (sanitized HTML),
-  // "text" (Gotify without text/markdown) is shown as is, escaped.
+  // "text" (messages imported from Gotify, before v0.6.0) is shown as is,
+  // escaped.
   import { renderInline, renderMarkdown } from "../lib/markdown";
 
   let {

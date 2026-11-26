@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -34,6 +35,7 @@ type env struct {
 	cookie string // session token of a logged-in browser
 	device store.Device
 	a, b   store.Channel
+	dbPath string
 }
 
 func newEnv(t *testing.T) *env {
@@ -45,7 +47,8 @@ func newEnv(t *testing.T) *env {
 func newEnvStore(t *testing.T, opts func(*store.Store) []server.Option) *env {
 	t.Helper()
 	ctx := context.Background()
-	st, err := store.Open(ctx, filepath.Join(t.TempDir(), store.FileName))
+	dbPath := filepath.Join(t.TempDir(), store.FileName)
+	st, err := store.Open(ctx, dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,11 +59,11 @@ func newEnvStore(t *testing.T, opts func(*store.Store) []server.Option) *env {
 	if opts != nil {
 		all = append(all, opts(st)...)
 	}
-	handler := server.New(config.Config{PublicURL: u, GotifyClientCompat: true}, logging.New(io.Discard, slog.LevelInfo), st, all...)
+	handler := server.New(config.Config{PublicURL: u}, logging.New(io.Discard, slog.LevelInfo), st, all...)
 	srv := httptest.NewServer(handler)
 	t.Cleanup(func() { h.Close(); srv.Close() })
 
-	e := &env{t: t, st: st, hub: h, srv: srv, cookie: tokens.NewSecret("hs")}
+	e := &env{t: t, st: st, hub: h, srv: srv, cookie: tokens.NewSecret("hs"), dbPath: dbPath}
 	e.device, _, err = st.CreateDeviceSession(ctx, store.NewSession{DeviceName: "PC", DeviceKind: store.DeviceWeb,
 		TokenHash: tokens.Hash(e.cookie), Kind: store.SessionCookie})
 	if err != nil {
@@ -448,4 +451,22 @@ func TestChannelSettingsAPI(t *testing.T) {
 	e.call("PUT", "/api/v1/devices/current/channel-settings", `{"999":"mute"}`, 404)
 	e.call("GET", "/api/v1/devices/999/channel-settings", "", 200) // no settings: empty
 	e.call("PUT", "/api/v1/devices/999/channel-settings", `{"`+a+`":"mute"}`, 404)
+}
+
+// legacyGotifyToken adds a token of the gotify kind, which heraut no longer
+// makes, as an older database may hold; it returns its secret.
+func (e *env) legacyGotifyToken(channelID int64, rate int) string {
+	e.t.Helper()
+	db, err := sql.Open("sqlite", "file:"+e.dbPath+"?_pragma=busy_timeout(5000)")
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer db.Close()
+	prefix := tokens.NewPrefix()
+	secret := "gt_" + prefix + "_" + tokens.NewSecret("x")
+	if _, err := db.Exec(`INSERT INTO ingest_tokens (name, kind, prefix, secret_hash, default_channel_id, rate_per_min, created_at)
+		VALUES ('legacy', 'gotify', ?, ?, ?, ?, 0)`, prefix, tokens.Hash(secret), channelID, rate); err != nil {
+		e.t.Fatal(err)
+	}
+	return secret
 }

@@ -388,8 +388,8 @@ func TestBearerSessions(t *testing.T) {
 	ctx := context.Background()
 	device := tokens.NewSecret("hd")
 	cookieToken := tokens.NewSecret("hs")
-	_, _, _ = e.st.CreateDeviceSession(ctx, store.NewSession{DeviceName: "Gotify", DeviceKind: store.DeviceGotify,
-		TokenHash: tokens.Hash(device), Kind: store.SessionGotify})
+	_, _, _ = e.st.CreateDeviceSession(ctx, store.NewSession{DeviceName: "Phone", DeviceKind: store.DeviceAndroid,
+		TokenHash: tokens.Hash(device), Kind: store.SessionBearer})
 	_, _, _ = e.st.CreateDeviceSession(ctx, store.NewSession{DeviceName: "PC", DeviceKind: store.DeviceWeb,
 		TokenHash: tokens.Hash(cookieToken), Kind: store.SessionCookie})
 	e.secrets = append(e.secrets, device, cookieToken)
@@ -399,7 +399,7 @@ func TestBearerSessions(t *testing.T) {
 		t.Errorf("device token as Bearer: %d", rec.Code)
 	}
 	// Bearer requests carry no ambient credential: no Origin needed.
-	if rec := b.do(http.MethodPost, "/api/v1/auth/pairing-codes", `{"kind":"gotify"}`,
+	if rec := b.do(http.MethodPost, "/api/v1/auth/pairing-codes", `{"kind":"native"}`,
 		map[string]string{"Authorization": "Bearer " + device}); rec.Code != http.StatusCreated {
 		t.Errorf("mutating Bearer request: %d", rec.Code)
 	}
@@ -417,7 +417,7 @@ func TestPairingCodes(t *testing.T) {
 	b := e.browser()
 	b.login()
 
-	rec := b.do(http.MethodPost, "/api/v1/auth/pairing-codes", `{"kind":"gotify","device_name":"Pixel - Gotify"}`, sameOrigin)
+	rec := b.do(http.MethodPost, "/api/v1/auth/pairing-codes", `{"kind":"native","device_name":"Pixel"}`, sameOrigin)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status %d: %s", rec.Code, rec.Body)
 	}
@@ -429,18 +429,18 @@ func TestPairingCodes(t *testing.T) {
 	e.secrets = append(e.secrets, code)
 
 	svc := auth.New(config.Config{}, e.st, slog.New(slog.DiscardHandler))
-	if _, err := svc.ConsumePairingCode(context.Background(), store.CodePairNative, code); err == nil {
-		t.Error("gotify code accepted as a native code")
+	if _, err := svc.ConsumePairingCode(context.Background(), store.CodeLoginLink, code); err == nil {
+		t.Error("pairing code accepted as a login link")
 	}
-	name, err := svc.ConsumePairingCode(context.Background(), store.CodePairGotify, strings.ToLower(strings.ReplaceAll(code, "-", " ")))
-	if err != nil || name != "Pixel - Gotify" {
+	name, err := svc.ConsumePairingCode(context.Background(), store.CodePairNative, strings.ToLower(strings.ReplaceAll(code, "-", " ")))
+	if err != nil || name != "Pixel" {
 		t.Errorf("consume = %q, %v", name, err)
 	}
-	if _, err := svc.ConsumePairingCode(context.Background(), store.CodePairGotify, code); err == nil {
+	if _, err := svc.ConsumePairingCode(context.Background(), store.CodePairNative, code); err == nil {
 		t.Error("code accepted twice")
 	}
 
-	for _, bad := range []string{`{"kind":"tv"}`, `not json`} {
+	for _, bad := range []string{`{"kind":"tv"}`, `{"kind":"gotify"}`, `not json`} {
 		if rec := b.do(http.MethodPost, "/api/v1/auth/pairing-codes", bad, sameOrigin); rec.Code != http.StatusBadRequest {
 			t.Errorf("%s: %d", bad, rec.Code)
 		}

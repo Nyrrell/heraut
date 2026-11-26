@@ -12,7 +12,6 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -35,10 +34,6 @@ type Config struct {
 	TrustedProxies []netip.Prefix
 	// LogLevel is the minimum level written to the logs.
 	LogLevel slog.Level
-	// GotifyClientCompat exposes Gotify's client API (applications,
-	// messages, WebSocket stream) so the Gotify Android app keeps working
-	// during the migration. Off by default (HERAUT_GOTIFY_CLIENT_COMPAT).
-	GotifyClientCompat bool
 	// ImageAllowedNets are networks heraut may download images from even
 	// though they are private (a LAN with internal services). By default
 	// only public addresses are contacted (HERAUT_IMAGE_ALLOWED_NETS).
@@ -113,14 +108,6 @@ func Load(getenv func(string) string) (Config, error) {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {
 			errs = append(errs, fmt.Errorf("HERAUT_LOG_LEVEL: %w", err))
 		}
-	}
-
-	if raw := getenv("HERAUT_GOTIFY_CLIENT_COMPAT"); raw != "" {
-		v, err := strconv.ParseBool(raw)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("HERAUT_GOTIFY_CLIENT_COMPAT: must be true or false"))
-		}
-		cfg.GotifyClientCompat = v
 	}
 
 	cfg.OIDC = OIDC{

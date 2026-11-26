@@ -1,6 +1,6 @@
 <script lang="ts">
   // Create or edit an ingest token. The kind is chosen at creation only.
-  import { KIND_LABELS, sortByPosition } from "../lib/settings";
+  import { CREATABLE_KINDS, KIND_LABELS, sortByPosition } from "../lib/settings";
   import type { ChannelState, TokenFields, TokenKind } from "../lib/types";
 
   let {
@@ -34,9 +34,8 @@
 
   const sorted = $derived(sortByPosition(channels));
 
-  const kindHints: Record<TokenKind, string> = {
+  const kindHints: Partial<Record<TokenKind, string>> = {
     native: "API Héraut : POST /api/v1/messages avec un en-tête Authorization.",
-    gotify: "Scripts Gotify existants : POST /message (X-Gotify-Key, ?token= ou Bearer).",
     discord: "Outils qui savent poster sur un webhook Discord (Uptime Kuma, Sonarr…).",
   };
 
@@ -88,7 +87,7 @@
       <label class="field">
         <span>Type</span>
         <select bind:value={kind}>
-          {#each Object.entries(KIND_LABELS) as [k, label] (k)}<option value={k}>{label}</option>{/each}
+          {#each CREATABLE_KINDS as k (k)}<option value={k}>{KIND_LABELS[k]}</option>{/each}
         </select>
         <small>{kindHints[kind]}</small>
       </label>

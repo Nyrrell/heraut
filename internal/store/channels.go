@@ -46,17 +46,6 @@ type Channel struct {
 	RetentionCount *int      `json:"retention_count"`
 	Managed        bool      `json:"managed"` // declared in an applied file: read-only
 	CreatedAt      time.Time `json:"-"`
-	// GotifyAppID is the application id the Gotify API shows. It is set
-	// for channels imported from Gotify; otherwise the channel id is used.
-	GotifyAppID *int64 `json:"-"`
-}
-
-// AppID returns the id of the channel as a Gotify application.
-func (c Channel) AppID() int64 {
-	if c.GotifyAppID != nil {
-		return *c.GotifyAppID
-	}
-	return c.ID
 }
 
 // NewChannel holds the fields set when a channel is created.
@@ -250,7 +239,7 @@ func (s *Store) CreateChannel(ctx context.Context, nc NewChannel) (Channel, erro
 }
 
 const channelColumns = `id, slug, name, category_id, COALESCE(icon, ''), color, position,
-	default_mode, retention_days, retention_count, created_at, gotify_app_id, managed`
+	default_mode, retention_days, retention_count, created_at, managed`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -262,14 +251,10 @@ func scanChannel(r rowScanner) (Channel, error) {
 		category           sql.NullInt64
 		color, days, count sql.NullInt64
 		createdAt          int64
-		gotifyApp          sql.NullInt64
 	)
 	if err := r.Scan(&ch.ID, &ch.Slug, &ch.Name, &category, &ch.Icon, &color, &ch.Position,
-		&ch.DefaultMode, &days, &count, &createdAt, &gotifyApp, &ch.Managed); err != nil {
+		&ch.DefaultMode, &days, &count, &createdAt, &ch.Managed); err != nil {
 		return Channel{}, err
-	}
-	if gotifyApp.Valid {
-		ch.GotifyAppID = &gotifyApp.Int64
 	}
 	if category.Valid {
 		ch.CategoryID = &category.Int64
@@ -312,16 +297,6 @@ func (s *Store) ChannelBySlug(ctx context.Context, slug string) (Channel, error)
 	ch, err := scanChannel(s.db.QueryRowContext(ctx, "SELECT "+channelColumns+" FROM channels WHERE slug = ?", slug))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Channel{}, fmt.Errorf("channel %q: %w", slug, ErrNotFound)
-	}
-	return ch, err
-}
-
-// ChannelByAppID finds a channel by its Gotify application id.
-func (s *Store) ChannelByAppID(ctx context.Context, appID int64) (Channel, error) {
-	ch, err := scanChannel(s.db.QueryRowContext(ctx,
-		"SELECT "+channelColumns+" FROM channels WHERE COALESCE(gotify_app_id, id) = ?", appID))
-	if errors.Is(err, sql.ErrNoRows) {
-		return Channel{}, fmt.Errorf("application %d: %w", appID, ErrNotFound)
 	}
 	return ch, err
 }

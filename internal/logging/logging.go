@@ -3,7 +3,8 @@
 //
 // Rule: request headers are never logged, and URLs are always passed
 // through RedactURL first. Senders put their token in the query string
-// (Gotify ?token=) or in the path (Discord /api/webhooks/{id}/{token}).
+// (?token=, as old Gotify scripts still do, though it is refused) or in
+// the path (Discord /api/webhooks/{id}/{token}).
 package logging
 
 import (
@@ -17,7 +18,7 @@ import (
 const Redacted = "***"
 
 // secretQueryKeys are query parameters that carry a credential: ingest
-// tokens (Gotify ?token=), the OIDC authorization code and state, and the
+// tokens (?token=, from old Gotify scripts), the OIDC authorization code and state, and the
 // rescue login code. Keys are compared case-insensitively.
 var secretQueryKeys = map[string]bool{
 	"token": true,

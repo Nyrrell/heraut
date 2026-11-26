@@ -133,8 +133,8 @@ salon qui l'a reçu.
 
 - **Type** : Héraut pour l'API et `notify` ; **webhook Discord** pour
   les outils tiers qui savent écrire à un webhook Discord (voir
-  [Outils tiers](envoyer-des-messages.md#outils-tiers--le-webhook-discord)) ;
-  Gotify pour la migration seulement.
+  [Outils tiers](envoyer-des-messages.md#outils-tiers--le-webhook-discord)).
+  Un ancien token Gotify est marqué « refusé » : régénère-le.
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.
 - **Débit maximal** : messages par minute.
 - **Valeurs par défaut des messages** : expéditeur, avatar, priorité et
@@ -144,10 +144,10 @@ Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
 - **Régénérer** donne un nouveau secret au token, en cas de perte ou de
   fuite. L'ancien est refusé dès la requête suivante ; le nom, les salons,
-  le débit et les messages ne changent pas. Pour un token Gotify ou webhook
-  Discord, la case **En faire un token Héraut** le convertit au passage :
-  il accède alors à toute l'API native, mais l'ancienne API ne l'accepte
-  plus.
+  le débit et les messages ne changent pas. Pour un token webhook Discord,
+  la case **En faire un token Héraut** le convertit au passage : il accède
+  alors à toute l'API native, mais l'URL du webhook ne marche plus. Un
+  ancien token Gotify devient toujours un token Héraut.
 - **Révoquer** coupe le token immédiatement. Un token révoqué peut ensuite
   être supprimé de la liste.
 

@@ -70,7 +70,6 @@ type Message struct {
 	AuthorIcon    string          `json:"author_icon,omitempty"`
 	AuthorEmoji   string          `json:"author_emoji,omitempty"`
 	ClickURL      string          `json:"click_url,omitempty"`
-	Extras        json.RawMessage `json:"-"` // original Gotify extras, returned as is by the Gotify API
 	DedupeKey     string          `json:"-"`
 	ThreadKey     string          `json:"thread_key,omitempty"`
 	// SupersededBy is the later message of the same thread, if any.
@@ -99,7 +98,6 @@ type NewMessage struct {
 	AuthorIcon    string
 	AuthorEmoji   string // avatar as an emoji or short text (when no AuthorIcon)
 	ClickURL      string
-	Extras        json.RawMessage
 	DedupeKey     string
 	// ThreadKey links the message to the earlier ones of its channel with
 	// the same key: it supersedes them (empty: none).
@@ -140,11 +138,8 @@ func (nm *NewMessage) validate() error {
 	if len(nm.Embeds) == 0 {
 		nm.Embeds = json.RawMessage("[]")
 	}
-	if len(nm.Extras) == 0 {
-		nm.Extras = json.RawMessage("{}")
-	}
-	if !json.Valid(nm.Embeds) || !json.Valid(nm.Extras) {
-		return fmt.Errorf("%w: embeds and extras must be JSON", ErrInvalid)
+	if !json.Valid(nm.Embeds) {
+		return fmt.Errorf("%w: embeds must be JSON", ErrInvalid)
 	}
 	return nil
 }
@@ -179,11 +174,11 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		now := s.now()
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO messages (channel_id, token_id, priority, tone, title, content, content_format, embeds,
-			                      author_name, author_icon, author_emoji, click_url, extras, dedupe_key, created_at, thread_key)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			                      author_name, author_icon, author_emoji, click_url, dedupe_key, created_at, thread_key)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Tone), nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
 			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.AuthorEmoji), nullString(nm.ClickURL),
-			string(nm.Extras), nullString(nm.DedupeKey), now.UnixMilli(), nullString(nm.ThreadKey))
+			nullString(nm.DedupeKey), now.UnixMilli(), nullString(nm.ThreadKey))
 		if isForeignKeyViolation(err) {
 			return fmt.Errorf("channel %d or token: %w", nm.ChannelID, ErrNotFound)
 		}
@@ -217,7 +212,7 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			ID: id, ChannelID: nm.ChannelID, TokenID: tokenID, Priority: nm.Priority, Tone: nm.Tone,
 			Title: nm.Title, Content: nm.Content, ContentFormat: nm.ContentFormat, Embeds: nm.Embeds,
 			AuthorName: nm.AuthorName, AuthorIcon: nm.AuthorIcon, AuthorEmoji: nm.AuthorEmoji, ClickURL: nm.ClickURL,
-			Extras: nm.Extras, DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces, OutageMs: outage,
+			DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces, OutageMs: outage,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
 		if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
@@ -318,19 +313,19 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	extras, COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms`
+	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
-		m              Message
-		token          sql.NullInt64
-		embeds, extras string
-		superseded     sql.NullInt64
-		replaces       string
-		outage         sql.NullInt64
+		m          Message
+		token      sql.NullInt64
+		embeds     string
+		superseded sql.NullInt64
+		replaces   string
+		outage     sql.NullInt64
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
-		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &extras, &m.DedupeKey, &m.CreatedAtMs,
+		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &m.DedupeKey, &m.CreatedAtMs,
 		&m.ThreadKey, &superseded, &replaces, &outage); err != nil {
 		return Message{}, err
 	}
@@ -349,7 +344,6 @@ func scanMessage(r rowScanner) (Message, error) {
 		m.TokenID = &token.Int64
 	}
 	m.Embeds = json.RawMessage(embeds)
-	m.Extras = json.RawMessage(extras)
 	m.CreatedAt = time.UnixMilli(m.CreatedAtMs)
 	return m, nil
 }

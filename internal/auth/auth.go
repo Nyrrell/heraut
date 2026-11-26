@@ -7,7 +7,7 @@
 // sliding 90-day expiry. Heraut never asks Authelia again while the session
 // is valid, so devices keep working when Authelia is down.
 //
-// Apps without a browser (Gotify app, future native app) use a Bearer
+// Apps without a browser (the Android app) use a Bearer
 // device token obtained with a one-time pairing code.
 package auth
 

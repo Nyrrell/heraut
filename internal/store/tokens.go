@@ -131,7 +131,10 @@ func (nt *NewToken) validate() error {
 		return err
 	}
 	switch nt.Kind {
-	case "native", "gotify":
+	case "gotify":
+		// Older tokens may still be of this kind; none is made any more.
+		return fmt.Errorf("%w: gotify tokens are no longer supported (use native)", ErrInvalid)
+	case "native":
 		if nt.WebhookID != "" {
 			return fmt.Errorf("%w: only discord tokens have a webhook id", ErrInvalid)
 		}
@@ -292,7 +295,7 @@ type NewSecret struct {
 }
 
 // RegenerateToken gives a token a new secret, and optionally the native
-// kind (a gotify or discord token becomes a heraut one). The old secret is
+// kind (a discord token, or an old gotify one, becomes a heraut one). The old secret is
 // refused from the next request on. Its name, channels, rate and messages
 // stay. A revoked token cannot be regenerated.
 func (s *Store) RegenerateToken(ctx context.Context, id int64, ns NewSecret) (IngestToken, error) {

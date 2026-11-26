@@ -155,9 +155,6 @@ func TestRevokedTokenRefusedAtOnce(t *testing.T) {
 		{"native", func(s, _ string) (int, string) {
 			return e.ingest("/api/v1/messages", `{"content":"hello"}`, map[string]string{"Authorization": "Bearer " + s})
 		}},
-		{"gotify", func(s, _ string) (int, string) {
-			return e.ingest("/message", `{"message":"hello"}`, map[string]string{"X-Gotify-Key": s})
-		}},
 		{"discord", func(s, id string) (int, string) {
 			return e.ingest("/api/webhooks/"+id+"/"+s, `{"content":"hello"}`, nil)
 		}},
@@ -204,54 +201,48 @@ func TestRenameDeviceAPI(t *testing.T) {
 	e.call("PATCH", "/api/v1/devices/999", `{"name":"x"}`, 404)
 }
 
-// TestRegenerateToken: a new secret replaces the old one at once, and a
-// gotify token can become a native one, keeping its channel and messages.
+// TestRegenerateToken: a new secret replaces the old one at once; an old
+// gotify token becomes a native one, keeping its channel and settings.
 func TestRegenerateToken(t *testing.T) {
 	e := newEnv(t)
-	native := func(s string) int {
-		st, _ := e.ingest("/api/v1/messages", `{"content":"hello"}`, map[string]string{"Authorization": "Bearer " + s})
-		return st
-	}
-	gotify := func(s string) int {
-		st, _ := e.ingest("/message", `{"message":"hello"}`, map[string]string{"X-Gotify-Key": s})
-		return st
+	native := func(s string) (int, string) {
+		return e.ingest("/api/v1/messages", `{"content":"hello"}`, map[string]string{"Authorization": "Bearer " + s})
 	}
 
-	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"g","kind":"gotify","default_channel_id":%d,"rate_per_min":7}`, e.a.ID), 201)
-	old := res["secret"].(string)
-	path := fmt.Sprintf("/api/v1/tokens/%v", res["token"].(map[string]any)["id"])
+	// An old gotify token is refused, and says what to do.
+	old := e.legacyGotifyToken(e.a.ID, 7)
+	if st, body := native(old); st != http.StatusUnauthorized || !strings.Contains(body, "regenerate") {
+		t.Errorf("gotify token: %d %s", st, body)
+	}
+	toks := e.call("GET", "/api/v1/tokens", "", 200)["tokens"].([]any)
+	path := fmt.Sprintf("/api/v1/tokens/%v", toks[0].(map[string]any)["id"])
 
-	// Same kind: a new gotify secret.
-	res = e.call("POST", path+"/regenerate", `{}`, 200)
+	// Regenerated, it becomes a heraut token, even without "native".
+	res := e.call("POST", path+"/regenerate", `{}`, 200)
 	second := res["secret"].(string)
 	tok := res["token"].(map[string]any)
-	if tok["kind"] != "gotify" || second == old || !strings.HasPrefix(second, "gt_") {
-		t.Fatalf("regenerated = %v %q", tok, second)
+	if tok["kind"] != "native" || !strings.HasPrefix(second, "nt_") || tok["rate_per_min"] != float64(7) ||
+		tok["default_channel_id"] != float64(e.a.ID) {
+		t.Fatalf("converted = %v %q", tok, second)
 	}
-	if st := gotify(old); st != http.StatusUnauthorized {
+	if st, body := native(second); st >= 300 {
+		t.Errorf("converted token: %d %s", st, body)
+	}
+	if st, _ := native(old); st != http.StatusUnauthorized {
 		t.Errorf("old secret: %d, want 401", st)
 	}
-	if st := gotify(second); st >= 300 {
+
+	// Same kind: a new native secret; the previous one is refused at once.
+	third := e.call("POST", path+"/regenerate", `{}`, 200)["secret"].(string)
+	if st, _ := native(second); st != http.StatusUnauthorized {
+		t.Errorf("previous secret: %d, want 401", st)
+	}
+	if st, _ := native(third); st >= 300 {
 		t.Errorf("new secret: %d", st)
 	}
 
-	// Converted to native: the native API accepts it, Gotify's no longer.
-	res = e.call("POST", path+"/regenerate", `{"native":true}`, 200)
-	third := res["secret"].(string)
-	tok = res["token"].(map[string]any)
-	if tok["kind"] != "native" || !strings.HasPrefix(third, "nt_") || tok["rate_per_min"] != float64(7) ||
-		tok["default_channel_id"] != float64(e.a.ID) {
-		t.Fatalf("converted = %v %q", tok, third)
-	}
-	if st := native(third); st >= 300 {
-		t.Errorf("native API with the converted token: %d", st)
-	}
-	if st := gotify(third); st != http.StatusUnauthorized {
-		t.Errorf("gotify API with the converted token: %d, want 401", st)
-	}
-	if st := gotify(second); st != http.StatusUnauthorized {
-		t.Errorf("previous gotify secret: %d, want 401", st)
-	}
+	// No new gotify token.
+	e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"g","kind":"gotify","default_channel_id":%d}`, e.a.ID), 400)
 
 	// A revoked token stays revoked.
 	e.call("POST", path+"/revoke", "", 200)

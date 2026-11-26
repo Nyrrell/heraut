@@ -1,6 +1,5 @@
 <script lang="ts">
-  // Devices: rename, revoke, and pair heraut's Android app. (The Gotify app,
-  // during the migration, is paired with `heraut admin device pair-gotify`.)
+  // Devices: rename, revoke, and pair heraut's Android app.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
@@ -89,7 +88,6 @@
   function transportLabel(kind: string): string {
     return (
       {
-        gotify_ws: "WebSocket Gotify",
         webpush: "Web Push",
         unifiedpush: "UnifiedPush",
         native_stream: "Connexion permanente",

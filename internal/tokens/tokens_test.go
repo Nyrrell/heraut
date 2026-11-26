@@ -14,7 +14,6 @@ func TestGenerateFormats(t *testing.T) {
 		webhook *regexp.Regexp
 	}{
 		{KindNative, regexp.MustCompile(`^nt_[a-z2-7]{8}_[A-Za-z0-9_-]{43}$`), regexp.MustCompile(`^$`)},
-		{KindGotify, regexp.MustCompile(`^gt_[a-z2-7]{8}_[A-Za-z0-9_-]{43}$`), regexp.MustCompile(`^$`)},
 		{KindDiscord, regexp.MustCompile(`^[A-Za-z0-9_-]{68}$`), regexp.MustCompile(`^[1-9][0-9]{18}$`)},
 	}
 	for _, tt := range tests {
@@ -54,8 +53,10 @@ func TestGenerateIsRandom(t *testing.T) {
 }
 
 func TestGenerateUnknownKind(t *testing.T) {
-	if _, err := Generate("slack"); err == nil {
-		t.Error("want an error for an unknown kind")
+	for _, kind := range []string{"slack", KindGotify} {
+		if _, err := Generate(kind); err == nil {
+			t.Errorf("%s: want an error", kind)
+		}
 	}
 }
 

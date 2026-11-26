@@ -1,7 +1,6 @@
 <script lang="ts">
   // Per-device notification mode of each channel. This device's settings
-  // are in the live state; another device's are loaded when chosen (the
-  // Gotify app has no screen for them).
+  // are in the live state; another device's are loaded when chosen.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";

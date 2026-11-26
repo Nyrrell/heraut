@@ -241,10 +241,10 @@ func TestPairRefusals(t *testing.T) {
 	if status, _ := e.post("/api/v1/native/pair", `{}`); status != http.StatusBadRequest {
 		t.Errorf("no code: %d", status)
 	}
-	// A Gotify pairing code does not pair the Android app.
-	code, _, _ := auth.CreatePairingCode(context.Background(), e.st, store.CodePairGotify, "x")
+	// A login link's code does not pair the Android app.
+	code, _, _ := auth.CreatePairingCode(context.Background(), e.st, store.CodeLoginLink, "x")
 	if status, _ := e.post("/api/v1/native/pair", `{"code":"`+code+`"}`); status != http.StatusUnauthorized {
-		t.Errorf("gotify code: %d", status)
+		t.Errorf("login link code: %d", status)
 	}
 	// Another kind of session cannot open the stream.
 	tok := tokens.NewSecret("ss")

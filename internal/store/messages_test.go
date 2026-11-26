@@ -32,7 +32,7 @@ func TestCreateMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Title != "Disque plein" || got.Content != "/srv à **97 %**" || got.ContentFormat != FormatMarkdown ||
-		got.Priority != PriorityUrgent || string(got.Embeds) != `[{"title":"x"}]` || string(got.Extras) != "{}" ||
+		got.Priority != PriorityUrgent || string(got.Embeds) != `[{"title":"x"}]` ||
 		got.ClickURL != "https://nas.lan" || *got.TokenID != tok.ID || !got.CreatedAt.Equal(s.now()) {
 		t.Errorf("message = %+v", got)
 	}

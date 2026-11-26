@@ -12,7 +12,7 @@ import (
 
 // settingsDevice resolves {id} of /devices/{id}/channel-settings, where
 // "current" is the device of the request. Any device may be configured
-// from the web client: the Gotify app has no screen for it.
+// from the web client.
 func settingsDevice(r *http.Request) (int64, bool) {
 	raw := r.PathValue("id")
 	if raw == "current" {

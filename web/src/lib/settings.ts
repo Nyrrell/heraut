@@ -16,12 +16,12 @@ export const MODE_HINTS: Record<Mode, string> = {
 
 export const KIND_LABELS: Record<TokenKind, string> = {
   native: "Héraut",
-  gotify: "Gotify",
+  gotify: "Gotify (ancien)",
   discord: "Webhook Discord",
 };
 
 export function deviceKindLabel(kind: string): string {
-  return { web: "Navigateur", android: "App Android", gotify_client: "App Gotify" }[kind] ?? kind;
+  return { web: "Navigateur", android: "App Android" }[kind] ?? kind;
 }
 
 export function channelFields(ch: Channel): ChannelFields {
@@ -96,6 +96,10 @@ export interface Usage {
   text: string;
 }
 
+// The kinds a new token can have: old gotify tokens are only listed, to be
+// regenerated as heraut ones.
+export const CREATABLE_KINDS = ["native", "discord"] as const;
+
 // tokenUsage gives ready-to-paste examples for a new token. origin is
 // the public address of heraut (the page's own origin).
 export function tokenUsage(kind: TokenKind, origin: string, secret: string, webhookId?: string): Usage[] {
@@ -110,13 +114,10 @@ export function tokenUsage(kind: TokenKind, origin: string, secret: string, webh
             `-d '{"content":"Hello **Héraut**"}' ${origin}/api/v1/messages`,
         },
       ];
-    case "gotify":
-      return [
-        { label: "Token (application Gotify)", text: secret },
-        { label: "Exemple", text: `curl "${origin}/message?token=${secret}" -F title=Test -F message=Hello` },
-      ];
     case "discord":
       return [{ label: "URL du webhook", text: `${origin}/api/webhooks/${webhookId ?? ""}/${secret}` }];
+    default:
+      return [{ label: "Token", text: secret }];
   }
 }
 

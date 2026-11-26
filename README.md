@@ -39,9 +39,9 @@ Android).
 
 La première version (serveur, client web, Web Push, outils) est terminée et
 sert au quotidien. L'app Android (dossier [android/](android/)) est en
-cours. La compatibilité Gotify ne sert qu'à la migration (voir plus bas)
-et disparaîtra ensuite ; le format webhook Discord, lui, reste : c'est par
-lui que se branchent les outils tiers.
+cours. La compatibilité Gotify, qui a servi à la migration, a été retirée
+(voir plus bas) ; le format webhook Discord, lui, reste : c'est par lui que
+se branchent les outils tiers.
 
 ## Envoyer un message
 
@@ -111,7 +111,6 @@ Tout passe par des variables d'environnement :
 | `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` |
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé |
-| `HERAUT_GOTIFY_CLIENT_COMPAT` | `false` | Autorise l'app Android Gotify (migration) |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
 | `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
@@ -158,7 +157,7 @@ channels:
     retention_days: 30
 tokens:
   - name: gatus
-    kind: discord             # native (par défaut), gotify ou discord
+    kind: discord             # native (par défaut) ou discord
     secret_sha256: 9f86d08…   # donné par « heraut admin secret »
     webhook_id: "1234567890123456789"
     channel: alertes
@@ -200,22 +199,15 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
   erreur ne change rien. `--dry-run` montre les changements sans les
   faire. Relancé sans changement, il ne fait rien.
 
-### Migration depuis Gotify (temporaire)
+### Ancienne compatibilité Gotify
 
-Ces fonctions servent à passer de Gotify à Héraut sans tout changer d'un
-coup. Elles seront retirées une fois la migration terminée.
-
-- **Import** : `heraut import-gotify --db gotify.db [--no-messages] [--dry-run]`.
-  Chaque application Gotify devient un salon, avec un token d'envoi **de
-  même valeur**, et l'historique suit. La commande est relançable sans
-  créer de doublons.
-- **Envoi au format Gotify** (`POST /message`) : les scripts existants
-  marchent en changeant seulement d'URL.
-- **App Android Gotify** : avec `HERAUT_GOTIFY_CLIENT_COMPAT=true`, elle se
-  connecte avec un code donné par `heraut admin device pair-gotify`.
-
-Les scripts sont à basculer vers `POST /api/v1/messages` ou
-[tools/notify](tools/notify/README.md).
+Elle a servi à la migration et a été retirée en v0.6.0 : plus d'import,
+plus d'envoi au format Gotify (`POST /message`), plus d'app Android
+Gotify. Les messages importés restent. Un token de type Gotify encore
+présent est refusé : au démarrage, Héraut le signale dans ses logs, et
+« Régénérer » (Réglages, Tokens) en fait un token Héraut, avec le même
+salon et les mêmes réglages. Le fichier `blob.key` du dossier des données
+ne sert plus et peut être supprimé.
 
 ## App Android
 
@@ -260,9 +252,9 @@ Organisation du code :
 
 | Dossier | Contenu |
 |---|---|
-| `cmd/heraut` | Point d'entrée : `serve`, `admin`, `import-gotify`, `healthcheck` |
-| `internal/ingest` | Réception des messages (API native, webhook Discord pour les outils tiers, Gotify pour la migration) |
-| `internal/delivery`, `internal/transport/*` | File de livraison et transports (Web Push, app Android, et Gotify pour la migration) |
+| `cmd/heraut` | Point d'entrée : `serve`, `admin`, `healthcheck`, `version` |
+| `internal/ingest` | Réception des messages (API native, webhook Discord pour les outils tiers) |
+| `internal/delivery`, `internal/transport/*` | File de livraison et transports (Web Push, app Android) |
 | `internal/store` | SQLite et migrations |
 | `internal/api`, `internal/auth` | API du client, OIDC, sessions |
 | `web/` | Client Svelte 5 + TypeScript (PWA) |
