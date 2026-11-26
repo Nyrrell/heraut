@@ -2,6 +2,7 @@ package io.github.nyrrell.heraut
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -22,6 +23,19 @@ import kotlin.concurrent.thread
  * first start, then from the web client's settings (MainActivity's bridge).
  */
 class SetupActivity : Activity() {
+    companion object {
+        /** Forgets the pairing here, and revokes the device on the server. */
+        fun unpair(context: Context) {
+            val prefs = Prefs(context)
+            val s = prefs.server
+            val t = prefs.token
+            StreamService.stop(context)
+            prefs.clearPairing()
+            MainActivity.clearWebSession()
+            thread { Api.unpair(s, t) }
+        }
+    }
+
     private lateinit var prefs: Prefs
     private val statusListener: (StreamService.Status) -> Unit = { render() }
 
@@ -138,12 +152,7 @@ class SetupActivity : Activity() {
     }
 
     private fun unpair() {
-        val s = prefs.server
-        val t = prefs.token
-        StreamService.stop(this)
-        prefs.clearPairing()
-        MainActivity.clearWebSession()
-        thread { Api.unpair(s, t) }
+        unpair(this)
         detail.text = "Téléphone déconnecté et révoqué sur le serveur."
         render()
     }

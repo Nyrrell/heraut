@@ -43,6 +43,14 @@ object Updater {
     @Volatile var latest: Info? = null
         private set
 
+    /**
+     * Where the last check stands, for the app's settings in the web
+     * client: "" (none yet), checking, up_to_date, installing,
+     * needs_permission, no_apk (the server has none), or error.
+     */
+    @Volatile var state = ""
+        private set
+
     fun fetchInfo(server: String, token: String): Info? {
         val req = Request.Builder().url("$server/api/v1/native/app")
             .header("Authorization", "Bearer $token").header("User-Agent", Api.USER_AGENT).build()
@@ -65,12 +73,14 @@ object Updater {
         if (!force && hint == null && now - lastCheck < MIN_INTERVAL_MS) return
         if (!running.compareAndSet(false, true)) return
         lastCheck = now
+        state = "checking"
         val app = context.applicationContext
         executor.execute {
             try {
                 run(app)
             } catch (e: Exception) {
                 Log.w(TAG, "update failed", e)
+                state = "error"
             } finally {
                 running.set(false)
             }
@@ -79,10 +89,20 @@ object Updater {
 
     private fun run(context: Context) {
         val prefs = Prefs(context)
-        if (!prefs.paired) return
-        val info = fetchInfo(prefs.server, prefs.token) ?: return
+        if (!prefs.paired) {
+            state = ""
+            return
+        }
+        val info = fetchInfo(prefs.server, prefs.token)
+        if (info == null) {
+            state = "no_apk"
+            return
+        }
         latest = info
-        if (info.versionCode <= BuildConfig.VERSION_CODE) return
+        if (info.versionCode <= BuildConfig.VERSION_CODE) {
+            state = "up_to_date"
+            return
+        }
         Log.i(TAG, "update ${BuildConfig.VERSION_CODE} → ${info.versionCode}")
 
         if (!context.packageManager.canRequestPackageInstalls()) {
@@ -90,6 +110,7 @@ object Updater {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
             notify(context, "Mise à jour ${info.versionName} disponible",
                 "Touche pour autoriser Héraut à installer ses mises à jour (une seule fois).", intent)
+            state = "needs_permission"
             return
         }
 
@@ -137,6 +158,7 @@ object Updater {
             session.commit(pi.intentSender)
         }
         apk.delete()
+        state = "installing"
     }
 
     fun notify(context: Context, title: String, text: String, intent: Intent) {

@@ -226,9 +226,9 @@ et n'a pas besoin de Chrome ni des services Google. En plus :
   fournisseur OIDC. L'interface tourne comme le même appareil que l'app, avec
   les mêmes réglages par salon. Révoquer l'appareil ferme les deux.
 - **Liens** : ceux des messages s'ouvrent dans le navigateur.
-- **Réglages de l'app** : la connexion, l'optimisation de batterie, les sons
-  par niveau et le désappairage sont accessibles depuis Réglages →
-  Notifications.
+- **Réglages de l'app** : les sons par niveau et l'optimisation de
+  batterie sont dans Réglages → Notifications ; la connexion, la version,
+  les mises à jour et le désappairage dans l'onglet Réglages → App.
 
 Elle s'installe depuis **Réglages → Appareils** dans un navigateur, et se met
 à jour seule à partir de l'APK servi par Héraut.

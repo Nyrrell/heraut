@@ -219,6 +219,8 @@
     onStart: () => (app.peek = true),
     onCommit: () => app.navigate(app.lastPath),
     onEnd: () => (app.peek = false),
+    // The last channel comes over the list, as the list does over a channel.
+    reveal: () => document.querySelector<HTMLElement>(".layout > main"),
   }}
 >
   <header>

@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "./lib/app.svelte";
-  import { channelBySlug, totalUnread } from "./lib/model";
+  import { channelBySlug, threads, totalUnread } from "./lib/model";
   import { LOGIN_URL } from "./lib/api";
   import { inApp } from "./lib/native";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
+  import MessageItem from "./components/MessageItem.svelte";
   import { swipe } from "./lib/swipe";
   import { channelPath, parseRoute } from "./lib/router";
   import { cssColor } from "./lib/format";
@@ -39,6 +40,11 @@
   const lastChannel = $derived.by(() => {
     const slug = parseRoute(app.lastPath).channel;
     return slug ? channelBySlug(app.state, slug) : undefined;
+  });
+  // Its latest messages already loaded, shown while it comes back.
+  const lastMessages = $derived.by(() => {
+    const cm = lastChannel && app.peek ? app.state.messages[lastChannel.id] : undefined;
+    return cm ? threads(cm.messages).slice(-15) : [];
   });
 
   $effect(() => {
@@ -95,9 +101,14 @@
         <div class="center"><p class="muted">Ce salon n'existe pas (ou plus).</p></div>
       {:else if app.peek && lastChannel}
         <!-- Swiping from the list: the channel it goes back to. -->
-        <div class="peek-head">
-          <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}>{lastChannel.icon || "#"}</span>
-          {lastChannel.name}
+        <div class="peek-pane">
+          <div class="peek-head">
+            <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}>{lastChannel.icon || "#"}</span>
+            {lastChannel.name}
+          </div>
+          <div class="peek-list">
+            {#each lastMessages as item (item.message.id)}<MessageItem message={item.message} />{/each}
+          </div>
         </div>
       {:else}
         <div class="center empty">
@@ -187,6 +198,21 @@
     filter: brightness(1.1);
   }
 
+  .peek-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .peek-list {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 1.5rem;
+    pointer-events: none;
+  }
   .peek-head {
     display: flex;
     align-items: center;
@@ -224,8 +250,9 @@
     .layout.peek:not(.has-channel) main {
       display: block;
     }
-    .layout.peek.has-channel main,
-    .layout.peek:not(.has-channel) :global(.sidebar) {
+    /* The pane on top: the channel, leaving it or coming back over the
+       list. */
+    .layout.peek main {
       z-index: 1;
       box-shadow: 0 0 16px rgb(0 0 0 / 0.4);
     }

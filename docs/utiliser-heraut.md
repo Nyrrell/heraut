@@ -62,7 +62,8 @@ adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 Sur téléphone, un glissement du doigt vers la droite, n'importe où sur
 l'écran, remonte d'un niveau : du fil au salon, du salon (ou des réglages)
 à la liste des salons. Vers la gauche depuis la liste, il rouvre le
-dernier salon, ou son fil s'il était ouvert. L'écran suit le doigt :
+dernier salon, ou son fil s'il était ouvert : le salon revient par la
+droite, par-dessus la liste. L'écran suit le doigt :
 relâché avant le tiers de la largeur, sans élan, il revient en place. Les
 blocs de code et tableaux qui défilent de côté gardent leur geste.
 
@@ -285,17 +286,29 @@ connexion : pas d'Authelia dans l'app.
 
 ### Réglages de l'app
 
-**Réglages → Notifications → Connexion, batterie et sons** ouvre l'écran de
-l'app :
+Dans l'app, **Réglages → Notifications** commence par ses notifications :
 
-- l'**état de la connexion** au serveur ;
-- l'**optimisation de batterie**, si elle est encore active ;
-- **Sons et vibrations par niveau** : Android range les notifications en
-  trois catégories, *Urgent*, *Normal* et *Silencieux*, dont tu choisis
-  le son, la vibration et l'affichage ;
-- la **version** de l'app et des mises à jour ;
-- **Déconnecter ce téléphone**, qui révoque aussi l'appareil sur le
-  serveur.
+- **Sons, vibrations et autorisation** ouvre directement les réglages
+  Android des notifications de l'app. Android les range en trois
+  catégories, *Urgent*, *Normal* et *Silencieux*, dont tu choisis le son,
+  la vibration et l'affichage ;
+- un avertissement si les notifications sont désactivées dans Android, ou
+  si l'**optimisation de batterie** est encore active, avec un bouton pour
+  la désactiver.
+
+L'onglet **Réglages → App**, qui n'existe que dans l'app, montre :
+
+- l'**état de la connexion** au serveur, le nom de l'appareil, l'adresse
+  et la version du serveur ;
+- la **version** de l'app et l'état des mises à jour, avec **Rechercher
+  une mise à jour** pour vérifier tout de suite ;
+- **Réglages Android de l'app** (autorisations, stockage…) ;
+- **Déconnecter ce téléphone**, après confirmation : il est aussi révoqué
+  sur le serveur, et l'app revient à l'écran d'appairage.
+
+Une app antérieure à la v0.6.1 n'a pas encore cet onglet : son bouton
+**Connexion, batterie et sons** ouvre son ancien écran. Elle se met à jour
+seule, après quoi l'onglet apparaît.
 
 ### Mises à jour
 

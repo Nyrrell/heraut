@@ -3,7 +3,7 @@
 // "/c/<slug>/t/<id>" (the thread of that message, beside the channel) and
 // the settings, "/settings" and "/settings/<tab>".
 
-export const SETTINGS_TABS = ["channels", "tokens", "devices", "notifications"] as const;
+export const SETTINGS_TABS = ["channels", "tokens", "devices", "notifications", "app"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route = {

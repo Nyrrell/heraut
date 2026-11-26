@@ -5,6 +5,8 @@
   import DevicesTab from "./DevicesTab.svelte";
   import NotificationsTab from "./NotificationsTab.svelte";
   import TokensTab from "./TokensTab.svelte";
+  import AppTab from "./AppTab.svelte";
+  import { appSettings } from "../lib/native";
 
   let { tab }: { tab: SettingsTab } = $props();
 
@@ -13,6 +15,8 @@
     { id: "tokens", label: "Tokens" },
     { id: "devices", label: "Appareils" },
     { id: "notifications", label: "Notifications" },
+    // In the Android app only: its connection, version and unpairing.
+    ...(appSettings ? [{ id: "app" as const, label: "App" }] : []),
   ];
 
   function select(e: MouseEvent, id: SettingsTab) {
@@ -48,8 +52,12 @@
         <TokensTab />
       {:else if tab === "devices"}
         <DevicesTab />
-      {:else}
+      {:else if tab === "notifications"}
         <NotificationsTab />
+      {:else if appSettings}
+        <AppTab />
+      {:else}
+        <ChannelsTab />
       {/if}
     {/key}
   </div>

@@ -3,6 +3,7 @@ package io.github.nyrrell.heraut
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -22,6 +23,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import org.json.JSONObject
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -250,9 +252,73 @@ class MainActivity : Activity() {
 
     /** window.HerautApp in the web client (web/src/lib/native.ts). */
     private inner class Bridge {
+        /** The pairing screen (older clients: also the connection state and settings). */
         @JavascriptInterface
         fun openSettings() {
             runOnUiThread { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
+        }
+
+        /** What the app tab of the web settings shows, as JSON. */
+        @JavascriptInterface
+        fun appInfo(): String {
+            val st = StreamService.status
+            val latest = Updater.latest
+            return JSONObject().apply {
+                put("version_name", BuildConfig.VERSION_NAME)
+                put("version_code", BuildConfig.VERSION_CODE)
+                put("device_name", prefs.deviceName)
+                put("server", prefs.server)
+                put("connection", st.state.name.lowercase())
+                put("connection_detail", st.detail)
+                put("battery_exempt",
+                    getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+                put("notifications_enabled",
+                    getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+                put("update", Updater.state)
+                if (latest != null) {
+                    put("latest_version_name", latest.versionName)
+                    put("latest_version_code", latest.versionCode)
+                }
+            }.toString()
+        }
+
+        /** Android's notification settings of the app (sounds, vibrations). */
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            runOnUiThread {
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun requestBatteryExemption() {
+            runOnUiThread { askBatteryExemption() }
+        }
+
+        /** Android's page of the app (permissions, storage…). */
+        @JavascriptInterface
+        fun openAppSettings() {
+            runOnUiThread {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
+
+        /** Looks for an update now (installed when there is one). */
+        @JavascriptInterface
+        fun checkUpdate() {
+            Updater.check(this@MainActivity, force = true)
+        }
+
+        /** Unpairs this phone, then shows the pairing screen. */
+        @JavascriptInterface
+        fun unpair() {
+            runOnUiThread {
+                SetupActivity.unpair(this@MainActivity)
+                startActivity(Intent(this@MainActivity, SetupActivity::class.java))
+                finish()
+            }
         }
 
         /** The session expired or was closed: a new one, then a reload. */

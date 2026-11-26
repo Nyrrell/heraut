@@ -39,6 +39,9 @@ export interface SwipeOptions {
   onCommit: () => void;
   // The swipe ended, either way: hide the pane beneath again.
   onEnd: () => void;
+  // Instead of this pane going away, the one returned comes over it, from
+  // the side the finger moves away from (shown by onStart).
+  reveal?: () => HTMLElement | null | undefined;
 }
 
 const ANIMATION = 180; // ms
@@ -49,17 +52,26 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let start: { x: number; y: number; t: number } | null = null;
   let state: "idle" | "deciding" | "swiping" = "idle";
   let last = { dx: 0, t: 0, v: 0 };
+  let width = 0;
 
+  // The pane that moves: this one, or the one that comes over it.
+  const moving = (): HTMLElement => opts.reveal?.() ?? node;
+
+  // set moves the pane by dx (the finger's way); a revealed pane starts
+  // a full width away, on the other side.
   function set(dx: number, animate: boolean): void {
-    node.style.transition = animate
+    const el = moving();
+    const x = opts.reveal ? dx - opts.dir * width : dx;
+    el.style.transition = animate
       ? `transform ${ANIMATION}ms ease-out`
       : "none";
-    node.style.transform = dx ? `translateX(${dx}px)` : "";
+    el.style.transform = x ? `translateX(${x}px)` : "";
   }
   function reset(): void {
-    node.style.transition = "";
-    node.style.transform = "";
-    node.style.willChange = "";
+    const el = moving();
+    el.style.transition = "";
+    el.style.transform = "";
+    el.style.willChange = "";
   }
 
   function onStart(e: TouchEvent): void {
@@ -92,7 +104,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
         return;
       }
       state = "swiping";
-      node.style.willChange = "transform";
+      width = node.offsetWidth; // the revealed pane is not shown yet
+      moving().style.willChange = "transform";
       opts.onStart();
     }
     e.preventDefault(); // no vertical scroll while swiping
@@ -107,7 +120,6 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       state = "idle";
       return;
     }
-    const width = node.offsetWidth;
     const distance = Math.abs(last.dx);
     if (commits(distance, width, last.v * opts.dir)) {
       set(width * opts.dir, true);
