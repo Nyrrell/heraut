@@ -219,3 +219,46 @@ func TestSecret(t *testing.T) {
 		t.Errorf("secret:\n%s", out)
 	}
 }
+
+// TestDeclaredLocked: the commands that delete or revoke refuse an item
+// declared in a file, unless --force.
+func TestDeclaredLocked(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	c.apply(fmt.Sprintf(`
+categories:
+  - name: Infra
+channels:
+  - slug: alertes
+    name: Alertes
+    category: Infra
+tokens:
+  - name: gatus
+    channel: alertes
+    secret_sha256: %x
+`, tokens.Hash("g")))
+	st := c.store()
+	tok, err := st.TokenBySecretHash(ctx, tokens.Hash("g"))
+	st.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range [][]string{
+		{"category", "delete", "Infra"},
+		{"channel", "delete", "alertes"},
+		{"token", "revoke", tok.Prefix},
+	} {
+		c.fails(1, "declared in a file", line...)
+	}
+	c.ok("token", "revoke", tok.Prefix, "--force")
+	c.fails(1, "declared in a file", "token", "delete", tok.Prefix)
+	c.ok("token", "delete", tok.Prefix, "--force")
+	c.ok("channel", "delete", "alertes", "--force")
+	c.ok("category", "delete", "Infra", "--force")
+
+	// The next apply brings back what is still declared.
+	out := c.apply(fmt.Sprintf("categories:\n  - name: Infra\nchannels:\n  - slug: alertes\n    name: Alertes\n    category: Infra\ntokens:\n  - name: gatus\n    channel: alertes\n    secret_sha256: %x\n", tokens.Hash("g")))
+	if !strings.Contains(out, "3 created") {
+		t.Errorf("apply after forced deletes:\n%s", out)
+	}
+}

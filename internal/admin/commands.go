@@ -75,13 +75,29 @@ func categoryList(ctx context.Context, st *store.Store, args []string, _ Env, ou
 	return w.Flush()
 }
 
+// declared refuses to change an item declared in a file applied with
+// "heraut admin apply", as the web client does, unless --force: the next
+// apply would undo it, or stop on it.
+func declared(managed, force bool, kind, key string) error {
+	if !managed || force {
+		return nil
+	}
+	return fmt.Errorf("%s %s is declared in a file applied with \"heraut admin apply\": "+
+		"remove it from the file (apply --prune deletes it), or pass --force", kind, key)
+}
+
 func categoryDelete(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
-	name, err := parse(flag.NewFlagSet("category delete", flag.ContinueOnError), args, "name")
+	fs := flag.NewFlagSet("category delete", flag.ContinueOnError)
+	force := fs.Bool("force", false, "")
+	name, err := parse(fs, args, "name")
 	if err != nil {
 		return err
 	}
 	c, err := st.CategoryByName(ctx, name)
 	if err != nil {
+		return err
+	}
+	if err := declared(c.Managed, *force, "category", strconv.Quote(c.Name)); err != nil {
 		return err
 	}
 	if err := st.DeleteCategory(ctx, c.ID); err != nil {
@@ -175,12 +191,17 @@ func channelList(ctx context.Context, st *store.Store, args []string, _ Env, out
 }
 
 func channelDelete(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
-	slug, err := parse(flag.NewFlagSet("channel delete", flag.ContinueOnError), args, "slug")
+	fs := flag.NewFlagSet("channel delete", flag.ContinueOnError)
+	force := fs.Bool("force", false, "")
+	slug, err := parse(fs, args, "slug")
 	if err != nil {
 		return err
 	}
 	ch, err := st.ChannelBySlug(ctx, slug)
 	if err != nil {
+		return err
+	}
+	if err := declared(ch.Managed, *force, "channel", strconv.Quote(ch.Slug)); err != nil {
 		return err
 	}
 	if err := st.DeleteChannel(ctx, ch.ID); err != nil {
@@ -361,12 +382,17 @@ func tokenList(ctx context.Context, st *store.Store, args []string, _ Env, out i
 }
 
 func tokenRevoke(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
-	prefix, err := parse(flag.NewFlagSet("token revoke", flag.ContinueOnError), args, "prefix")
+	fs := flag.NewFlagSet("token revoke", flag.ContinueOnError)
+	force := fs.Bool("force", false, "")
+	prefix, err := parse(fs, args, "prefix")
 	if err != nil {
 		return err
 	}
 	t, err := st.TokenByPrefix(ctx, prefix)
 	if err != nil {
+		return err
+	}
+	if err := declared(t.Managed, *force, "token", fmt.Sprintf("%q (%s)", t.Name, t.Prefix)); err != nil {
 		return err
 	}
 	if err := st.RevokeToken(ctx, t.ID); err != nil {
@@ -377,12 +403,17 @@ func tokenRevoke(ctx context.Context, st *store.Store, args []string, _ Env, out
 }
 
 func tokenDelete(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
-	prefix, err := parse(flag.NewFlagSet("token delete", flag.ContinueOnError), args, "prefix")
+	fs := flag.NewFlagSet("token delete", flag.ContinueOnError)
+	force := fs.Bool("force", false, "")
+	prefix, err := parse(fs, args, "prefix")
 	if err != nil {
 		return err
 	}
 	t, err := st.TokenByPrefix(ctx, prefix)
 	if err != nil {
+		return err
+	}
+	if err := declared(t.Managed, *force, "token", fmt.Sprintf("%q (%s)", t.Name, t.Prefix)); err != nil {
 		return err
 	}
 	if err := st.DeleteToken(ctx, t.ID); err != nil {

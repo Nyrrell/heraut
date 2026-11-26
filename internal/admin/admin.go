@@ -26,13 +26,13 @@ const usage = `usage: heraut admin <command>
 
   category create <name> [--position N]
   category list
-  category delete <name>
+  category delete <name> [--force]
 
   channel create <slug> --name NAME [--category NAME] [--icon ICON] [--color #RRGGBB]
                         [--mode normal|silent|mute] [--position N]
                         [--retention-days N] [--retention-count N]
   channel list
-  channel delete <slug>
+  channel delete <slug> [--force]
   channel merge <source> <target> [--dry-run]
                     move the messages of <source> into <target> (dates kept)
                     and delete <source>; refused while an active token sends
@@ -44,8 +44,13 @@ const usage = `usage: heraut admin <command>
                       [--priority silent|normal|urgent] [--tone success|info|warning|error]
                       (defaults of the token's messages)
   token list
-  token revoke <prefix>
-  token delete <prefix>     (revoked tokens only)
+  token revoke <prefix> [--force]
+  token delete <prefix> [--force]     (revoked tokens only)
+
+  Items declared in a file applied with "apply" are changed through the
+  file: deleting or revoking them is refused unless --force. After a forced
+  change, the next apply recreates what is still declared, and stops on a
+  revoked token still in the file until it is deleted or renamed there.
 
   apply <file|-> [--dry-run] [--prune]
                     declare categories, channels and tokens in a YAML file
