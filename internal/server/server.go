@@ -48,7 +48,8 @@ func WithMedia(f *media.Fetcher, s *media.Signer) Option {
 // WithPush enables Web Push (subscriptions, presence, test sends).
 func WithPush(p *api.Push) Option { return func(o *options) { o.push = p } }
 
-// WithVersion sets the build version shown by the Gotify GET /version.
+// WithVersion sets the build version, shown in the client's settings and
+// by the Gotify GET /version.
 func WithVersion(v string) Option { return func(o *options) { o.version = v } }
 
 // New returns the root HTTP handler. It registers the hub as the store's
@@ -74,6 +75,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	}
 	clientAPI.SetMedia(o.media, o.signer)
 	clientAPI.SetPush(o.push)
+	clientAPI.SetVersion(o.version)
 	clientAPI.Register(mux)
 	nativeApp := native.New(st, authSvc, o.hub, logger, cfg.DataDir)
 	if o.ping > 0 {

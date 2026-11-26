@@ -134,6 +134,9 @@ func TestBootstrap(t *testing.T) {
 	last := e.message(e.a, "2")
 
 	body := e.call("GET", "/api/v1/bootstrap", "", 200)
+	if body["version"] != "dev" {
+		t.Errorf("version = %v, want dev", body["version"])
+	}
 	if body["seq"] != float64(last.Seq) {
 		t.Errorf("seq = %v, want %d", body["seq"], last.Seq)
 	}

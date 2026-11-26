@@ -23,6 +23,9 @@ class App {
   // cached: the server could not be reached at start; the last known state
   // (IndexedDB) is shown until the connection comes back.
   cached = $state(false);
+  // The server's build version, shown in the settings; read with each
+  // bootstrap.
+  serverVersion = $state("");
 
   #source: EventSource | null = null;
   #retry: ReturnType<typeof setTimeout> | null = null;
@@ -75,6 +78,7 @@ class App {
     try {
       const b = await api.bootstrap();
       model.load(this.state, b);
+      this.serverVersion = b.version ?? "";
       this.cached = false;
       this.phase = "ready";
       this.#connect();
@@ -216,7 +220,9 @@ class App {
 
   async #refreshChannels(): Promise<void> {
     try {
-      model.refreshChannels(this.state, await api.bootstrap());
+      const b = await api.bootstrap();
+      model.refreshChannels(this.state, b);
+      this.serverVersion = b.version ?? "";
       // Its messages were dropped (merge): reload the channel on screen.
       const ch = this.current;
       if (ch) void this.open(ch.id);

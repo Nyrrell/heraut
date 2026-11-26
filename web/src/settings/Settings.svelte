@@ -26,6 +26,9 @@
   <header>
     <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
     <h1>Réglages</h1>
+    {#if app.serverVersion}
+      <span class="version" title="Version du serveur">Héraut {app.serverVersion}</span>
+    {/if}
   </header>
   <nav aria-label="Sections des réglages">
     {#each tabs as t (t.id)}
@@ -71,6 +74,13 @@
     margin: 0;
     font-size: 1rem;
     color: var(--text-strong);
+  }
+  .version {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    user-select: all;
   }
   .back {
     display: none;

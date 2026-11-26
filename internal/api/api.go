@@ -41,6 +41,7 @@ type Handler struct {
 	media     *media.Fetcher
 	signer    *media.Signer
 	push      *Push
+	version   string // build version, given to the client
 }
 
 // New returns the client API handler.
@@ -50,6 +51,9 @@ func New(st *store.Store, a *auth.Service, h *hub.Hub, logger *slog.Logger) *Han
 
 // SetPingInterval changes the SSE heartbeat (tests).
 func (h *Handler) SetPingInterval(d time.Duration) { h.pingEvery = d }
+
+// SetVersion sets the build version that the bootstrap gives.
+func (h *Handler) SetVersion(v string) { h.version = v }
 
 // Register adds the client API routes to mux.
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -146,6 +150,7 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		"channels":   chans,
 		// The current device's overrides; other channels use default_mode.
 		"channel_settings": modesJSON(modes),
+		"version":          h.version,
 	})
 }
 

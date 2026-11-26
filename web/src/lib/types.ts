@@ -182,6 +182,7 @@ export interface Bootstrap {
   categories: Category[];
   channels: ChannelState[];
   channel_settings: Record<string, Mode>;
+  version?: string; // the server's build version (missing before v0.4.1)
 }
 
 export interface MessagePage {

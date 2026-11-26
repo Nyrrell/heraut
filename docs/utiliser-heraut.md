@@ -27,7 +27,8 @@ L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
   salon muet ;
 - la **loupe**, en haut, ouvre la [recherche](#rechercher) ;
 - **Tout marquer comme lu**, en haut, remet tous les compteurs à zéro ;
-- en bas, le nom de l'appareil et l'accès aux **Réglages**.
+- en bas, le nom de l'appareil et l'accès aux **Réglages**, qui affichent en
+  haut la version du serveur.
 
 Un salon ouvert affiche ses messages, du plus ancien au plus récent ; les
 nouveaux arrivent en direct. Ils sont marqués comme lus quand tu arrives en
