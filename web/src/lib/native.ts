@@ -44,6 +44,9 @@ declare global {
 export const bridge: Bridge | undefined = typeof window === "undefined" ? undefined : window.HerautApp;
 export const inApp = bridge !== undefined;
 
+// The app's version, from its user agent ("… HerautApp/v0.6.1"); "" in a browser.
+export const appVersion = inApp ? (/HerautApp\/(\S+)/.exec(navigator.userAgent)?.[1] ?? "") : "";
+
 // The app's own settings are in the web client (app v0.6.1 and later).
 export const appSettings = typeof bridge?.appInfo === "function";
 

@@ -156,6 +156,9 @@
           <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>Supprimer ?</button>
           <button class="act" onclick={() => (confirming = false)}>Annuler</button>
         {:else}
+          <button class="act" onclick={() => app.markUnread(m)} title="Marquer comme non lu" aria-label="Marquer comme non lu">
+            <Icon name="unread" size={16} />
+          </button>
           <button class="act danger" onclick={() => (confirming = true)} title="Supprimer ce message" aria-label="Supprimer ce message">
             <Icon name="trash" size={16} />
           </button>
@@ -176,6 +179,13 @@
     {/if}
     <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? "Copié" : "Copier le texte"}</button>
     {#if !readonly}
+      <button
+        class="sheet-btn"
+        onclick={() => {
+          closeSheet();
+          void app.markUnread(m);
+        }}><Icon name="unread" />Marquer comme non lu</button
+      >
       {#if confirming}
         <button class="sheet-btn confirm" onclick={() => app.deleteMessage(m.id)}>
           <Icon name="trash" />Confirmer la suppression

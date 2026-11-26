@@ -6,7 +6,7 @@
   import NotificationsTab from "./NotificationsTab.svelte";
   import TokensTab from "./TokensTab.svelte";
   import AppTab from "./AppTab.svelte";
-  import { appSettings } from "../lib/native";
+  import { appSettings, appVersion } from "../lib/native";
 
   let { tab }: { tab: SettingsTab } = $props();
 
@@ -30,8 +30,12 @@
   <header>
     <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
     <h1>Réglages</h1>
-    {#if app.serverVersion}
-      <span class="version" title="Version du serveur">Héraut {app.serverVersion}</span>
+    <!-- Both versions in the app: they are updated separately. -->
+    {#if app.serverVersion || appVersion}
+      <span class="version">
+        {#if appVersion}<span title="Version de l'app Android">App {appVersion}</span>{/if}
+        {#if app.serverVersion}<span title="Version du serveur">Serveur {app.serverVersion}</span>{/if}
+      </span>
     {/if}
   </header>
   <nav aria-label="Sections des réglages">
@@ -88,6 +92,11 @@
     font-size: 0.8rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+    display: flex;
+    gap: 0.75rem;
+    white-space: nowrap;
+  }
+  .version > span {
     user-select: all;
   }
   .back {

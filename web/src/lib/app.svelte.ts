@@ -6,7 +6,7 @@ import { bridge, inApp } from "./native";
 import * as offline from "./offline";
 import * as push from "./push";
 import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
-import { EVENT_TYPES, type ChannelState, type HerautEvent } from "./types";
+import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message } from "./types";
 
 export type Phase = "loading" | "login" | "ready" | "error";
 export type Link = "connecting" | "live" | "offline";
@@ -361,6 +361,23 @@ class App {
   // The last messages removed (deleted, or pruned by retention), for the
   // thread panel: its messages are not all in the channel's list.
   removed = $state<{ channel: number; id?: number; upTo?: number } | null>(null);
+
+  // A channel marked as unread from one of its messages, while it is open:
+  // it is not marked as read again before it is left (ChannelView), and its
+  // "new messages" line moves to that message.
+  unreadHold = $state<{ channel: number; after: number } | null>(null);
+
+  // markUnread makes a message and the ones after it unread again.
+  async markUnread(m: Message): Promise<void> {
+    const after = m.id - 1;
+    this.unreadHold = { channel: m.channel_id, after };
+    try {
+      model.applyRead(this.state, await api.markRead(m.channel_id, after, true));
+    } catch (e) {
+      this.unreadHold = null;
+      if (e instanceof Unauthorized) this.#fail(e);
+    }
+  }
 
   // markRead moves the read marker to the channel's last message. Other
   // devices learn it through the channel.read event.

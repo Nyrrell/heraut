@@ -12,6 +12,8 @@
     copy: "M9 9h11v11H9zM15 9V4H4v11h5",
     // Thread: two speech bubbles.
     thread: "M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1",
+    // Mark as unread: a speech bubble with a dot.
+    unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     // Search: magnifying glass.
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;

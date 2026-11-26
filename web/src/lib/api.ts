@@ -85,8 +85,12 @@ export const api = {
   thread: (id: number) => request<{ messages: Message[]; more: boolean }>("GET", `/api/v1/messages/${id}/thread`),
   senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
-  markRead: (channelId: number, lastReadId: number) =>
-    request<ReadState>("PUT", `/api/v1/channels/${channelId}/read`, { last_read_id: lastReadId }),
+  // force moves the marker back too ("mark as unread").
+  markRead: (channelId: number, lastReadId: number, force = false) =>
+    request<ReadState>("PUT", `/api/v1/channels/${channelId}/read`, {
+      last_read_id: lastReadId,
+      ...(force ? { force: true } : {}),
+    }),
 
   readAll: () => request<{ channels: ReadState[] }>("POST", "/api/v1/read-all"),
 

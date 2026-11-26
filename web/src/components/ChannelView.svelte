@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, threads } from "../lib/model";
   import { cssColor, dayLabel, sameDay } from "../lib/format";
@@ -20,9 +20,16 @@
   // Superseded messages (same thread) are folded under the latest one.
   const items = $derived(cm ? threads(cm.messages) : []);
   const mode = $derived(effectiveMode(app.state, channel));
-  // The "new messages" line stays where it was when the channel opened.
+  // The "new messages" line stays where it was when the channel opened, or
+  // moves to a message marked as unread.
   // svelte-ignore state_referenced_locally
-  const firstUnreadAfter = channel.last_read_id;
+  const openedAfter = channel.last_read_id;
+  const held = $derived(app.unreadHold?.channel === channel.id);
+  const firstUnreadAfter = $derived(held ? app.unreadHold!.after : openedAfter);
+  // Leaving the channel ends the hold: it is read again next time.
+  onDestroy(() => {
+    if (app.unreadHold?.channel === channel.id) app.unreadHold = null;
+  });
 
   const BOTTOM_SLACK = 48;
 
@@ -137,7 +144,8 @@
 
   // Seen = loaded, scrolled to the bottom, window visible and focused.
   $effect(() => {
-    if (cm && !cm.newer && atBottom && visible && channel.last_message_id > channel.last_read_id) void app.markRead(channel);
+    if (cm && !cm.newer && atBottom && visible && !held && channel.last_message_id > channel.last_read_id)
+      void app.markRead(channel);
   });
 
   onMount(() => {
