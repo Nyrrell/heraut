@@ -150,6 +150,10 @@ Au format [webhook Discord](envoyer-des-messages.md#outils-tiers--le-webhook-dis
 la couleur du premier embed la donne d'abord : rouge pour `error`, orange
 ou jaune pour `warning`, vert pour `success`, bleu pour `info`.
 
+`tone` à `auto` donne `success` au message qui résout l'alerte de son
+[fil](envoyer-des-messages.md#messages-liés) (« below threshold »,
+« is up », « rétabli »…), et laisse sinon la couleur ou le token décider.
+
 Un message `urgent` sans tonalité est teinté en rouge. La tonalité ne
 change rien à la notification : c'est le rôle de la
 [priorité](envoyer-des-messages.md#priorité).
