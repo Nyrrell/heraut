@@ -12,6 +12,7 @@
   import type { ChannelState, Message } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
   import { swipe } from "../lib/swipe";
+  import { cubicOut } from "svelte/easing";
 
   let { channel, id }: { channel: ChannelState; id: number } = $props();
 
@@ -81,6 +82,13 @@
     });
   });
 
+  // The panel slides in from the right (over the channel on a phone),
+  // unless the system asks for less motion.
+  function slideIn(_node: Element) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return { duration: 0 };
+    return { duration: 220, easing: cubicOut, css: (t: number) => `transform: translateX(${(1 - t) * 100}%)` };
+  }
+
   function close(): void {
     app.navigate(channelPath(channel.slug));
   }
@@ -96,6 +104,7 @@
 <aside
   class="thread-panel"
   aria-label="Fil"
+  in:slideIn|global
   use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: close, onEnd: () => {} }}
 >
   <header>

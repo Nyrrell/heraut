@@ -193,6 +193,7 @@
   /* The channel, and the open thread beside it (over it on a phone). */
   .channel-view {
     position: relative;
+    overflow: hidden; /* the thread panel slides in from the right edge */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
