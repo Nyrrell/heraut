@@ -79,7 +79,7 @@ class App {
       this.phase = "ready";
       this.#connect();
       this.#ready();
-      if (this.current) void this.open(this.current.id);
+      if (this.current) void this.#show(this.current.id);
     } catch (e) {
       if (this.phase === "loading" && unreachable(e)) {
         const snap = await offline.load();
@@ -245,7 +245,15 @@ class App {
     if (location.pathname !== path) history.pushState(null, "", path);
     this.route = parseRoute(path);
     const ch = this.current;
-    if (ch) void this.open(ch.id);
+    if (ch) void this.#show(ch.id);
+  }
+
+  // show loads what a channel route needs: the messages around the one it
+  // points to (/c/<slug>/m/<id>), else the latest. Loading the latest
+  // first would mark them read before jumping to an old message.
+  #show(channelId: number): Promise<void> {
+    const id = this.route.message;
+    return id ? this.reveal(channelId, id) : this.open(channelId);
   }
 
   // failed is for the settings forms: a closed session shows the login
@@ -282,6 +290,51 @@ class App {
       this.#loading.delete(channelId);
     }
   }
+
+  // reveal loads the messages around one that is not loaded (a search
+  // result, an old link), in place of the latest page.
+  async reveal(channelId: number, messageId: number): Promise<void> {
+    if (this.state.messages[channelId]?.messages.some((m) => m.id === messageId)) return;
+    if (this.#loading.has(channelId)) return;
+    this.#loading.add(channelId);
+    try {
+      const half = PAGE / 2;
+      const [older, newer] = await Promise.all([
+        api.messages(channelId, { before: messageId + 1, limit: half }),
+        api.messages(channelId, { after: messageId, limit: half }),
+      ]);
+      model.setWindow(this.state, channelId, [...older.messages, ...newer.messages], older.more, newer.more);
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+    } finally {
+      this.#loading.delete(channelId);
+    }
+  }
+
+  // loadNewer goes on after a window, towards the latest messages.
+  async loadNewer(channelId: number): Promise<void> {
+    const cm = this.state.messages[channelId];
+    if (!cm?.newer || this.#loading.has(channelId)) return;
+    this.#loading.add(channelId);
+    try {
+      const page = await api.messages(channelId, { after: cm.messages.at(-1)?.id ?? 0, limit: PAGE });
+      model.appendNewer(this.state, channelId, page.messages, page.more);
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+    } finally {
+      this.#loading.delete(channelId);
+    }
+  }
+
+  // backToLatest leaves a window for the latest page.
+  async backToLatest(channelId: number): Promise<void> {
+    if (!this.state.messages[channelId]?.newer) return;
+    delete this.state.messages[channelId];
+    await this.open(channelId);
+  }
+
+  // The search panel (Search.svelte), over the current view.
+  searchOpen = $state(false);
 
   // markRead moves the read marker to the channel's last message. Other
   // devices learn it through the channel.read event.

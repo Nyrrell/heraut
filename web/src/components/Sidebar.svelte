@@ -31,8 +31,11 @@
   <header>
     <span class="brand"><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</span>
     <span class="link {app.link}" title={linkLabel[app.link]}><span class="sr-only">{linkLabel[app.link]}</span></span>
+    <button class="tool search" onclick={() => (app.searchOpen = true)} title="Rechercher (Ctrl+K)" aria-label="Rechercher">
+      <Icon name="search" />
+    </button>
     <button
-      class="tool read-all"
+      class="tool"
       onclick={() => app.readAll()}
       disabled={unread === 0}
       title="Tout marquer comme lu"
@@ -173,7 +176,7 @@
     opacity: 0.4;
     cursor: default;
   }
-  .read-all {
+  .search {
     margin-left: auto;
   }
   .tool.logout {

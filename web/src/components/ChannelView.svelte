@@ -4,6 +4,7 @@
   import { effectiveMode, threads } from "../lib/model";
   import { cssColor, dayLabel, sameDay } from "../lib/format";
   import type { ChannelState } from "../lib/types";
+  import Icon from "./Icon.svelte";
   import MessageItem from "./MessageItem.svelte";
   import ThreadEarlier from "./ThreadEarlier.svelte";
 
@@ -27,6 +28,8 @@
     if (!scroller) return;
     atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK;
     if (scroller.scrollTop < 200 && cm?.more) void older();
+    // A window around an old message: go on towards the latest ones.
+    if (atBottom && cm?.newer) void app.loadNewer(channel.id);
   }
 
   // older keeps the visible messages in place while the page above loads.
@@ -41,6 +44,25 @@
   function toBottom() {
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }
+
+  // The jump button: from a window around an old message, back to the latest.
+  async function jump() {
+    if (cm?.newer) {
+      await app.backToLatest(channel.id);
+      await tick();
+    }
+    toBottom();
+  }
+
+  // A link to a message that is not loaded (search result, old link):
+  // load the messages around it.
+  const revealed = new Set<number>();
+  $effect(() => {
+    const id = app.route.message;
+    if (!cm || !id || revealed.has(id) || cm.messages.some((m) => m.id === id)) return;
+    revealed.add(id);
+    void app.reveal(channel.id, id);
+  });
 
   // First page: start at the first unread message, else at the bottom.
   let placed = false;
@@ -75,15 +97,16 @@
     if (placed) void tick().then(focusMessage);
   });
 
-  // New message while at the bottom: follow it.
+  // New message while at the bottom: follow it (not in a window, where
+  // the messages added below are a page loaded on purpose).
   $effect(() => {
     void cm?.messages.length;
-    if (placed && atBottom) void tick().then(toBottom);
+    if (placed && atBottom && !cm?.newer) void tick().then(toBottom);
   });
 
   // Seen = loaded, scrolled to the bottom, window visible and focused.
   $effect(() => {
-    if (cm && atBottom && visible && channel.last_message_id > channel.last_read_id) void app.markRead(channel);
+    if (cm && !cm.newer && atBottom && visible && channel.last_message_id > channel.last_read_id) void app.markRead(channel);
   });
 
   onMount(() => {
@@ -107,6 +130,9 @@
     {#if mode !== "normal"}
       <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>
     {/if}
+    <button class="search" onclick={() => (app.searchOpen = true)} aria-label="Rechercher" title="Rechercher (Ctrl+K)">
+      <Icon name="search" />
+    </button>
   </header>
 
   <div class="scroller" bind:this={scroller} onscroll={onScroll}>
@@ -135,11 +161,14 @@
       {#if cm.messages.length === 0}
         <p class="hint">Aucun message pour l'instant.</p>
       {/if}
+      {#if cm.newer}
+        <p class="hint">Chargement des messages plus récents…</p>
+      {/if}
     {/if}
   </div>
 
-  {#if !atBottom}
-    <button class="jump" onclick={toBottom}>
+  {#if !atBottom || cm?.newer}
+    <button class="jump" onclick={jump}>
       {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
     </button>
   {/if}
@@ -160,6 +189,17 @@
     padding: 0 1rem;
     border-bottom: 1px solid var(--bg-deep);
     flex: none;
+  }
+  .search {
+    margin-left: auto;
+    display: flex;
+    padding: 0.35rem;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+  .search:hover {
+    color: var(--text);
+    background: var(--bg-hover);
   }
   .back {
     display: none;

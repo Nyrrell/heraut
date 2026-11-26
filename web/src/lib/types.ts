@@ -75,6 +75,25 @@ export interface Message {
   created_at: number;
 }
 
+// A search result (GET /api/v1/search): the matched words of the snippet
+// are between \x02 and \x03.
+export interface SearchHit {
+  message: Message;
+  snippet?: string;
+}
+
+export interface SearchParams {
+  q?: string;
+  channel?: number;
+  tone?: (Tone | "none")[];
+  priority?: Priority[];
+  sender?: string;
+  since?: number;
+  until?: number;
+  before?: number;
+  limit?: number;
+}
+
 export interface Device {
   id: number;
   name: string;

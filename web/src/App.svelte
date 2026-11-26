@@ -7,10 +7,22 @@
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
+  import Search from "./components/Search.svelte";
 
   onMount(() => {
     void app.start();
   });
+
+  // Ctrl+K (⌘K) or "/" opens the search, except while typing.
+  function onKey(e: KeyboardEvent): void {
+    if (app.phase !== "ready" || app.searchOpen) return;
+    const t = e.target as HTMLElement | null;
+    const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey)) {
+      e.preventDefault();
+      app.searchOpen = true;
+    }
+  }
 
   const unread = $derived(totalUnread(app.state));
   const current = $derived(app.current);
@@ -20,6 +32,8 @@
     document.title = unread > 0 ? `(${unread}) ${name}` : name;
   });
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 {#if app.phase === "loading"}
   <div class="center"><p class="muted">Chargement…</p></div>
@@ -68,6 +82,9 @@
       {/if}
     </main>
   </div>
+  {#if app.searchOpen}
+    <Search />
+  {/if}
   {#if app.cached}
     <div class="cached" role="status">Hors ligne : affichage des derniers messages connus.</div>
   {/if}

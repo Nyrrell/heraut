@@ -25,6 +25,7 @@ L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
 - le **badge** donne le nombre de messages non lus ;
 - 🔕 signale un salon en notifications silencieuses sur cet appareil, ✕ un
   salon muet ;
+- la **loupe**, en haut, ouvre la [recherche](#rechercher) ;
 - **Tout marquer comme lu**, en haut, remet tous les compteurs à zéro ;
 - en bas, le nom de l'appareil et l'accès aux **Réglages**.
 
@@ -51,6 +52,29 @@ message annonce la résolution, la durée de la panne s'affiche
 
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.
+
+## Rechercher
+
+La **loupe**, en haut de la barre latérale ou d'un salon, ouvre la
+recherche ; au clavier, **Ctrl+K** (⌘K sur Mac) ou **/**.
+
+- Tape des mots : chaque mot doit se trouver dans le message, et compte
+  comme un début de mot (« sauv » trouve « sauvegarde »). Les accents et
+  les majuscules ne comptent pas.
+- La recherche porte sur le titre, le texte, l'expéditeur et le texte des
+  embeds (titres, descriptions, champs, pied).
+- Elle couvre **tous les salons** ; depuis un salon ouvert, un bouton la
+  restreint à ce salon.
+- **Filtres**, pour affiner ou chercher sans mots : tonalité (erreur,
+  avertissement, succès, info, sans tonalité), priorité, expéditeur et
+  période (24 heures, 7 ou 30 jours, ou entre deux dates).
+
+Les résultats vont du plus récent au plus ancien, les mots trouvés en
+surbrillance. Un clic ouvre le message dans son salon, même ancien : il
+s'affiche avec ses voisins, et **Derniers messages ↓** ramène aux plus
+récents. Ouvrir un vieux message ne marque pas le salon comme lu.
+
+Échap ferme la recherche.
 
 ## Salons et catégories
 

@@ -7,6 +7,10 @@ import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, M
 export interface ChannelMessages {
   messages: Message[]; // ascending ids
   more: boolean; // older messages remain on the server
+  // newer: a window around an older message (a search result) is loaded,
+  // not the latest page; newer messages remain on the server, and live
+  // ones are not added (they would leave a gap).
+  newer?: boolean;
 }
 
 export interface State {
@@ -76,6 +80,20 @@ export function setLatest(state: State, channelId: number, messages: Message[], 
   state.messages[channelId] = { messages: [...messages], more };
 }
 
+// setWindow loads messages around an older one, instead of the latest.
+export function setWindow(state: State, channelId: number, messages: Message[], more: boolean, newer: boolean): void {
+  state.messages[channelId] = { messages: [...messages], more, newer };
+}
+
+// appendNewer adds a newer page after the loaded messages of a window.
+export function appendNewer(state: State, channelId: number, newer: Message[], more: boolean): void {
+  const cm = state.messages[channelId];
+  if (!cm) return;
+  const last = cm.messages.at(-1)?.id ?? 0;
+  cm.messages = [...cm.messages, ...newer.filter((m) => m.id > last)];
+  cm.newer = more;
+}
+
 // prependOlder adds an older page in front of the loaded messages.
 export function prependOlder(state: State, channelId: number, older: Message[], more: boolean): void {
   const cm = state.messages[channelId];
@@ -105,7 +123,7 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         if (m.id > ch.last_read_id) ch.unread++;
       }
       const cm = state.messages[m.channel_id];
-      if (cm && !cm.messages.some((x) => x.id === m.id)) {
+      if (cm && !cm.newer && !cm.messages.some((x) => x.id === m.id)) {
         cm.messages.push(m);
         cm.messages.sort((a, b) => a.id - b.id);
       }

@@ -10,6 +10,8 @@
     trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5",
     external: "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
     copy: "M9 9h11v11H9zM15 9V4H4v11h5",
+    // Search: magnifying glass.
+    search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

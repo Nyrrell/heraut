@@ -18,6 +18,8 @@ chaque appareil.
   Google.
 - **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
   appareil (normal, silencieux, muet).
+- **Recherche** plein texte dans tous les salons, insensible aux accents,
+  avec filtres (tonalité, priorité, expéditeur, période).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
   distroless, déploiement en Quadlet Podman rootless.
 - **Authentification déléguée** à un fournisseur OIDC (Authelia), avec liens

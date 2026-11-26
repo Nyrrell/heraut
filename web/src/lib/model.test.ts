@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, threads, totalUnread, type State } from "./model";
+import { appendNewer, applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, setWindow, threads, totalUnread, type State } from "./model";
 import type { Bootstrap, ChannelState, Message } from "./types";
 
 function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
@@ -167,5 +167,18 @@ describe("channel merge", () => {
     expect(s.channels.some((c) => c.id === 1)).toBe(false);
     expect(s.messages[1]).toBeUndefined();
     expect(s.messages[2]).toBeUndefined();
+  });
+});
+
+describe("windows around an old message", () => {
+  it("keeps live messages out of a window and goes on with newer pages", () => {
+    const s = boot();
+    setWindow(s, 2, [msg(3, 2), msg(4, 2)], true, true);
+    applyEvent(s, 11, { type: "message.created", data: { message: msg(9, 2) } });
+    expect(s.messages[2].messages.map((m) => m.id)).toEqual([3, 4]); // no gap
+    expect(s.channels.find((c) => c.id === 2)!.last_message_id).toBe(9);
+    appendNewer(s, 2, [msg(4, 2), msg(5, 2)], false);
+    expect(s.messages[2].messages.map((m) => m.id)).toEqual([3, 4, 5]);
+    expect(s.messages[2].newer).toBe(false);
   });
 });

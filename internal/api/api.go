@@ -57,6 +57,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/bootstrap", h.handleBootstrap)
 	route("GET /api/v1/channels/{id}/messages", h.handleChannelMessages)
 	route("GET /api/v1/messages/{id}", h.handleMessage)
+	route("GET /api/v1/search", h.handleSearch)
+	route("GET /api/v1/search/senders", h.handleSenders)
 	route("DELETE /api/v1/messages/{id}", h.handleDeleteMessage)
 	route("PUT /api/v1/channels/{id}/read", h.handleMarkRead)
 	route("POST /api/v1/read-all", h.handleReadAll)

@@ -3,6 +3,8 @@
 
 import type {
   Bootstrap,
+  SearchHit,
+  SearchParams,
   Category,
   Channel,
   ChannelFields,
@@ -64,6 +66,22 @@ export const api = {
     const qs = q.toString();
     return request<MessagePage>("GET", `/api/v1/channels/${channelId}/messages${qs ? "?" + qs : ""}`);
   },
+
+  search: (p: SearchParams) => {
+    const q = new URLSearchParams();
+    if (p.q) q.set("q", p.q);
+    if (p.channel) q.set("channel", String(p.channel));
+    if (p.tone?.length) q.set("tone", p.tone.join(","));
+    if (p.priority?.length) q.set("priority", p.priority.join(","));
+    if (p.sender) q.set("sender", p.sender);
+    if (p.since) q.set("since", String(p.since));
+    if (p.until) q.set("until", String(p.until));
+    if (p.before) q.set("before", String(p.before));
+    if (p.limit) q.set("limit", String(p.limit));
+    return request<{ results: SearchHit[]; more: boolean }>("GET", `/api/v1/search?${q}`);
+  },
+
+  senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
   markRead: (channelId: number, lastReadId: number) =>
     request<ReadState>("PUT", `/api/v1/channels/${channelId}/read`, { last_read_id: lastReadId }),
