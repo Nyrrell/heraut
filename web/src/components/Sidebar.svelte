@@ -31,7 +31,8 @@
   }
 
   // --- moving a channel or a category: drag it (mouse), or hold it then
-  // drag (touch) ---
+  // drag (touch). Held then released without moving (touch), it opens its
+  // menu instead, like a right click. ---
 
   const HOLD = 450; // ms before a touch picks the channel up
   const SLOP = 6; // px a pointer moves before it is a drag, or a scroll
@@ -45,6 +46,8 @@
   let drop = $state<{ category: number | null; index: number; row?: number; after?: boolean } | null>(null);
   let catDrop = $state<number | null>(null);
   let pending: (Item & { x: number; y: number; touch: boolean; timer?: ReturnType<typeof setTimeout> }) | null = null;
+  // The item held by a finger, not yet moved (highlighted).
+  let held = $state<Item | null>(null);
   let dropped = false;
   let arrangeError = $state("");
 
@@ -60,9 +63,17 @@
   function begin(): void {
     if (!pending) return;
     drag = pending.ch ? { ch: pending.ch, x: pending.x, y: pending.y } : { cat: pending.cat, x: pending.x, y: pending.y };
-    if (pending.touch) navigator.vibrate?.(15);
+    held = null;
     pending.timer = undefined;
     target(drag.x, drag.y);
+  }
+
+  // A finger held long enough: the item is picked up, for a move or its menu.
+  function hold(): void {
+    if (!pending) return;
+    pending.timer = undefined;
+    held = pending.ch ? { ch: pending.ch } : { cat: pending.cat };
+    navigator.vibrate?.(15);
   }
 
   // target finds where the channel, or the category, would land under the
@@ -114,10 +125,11 @@
       return true;
     }
     if (pending && Math.hypot(x - pending.x, y - pending.y) > SLOP) {
-      if (pending.touch) stop(); // a scroll, or a swipe
+      if (pending.touch && !held) stop(); // a scroll, or a swipe
       else begin();
+      return !!drag;
     }
-    return false;
+    return !!held; // held still: no scroll either
   }
 
   function finish(): void {
@@ -148,6 +160,7 @@
   function stop(): void {
     if (pending?.timer) clearTimeout(pending.timer);
     pending = null;
+    held = null;
     drag = null;
     drop = null;
     catDrop = null;
@@ -177,7 +190,7 @@
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
     pending = { ...item, x: t.clientX, y: t.clientY, touch: true };
-    pending.timer = setTimeout(begin, HOLD);
+    pending.timer = setTimeout(hold, HOLD);
     window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("touchend", onTouchEnd);
     window.addEventListener("touchcancel", stop);
@@ -190,22 +203,34 @@
     if (drag) {
       e.preventDefault(); // no click on the channel under the finger
       finish();
+    } else if (held) {
+      e.preventDefault();
+      const item = held;
+      stop();
+      menu = item.ch
+        ? { x: 0, y: 0, sheet: true, title: item.ch.name, items: channelMenu(item.ch) }
+        : { x: 0, y: 0, sheet: true, title: item.cat.name, items: categoryMenu(item.cat) };
     } else stop();
   }
 
   // --- right-click menus (mouse), and the dialogs they open ---
 
-  let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  let menu = $state<{ x: number; y: number; items: MenuItem[]; sheet?: boolean; title?: string } | null>(null);
   let dialog = $state<MenuDialogKind | null>(null);
 
-  function openMenu(e: MouseEvent, items: MenuItem[]): void {
+  function openMenu(e: MouseEvent, items: MenuItem[], title = "Salons"): void {
     e.stopPropagation();
-    // A long press (touch) moves the channel: no menu, no system menu.
-    if (pending?.touch || drag || matchMedia("(hover: none)").matches) {
-      if (pending?.touch || drag) e.preventDefault();
+    // A long press (touch) is handled by the touch events: no system menu.
+    if (pending?.touch || drag) {
+      e.preventDefault();
       return;
     }
     e.preventDefault();
+    // Touch, in the empty space (Android sends contextmenu on a long press).
+    if (matchMedia("(hover: none)").matches) {
+      menu = { x: 0, y: 0, items, sheet: true, title };
+      return;
+    }
     menu = { x: e.clientX, y: e.clientY, items };
   }
 
@@ -325,11 +350,12 @@
           class="category"
           class:drop-into={drop && drop.row === undefined && drop.category === id}
           class:moving={drag?.cat?.id === id}
+          class:held={held?.cat?.id === id}
           class:drop-before={catDrop !== null && cats[catDrop] === id}
           data-drop-cat={id}
           onpointerdown={(e) => onPointerDown(e, { cat })}
           ontouchstart={(e) => onTouchStart(e, { cat })}
-          oncontextmenu={(e) => openMenu(e, categoryMenu(cat))}
+          oncontextmenu={(e) => openMenu(e, categoryMenu(cat), cat.name)}
         >
           <button class="cat-toggle" aria-expanded={!collapsed[id]} onclick={(e) => toggle(e, id)}>
             {#if catIcons}<span class="icon cat-icon" aria-hidden="true">{cat.icon ?? ""}</span>{/if}
@@ -364,6 +390,7 @@
             class:muted={mode === "mute"}
             class:unread={ch.unread > 0 && mode !== "mute"}
             class:moving={drag?.ch?.id === ch.id}
+            class:held={held?.ch?.id === ch.id}
             class:drop-before={drop?.row === ch.id && !drop.after}
             class:drop-after={drop?.row === ch.id && drop.after}
             data-drop-ch={ch.id}
@@ -374,7 +401,7 @@
             onclick={(e) => select(e, ch)}
             onpointerdown={(e) => onPointerDown(e, { ch })}
             ontouchstart={(e) => onTouchStart(e, { ch })}
-            oncontextmenu={(e) => openMenu(e, channelMenu(ch))}
+            oncontextmenu={(e) => openMenu(e, channelMenu(ch), ch.name)}
           >
             <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
             <span class="name">{ch.name}</span>
@@ -689,6 +716,11 @@
   .channel.moving,
   .category.moving {
     opacity: 0.35;
+  }
+  .channel.held,
+  .category.held {
+    background: var(--bg-active);
+    border-radius: 4px;
   }
   .category.drop-before {
     box-shadow: inset 0 2px 0 var(--accent);

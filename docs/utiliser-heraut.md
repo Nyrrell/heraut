@@ -105,10 +105,11 @@ message remplacé par un plus récent du même fil s'ouvre dans ce fil.
 
 - le **+** d'une catégorie (au survol sur ordinateur) crée un salon dans
   celle-ci ;
-- sur ordinateur, un **clic droit** sur un salon propose de le modifier,
-  de le marquer comme lu ou de le supprimer ; sur une catégorie, de la
-  modifier, d'y créer un salon ou de la supprimer ; dans le vide, de créer
-  un salon ou une catégorie.
+- un **clic droit** sur ordinateur, ou sur téléphone un **appui long**
+  relâché sans bouger, ouvre le menu d'un salon (le modifier, le marquer
+  comme lu, le supprimer) ou d'une catégorie (la modifier, y créer un
+  salon, la supprimer) ; dans le vide, il propose de créer un salon ou une
+  catégorie.
 
 Ces actions ouvrent les mêmes formulaires que les Réglages, dans une
 fenêtre par-dessus le salon ouvert. Ce qui est déclaré dans un fichier ne
@@ -134,7 +135,8 @@ règle dans la barre latérale, en les faisant glisser.
 Pour **ranger un salon**, glisse-le dans la barre latérale : sur une
 catégorie, il va à la fin de celle-ci ; entre deux salons, il s'y place.
 À la souris, il suffit de le faire glisser ; sur téléphone, garde le doigt
-appuyé dessus un instant, puis glisse. Pour le sortir de toute catégorie,
+appuyé dessus un instant, puis glisse (relâché sans bouger, il ouvre son
+menu). Pour le sortir de toute catégorie,
 dépose-le parmi les salons sans catégorie, en tête (ou sur **Sans
 catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
 

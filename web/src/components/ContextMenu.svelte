@@ -12,18 +12,28 @@
 
 <script lang="ts">
   // A right-click menu at the pointer, kept inside the window. Any click
-  // elsewhere, Escape, a scroll or a resize closes it.
+  // elsewhere, Escape, a scroll or a resize closes it. On touch (sheet), a
+  // panel from the bottom of the screen with a title, like the message
+  // actions.
   import { onMount } from "svelte";
   import { portal } from "../lib/portal";
   import Icon from "./Icon.svelte";
 
-  let { x, y, items, close }: { x: number; y: number; items: MenuItem[]; close: () => void } = $props();
+  let {
+    x,
+    y,
+    items,
+    close,
+    sheet = false,
+    title = "",
+  }: { x: number; y: number; items: MenuItem[]; close: () => void; sheet?: boolean; title?: string } = $props();
   let el: HTMLDivElement | undefined = $state();
   // svelte-ignore state_referenced_locally
   let pos = $state({ x, y });
 
   onMount(() => {
     if (!el) return;
+    if (sheet) return;
     const r = el.getBoundingClientRect();
     pos = {
       x: Math.max(4, Math.min(x, innerWidth - r.width - 4)),
@@ -71,18 +81,23 @@
   }
 </script>
 
+{#if sheet}
+  <div class="backdrop" role="presentation" use:portal onclick={close}></div>
+{/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   class="menu"
+  class:sheet
   role="menu"
   tabindex="-1"
   bind:this={el}
   use:portal
-  style:left="{pos.x}px"
-  style:top="{pos.y}px"
+  style:left={sheet ? undefined : `${pos.x}px`}
+  style:top={sheet ? undefined : `${pos.y}px`}
   onkeydown={keys}
   oncontextmenu={(e) => e.preventDefault()}
 >
+  {#if sheet && title}<p class="title">{title}</p>{/if}
   {#each items as item (item.label)}
     <button
       role="menuitem"
@@ -91,7 +106,7 @@
       title={item.disabled || undefined}
       onclick={() => run(item)}
     >
-      {#if item.icon}<Icon name={item.icon} size={16} />{:else}<span class="no-icon"></span>{/if}
+      {#if item.icon}<Icon name={item.icon} size={sheet ? 20 : 16} />{:else}<span class="no-icon"></span>{/if}
       {item.label}
     </button>
   {/each}
@@ -139,5 +154,53 @@
   }
   .no-icon {
     width: 16px;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 54;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .menu.sheet {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 14px 14px 0 0;
+    background: var(--bg-side);
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.3);
+    font-size: 1rem;
+  }
+  .title {
+    margin: 0 0.5rem 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sheet button {
+    gap: 0.75rem;
+    padding: 0.8rem 0.75rem;
+    border-radius: 8px;
+    color: var(--text-strong);
+  }
+  .sheet button.danger {
+    color: var(--danger);
+  }
+  /* No hover on touch: only the press shows. */
+  .sheet button:hover:not(:disabled),
+  .sheet button:focus-visible {
+    background: none;
+    color: var(--text-strong);
+  }
+  .sheet button.danger:hover:not(:disabled),
+  .sheet button.danger:focus-visible {
+    background: none;
+    color: var(--danger);
+  }
+  .sheet button:active:not(:disabled) {
+    background: var(--bg-hover);
   }
 </style>
