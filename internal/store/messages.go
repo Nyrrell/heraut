@@ -394,3 +394,44 @@ func (s *Store) EventsSince(ctx context.Context, since int64, limit int) ([]Even
 	}
 	return out, rows.Err()
 }
+
+// maxThread caps the messages a thread returns: its latest ones.
+const maxThread = 200
+
+// ThreadMessages returns the thread of a message, oldest first: the
+// messages of its channel with the same thread key (an alert, its repeats
+// and its resolutions), the latest maxThread of them. A message without a
+// key is a thread of its own. more tells that older ones were left out.
+func (s *Store) ThreadMessages(ctx context.Context, id int64) ([]Message, bool, error) {
+	m, err := s.MessageByID(ctx, id)
+	if err != nil {
+		return nil, false, err
+	}
+	if m.ThreadKey == "" {
+		return []Message{m}, false, nil
+	}
+	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+
+		" FROM messages WHERE channel_id = ? AND thread_key = ? ORDER BY id DESC LIMIT ?",
+		m.ChannelID, m.ThreadKey, maxThread+1)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	var out []Message
+	for rows.Next() {
+		m, err := scanMessage(rows)
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	more := len(out) > maxThread
+	if more {
+		out = out[:maxThread]
+	}
+	slices.Reverse(out)
+	return out, more, nil
+}

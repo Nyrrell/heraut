@@ -61,6 +61,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/bootstrap", h.handleBootstrap)
 	route("GET /api/v1/channels/{id}/messages", h.handleChannelMessages)
 	route("GET /api/v1/messages/{id}", h.handleMessage)
+	route("GET /api/v1/messages/{id}/thread", h.handleThread)
 	route("GET /api/v1/search", h.handleSearch)
 	route("GET /api/v1/search/senders", h.handleSenders)
 	route("DELETE /api/v1/messages/{id}", h.handleDeleteMessage)
@@ -191,6 +192,21 @@ func (h *Handler) handleMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"message": m})
+}
+
+// handleThread returns the thread of a message, oldest first.
+func (h *Handler) handleThread(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", "message not found")
+		return
+	}
+	msgs, more, err := h.store.ThreadMessages(r.Context(), id)
+	if err != nil {
+		h.fail(w, "message", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"messages": msgs, "more": more})
 }
 
 func (h *Handler) handleDeleteMessage(w http.ResponseWriter, r *http.Request) {

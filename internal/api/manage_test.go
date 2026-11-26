@@ -338,6 +338,13 @@ func TestThreadsEndToEnd(t *testing.T) {
 	if rp, _ := nasUp["replaces"].([]any); len(rp) != 1 || rp[0] != nasDown["id"] || nasUp["thread_key"] != "core/nas" || nasUp["tone"] != "success" {
 		t.Errorf("nas up = %v", nasUp)
 	}
+	// The thread, from any of its messages, oldest first.
+	th := e.call("GET", fmt.Sprintf("/api/v1/messages/%v/thread", nasDown["id"]), "", 200)
+	if tm := th["messages"].([]any); len(tm) != 2 || tm[0].(map[string]any)["id"] != nasDown["id"] ||
+		tm[1].(map[string]any)["id"] != nasUp["id"] || th["more"] != false {
+		t.Errorf("thread = %v", th)
+	}
+	e.call("GET", "/api/v1/messages/9999/thread", "", 404)
 
 	// The native API takes the key as is.
 	nt := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"n","default_channel_id":%d}`, e.a.ID), 201)["secret"].(string)

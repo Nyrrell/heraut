@@ -9,6 +9,7 @@ import type {
   Channel,
   ChannelFields,
   DeviceInfo,
+  Message,
   MessagePage,
   Mode,
   PayloadMode,
@@ -81,6 +82,7 @@ export const api = {
     return request<{ results: SearchHit[]; more: boolean }>("GET", `/api/v1/search?${q}`);
   },
 
+  thread: (id: number) => request<{ messages: Message[]; more: boolean }>("GET", `/api/v1/messages/${id}/thread`),
   senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
   markRead: (channelId: number, lastReadId: number) =>

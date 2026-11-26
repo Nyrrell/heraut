@@ -192,6 +192,34 @@ func TestThreads(t *testing.T) {
 	if get(up.ID).SupersededBy != nil {
 		t.Error("up still superseded after the newer message was deleted")
 	}
+
+	// The thread of any of its messages: the same channel and key, oldest first.
+	ids := func(id int64) []int64 {
+		t.Helper()
+		ms, more, err := s.ThreadMessages(ctx, id)
+		if err != nil || more {
+			t.Fatalf("thread of %d: more %v, err %v", id, more, err)
+		}
+		var out []int64
+		for _, m := range ms {
+			out = append(out, m.ID)
+		}
+		return out
+	}
+	for _, id := range []int64{down.ID, up.ID} {
+		if got := ids(id); !slices.Equal(got, []int64{down.ID, up.ID}) {
+			t.Errorf("thread of %d = %v, want [%d %d]", id, got, down.ID, up.ID)
+		}
+	}
+	if got := ids(unrelated.ID); !slices.Equal(got, []int64{unrelated.ID}) {
+		t.Errorf("thread of a message without key = %v", got)
+	}
+	if got := ids(other.ID); !slices.Equal(got, []int64{other.ID}) {
+		t.Errorf("thread in another channel = %v", got)
+	}
+	if _, _, err := s.ThreadMessages(ctx, 9999); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing message: err %v", err)
+	}
 }
 
 // TestOutage: a resolution records how long its last run of alerts lasted.

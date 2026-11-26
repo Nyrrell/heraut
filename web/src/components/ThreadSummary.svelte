@@ -1,17 +1,14 @@
 <script lang="ts">
-  // The earlier messages of a thread (an alert, then its "resolved"),
-  // folded under the latest one. Opened by itself when a link points to one
-  // of them.
+  // Under the latest message of a thread (an alert, then its "resolved"),
+  // what it follows; a click opens the thread beside the channel
+  // (ThreadPanel), a second one closes it.
   import { app } from "../lib/app.svelte";
   import { duration, shortDate } from "../lib/format";
   import { outage } from "../lib/model";
+  import { channelPath, threadPath } from "../lib/router";
   import type { Message } from "../lib/types";
-  import MessageItem from "./MessageItem.svelte";
 
-  let { latest, earlier }: { latest: Message; earlier: Message[] } = $props();
-
-  // svelte-ignore state_referenced_locally
-  let open = $state(earlier.some((m) => m.id === app.route.message));
+  let { slug, latest, earlier }: { slug: string; latest: Message; earlier: Message[] } = $props();
 
   // A resolution says how long the trouble lasted, which tools such as
   // Gatus do not.
@@ -23,21 +20,21 @@
       (lasted !== null ? ` · rétabli après ${duration(lasted)}` : latest.tone === "success" ? " · résolu" : ""),
   );
   const since = $derived(shortDate(earlier[0].created_at));
+  const open = $derived(
+    app.route.thread !== null && (app.route.thread === latest.id || earlier.some((m) => m.id === app.route.thread)),
+  );
+
+  function toggle(): void {
+    app.navigate(open ? channelPath(slug) : threadPath(slug, latest.id));
+  }
 </script>
 
 <div class="thread">
-  <button class="toggle" onclick={() => (open = !open)} aria-expanded={open}>
-    <span class="arrow">{open ? "▾" : "▸"}</span>
+  <button class="toggle" class:open onclick={toggle} aria-pressed={open}>
     {label}
     <span class="since">depuis {since}</span>
+    <span class="arrow">›</span>
   </button>
-  {#if open}
-    <div class="earlier">
-      {#each earlier as m (m.id)}
-        <MessageItem message={m} />
-      {/each}
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -47,7 +44,7 @@
   .toggle {
     background: none;
     border: none;
-    padding: 0.15rem 0.25rem;
+    padding: 0.15rem 0.4rem;
     color: var(--text-muted);
     font-size: 0.8rem;
     cursor: pointer;
@@ -57,16 +54,14 @@
     color: var(--text);
     background: var(--bg-hover);
   }
-  .arrow {
-    display: inline-block;
-    width: 0.8rem;
+  .toggle.open {
+    color: var(--text-strong);
+    background: var(--bg-active);
   }
   .since {
     opacity: 0.7;
   }
-  .earlier {
-    margin-top: 0.25rem;
-    border-left: 2px solid var(--border);
-    opacity: 0.75;
+  .arrow {
+    margin-left: 0.15rem;
   }
 </style>

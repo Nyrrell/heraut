@@ -6,6 +6,7 @@
   import { api, Unauthorized } from "../lib/api";
   import { channelById } from "../lib/model";
   import { messageURL } from "../lib/notify";
+  import { threadPath } from "../lib/router";
   import { cssColor, fullDate, shortDate } from "../lib/format";
   import {
     stripMarkdown,
@@ -86,7 +87,8 @@
     const ch = channelById(app.state, m.channel_id);
     if (!ch) return;
     close();
-    app.navigate(messageURL(ch.slug, m.id));
+    // An earlier message of a thread is folded in its channel: open the thread on it.
+    app.navigate(m.superseded_by !== undefined ? threadPath(ch.slug, m.id) : messageURL(ch.slug, m.id));
   }
 
   function toggle<T>(list: T[], v: T): T[] {

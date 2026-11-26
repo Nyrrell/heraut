@@ -247,6 +247,12 @@ class App {
     this.navigate(settingsPath(tab));
   }
 
+  // replace changes the route without a new history entry.
+  replace(path: string): void {
+    history.replaceState(null, "", path);
+    this.route = parseRoute(path);
+  }
+
   navigate(path: string): void {
     if (location.pathname !== path) history.pushState(null, "", path);
     this.route = parseRoute(path);

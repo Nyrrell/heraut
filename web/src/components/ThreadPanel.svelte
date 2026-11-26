@@ -1,0 +1,221 @@
+<script lang="ts">
+  // A thread (an alert, its repeats, then its resolution) beside its
+  // channel: all its messages, oldest first, loaded from the server. Full
+  // screen on a phone. Opened at /c/<slug>/t/<id>; the message <id> is
+  // highlighted unless it is the latest.
+  import { tick } from "svelte";
+  import { api } from "../lib/api";
+  import { app } from "../lib/app.svelte";
+  import { dayLabel, duration, sameDay } from "../lib/format";
+  import { outage } from "../lib/model";
+  import { channelPath } from "../lib/router";
+  import type { ChannelState, Message } from "../lib/types";
+  import MessageItem from "./MessageItem.svelte";
+
+  let { channel, id }: { channel: ChannelState; id: number } = $props();
+
+  let messages = $state<Message[] | null>(null);
+  let more = $state(false);
+  let error = $state("");
+  let list: HTMLDivElement | undefined = $state();
+
+  const latest = $derived(messages?.at(-1));
+  const key = $derived(latest?.thread_key ?? "");
+  const lasted = $derived(
+    latest ? (latest.outage_ms ?? outage({ message: latest, earlier: messages!.slice(0, -1) })) : null,
+  );
+  const summary = $derived.by(() => {
+    if (!messages) return "";
+    const n = messages.length;
+    const count = more ? `${n} derniers messages` : n === 1 ? "1 message" : `${n} messages`;
+    if (lasted !== null) return `${count} · rétabli après ${duration(lasted)}`;
+    return latest?.tone === "success" ? `${count} · résolu` : count;
+  });
+  const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || "Fil");
+
+  let seq = 0;
+  async function load(): Promise<void> {
+    const mine = ++seq;
+    try {
+      const res = await api.thread(id);
+      if (mine !== seq) return;
+      messages = res.messages;
+      more = res.more;
+      error = "";
+    } catch (e) {
+      if (mine !== seq) return;
+      error = app.failed(e);
+    }
+  }
+
+  // Load, and load again when a message of the thread arrives or goes
+  // away in the channel (the stream only updates the channel's messages).
+  const cm = $derived(app.state.messages[channel.id]);
+  const loaded = $derived(
+    key && cm
+      ? cm.messages
+          .filter((m) => m.thread_key === key)
+          .map((m) => m.id)
+          .join(",")
+      : "",
+  );
+  $effect(() => {
+    void id;
+    void loaded;
+    void load();
+  });
+
+  // Show the message the link points to, else the latest.
+  let placed = 0;
+  $effect(() => {
+    if (!messages || !list || placed === id) return;
+    placed = id;
+    void tick().then(() => {
+      const el = list?.querySelector<HTMLElement>(`#m${id}`);
+      if (el && messages?.at(-1)?.id !== id) {
+        el.scrollIntoView({ block: "center" });
+        el.classList.add("focus");
+        setTimeout(() => el.classList.remove("focus"), 2500);
+      } else if (list) list.scrollTop = list.scrollHeight;
+    });
+  });
+
+  function close(): void {
+    app.navigate(channelPath(channel.slug));
+  }
+
+  function onKey(e: KeyboardEvent): void {
+    if (e.key === "Escape" && !app.searchOpen) close();
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<aside class="thread-panel" aria-label="Fil">
+  <header>
+    <button class="back" onclick={close} aria-label="Retour au salon">‹</button>
+    <div class="titles">
+      <h2>{heading}</h2>
+      {#if summary}<p>{summary}</p>{/if}
+    </div>
+    <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)">✕</button>
+  </header>
+  <div class="list" bind:this={list}>
+    {#if error}
+      <p class="hint">{error}</p>
+    {:else if !messages}
+      <p class="hint">Chargement…</p>
+    {:else}
+      {#if more}
+        <p class="hint">Les messages plus anciens du fil ne sont pas affichés.</p>
+      {/if}
+      {#each messages as m, i (m.id)}
+        {@const prev = messages[i - 1]}
+        {#if !prev || !sameDay(prev.created_at, m.created_at)}
+          <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+        {/if}
+        <MessageItem message={m} />
+      {/each}
+    {/if}
+  </div>
+</aside>
+
+<style>
+  .thread-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    background: var(--bg);
+    border-left: 1px solid var(--bg-deep);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 48px;
+    padding: 0 0.5rem 0 1rem;
+    border-bottom: 1px solid var(--bg-deep);
+    flex: none;
+  }
+  .titles {
+    min-width: 0;
+    flex: 1;
+  }
+  h2 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .titles p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .close {
+    padding: 0.35rem 0.5rem;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+  .close:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+  }
+  .back {
+    display: none;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 0 0.5rem 0.2rem 0;
+    color: var(--text-muted);
+  }
+  .list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 1.5rem;
+  }
+  .list :global(.day + .message) {
+    border-top-color: transparent;
+  }
+  .list :global(.message.focus) {
+    background: var(--bg-active);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .hint {
+    color: var(--text-muted);
+    padding: 1rem;
+    margin: 0;
+  }
+  .day {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 1rem 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .day::before,
+  .day::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  @media (max-width: 760px) {
+    .thread-panel {
+      border-left: none;
+    }
+    .back {
+      display: block;
+    }
+    .close {
+      display: none;
+    }
+  }
+</style>

@@ -46,10 +46,17 @@ Chaque message a une adresse propre, `/c/<salon>/m/<id>` : c'est elle
 qu'ouvre une notification.
 
 Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
-puis son retour à la normale, s'affichent en un seul : le plus récent,
-avec les précédents repliés dessous. Un clic les déplie. Quand le dernier
-message annonce la résolution, la durée de la panne s'affiche
+puis son retour à la normale, forment un **fil** : le salon n'en montre
+que le plus récent, avec un résumé dessous. Quand le dernier message
+annonce la résolution, le résumé donne la durée de la panne
 (« 2 messages précédents · rétabli après 12 min »).
+
+Un clic sur le résumé ouvre le fil à côté du salon, ou en plein écran sur
+téléphone : tous ses messages, du plus ancien au plus récent, y compris
+ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct.
+✕, Échap ou un nouveau clic sur le résumé le ferment. Le fil a sa propre
+adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
+(notification, recherche) ouvre le fil sur ce message.
 
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.
@@ -73,7 +80,8 @@ recherche ; au clavier, **Ctrl+K** (⌘K sur Mac) ou **/**.
 Les résultats vont du plus récent au plus ancien, les mots trouvés en
 surbrillance. Un clic ouvre le message dans son salon, même ancien : il
 s'affiche avec ses voisins, et **Derniers messages ↓** ramène aux plus
-récents. Ouvrir un vieux message ne marque pas le salon comme lu.
+récents. Ouvrir un vieux message ne marque pas le salon comme lu. Un
+message remplacé par un plus récent du même fil s'ouvre dans ce fil.
 
 Échap ferme la recherche.
 

@@ -6,7 +6,9 @@
   import type { ChannelState } from "../lib/types";
   import Icon from "./Icon.svelte";
   import MessageItem from "./MessageItem.svelte";
-  import ThreadEarlier from "./ThreadEarlier.svelte";
+  import ThreadPanel from "./ThreadPanel.svelte";
+  import ThreadSummary from "./ThreadSummary.svelte";
+  import { threadPath } from "../lib/router";
 
   let { channel }: { channel: ChannelState } = $props();
 
@@ -62,6 +64,14 @@
     if (!cm || !id || revealed.has(id) || cm.messages.some((m) => m.id === id)) return;
     revealed.add(id);
     void app.reveal(channel.id, id);
+  });
+
+  // A link to an earlier message of a thread, folded in the channel (an
+  // old notification): open the thread on it.
+  $effect(() => {
+    const id = app.route.message;
+    const m = id ? cm?.messages.find((x) => x.id === id) : undefined;
+    if (m?.superseded_by !== undefined) app.replace(threadPath(channel.slug, m.id));
   });
 
   // First page: start at the first unread message, else at the bottom.
@@ -122,7 +132,8 @@
   });
 </script>
 
-<section class="channel-view" aria-label={channel.name}>
+<section class="channel-view" class:has-thread={!!app.route.thread} aria-label={channel.name}>
+ <div class="column">
   <header>
     <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
     <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
@@ -155,7 +166,7 @@
         {/if}
         <MessageItem message={m} />
         {#if item.earlier.length > 0}
-          <ThreadEarlier latest={m} earlier={item.earlier} />
+          <ThreadSummary slug={channel.slug} latest={m} earlier={item.earlier} />
         {/if}
       {/each}
       {#if cm.messages.length === 0}
@@ -172,14 +183,30 @@
       {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
     </button>
   {/if}
+ </div>
+  {#if app.route.thread}
+    <ThreadPanel {channel} id={app.route.thread} />
+  {/if}
 </section>
 
 <style>
+  /* The channel, and the open thread beside it (over it on a phone). */
   .channel-view {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+  }
+  .channel-view.has-thread {
+    grid-template-columns: minmax(0, 1fr) min(420px, 40%);
+  }
+  .column {
     position: relative;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    min-width: 0;
+    min-height: 0;
   }
   header {
     display: flex;
@@ -288,6 +315,15 @@
   @media (max-width: 760px) {
     .back {
       display: block;
+    }
+    .channel-view.has-thread {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Over the channel, which keeps its scroll position underneath. */
+    .channel-view > :global(.thread-panel) {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
     }
   }
 </style>

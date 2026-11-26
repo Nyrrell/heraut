@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cssColor, dayLabel, discordTime, duration, relativeTime, shortDate } from "./format";
-import { channelPath, parseRoute, settingsPath } from "./router";
+import { channelPath, parseRoute, settingsPath, threadPath } from "./router";
 
 describe("format", () => {
   const now = new Date(2026, 10, 22, 18, 30);
@@ -22,15 +22,18 @@ describe("format", () => {
 
 describe("router", () => {
   it("parses channel routes", () => {
-    const none = { channel: null, message: null, settings: null };
+    const none = { channel: null, message: null, thread: null, settings: null };
     expect(parseRoute("/")).toEqual(none);
-    expect(parseRoute("/c/backups")).toEqual({ channel: "backups", message: null, settings: null });
-    expect(parseRoute("/c/backups/m/1234")).toEqual({ channel: "backups", message: 1234, settings: null });
+    expect(parseRoute("/c/backups")).toEqual({ ...none, channel: "backups" });
+    expect(parseRoute("/c/backups/m/1234")).toEqual({ ...none, channel: "backups", message: 1234 });
+    expect(parseRoute("/c/backups/t/1234")).toEqual({ ...none, channel: "backups", thread: 1234 });
     expect(parseRoute("/c/backups/m/0")).toEqual(none);
     expect(parseRoute("/c/backups/m/x")).toEqual(none);
+    expect(parseRoute("/c/backups/x/12")).toEqual(none);
     expect(parseRoute("/c/Bad_Slug")).toEqual(none);
-    expect(parseRoute("/settings")).toEqual({ channel: null, message: null, settings: "channels" });
-    expect(parseRoute("/settings/tokens/")).toEqual({ channel: null, message: null, settings: "tokens" });
+    expect(parseRoute("/settings")).toEqual({ ...none, settings: "channels" });
+    expect(parseRoute("/settings/tokens/")).toEqual({ ...none, settings: "tokens" });
+    expect(threadPath("infra", 12)).toBe("/c/infra/t/12");
     expect(parseRoute("/settings/inconnu")).toEqual(none);
     expect(settingsPath("channels")).toBe("/settings");
     expect(settingsPath("devices")).toBe("/settings/devices");
