@@ -30,7 +30,7 @@ func TestDeriveThreadKey(t *testing.T) {
 		{"only state words", "title", "", embed("Resolved", ""), ""},
 	}
 	for _, c := range cases {
-		got, err := DeriveThreadKey(c.spec, c.content, c.embeds)
+		got, err := DeriveThreadKey(c.spec, "", c.content, c.embeds)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -39,7 +39,7 @@ func TestDeriveThreadKey(t *testing.T) {
 			t.Errorf("%s: key %q, want %q", c.name, got, c.want)
 		}
 	}
-	if _, err := DeriveThreadKey("color", "", nil); err == nil {
+	if _, err := DeriveThreadKey("color", "", "", nil); err == nil {
 		t.Error("unknown spec accepted")
 	}
 }

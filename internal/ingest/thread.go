@@ -1,17 +1,19 @@
 package ingest
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 	"unicode"
 )
 
-// DeriveThreadKey takes a thread key from a message in Discord's format,
-// for tools that post all their alerts to one webhook URL (Gatus, Uptime
-// Kuma...): the key must be the same for an alert and its "resolved".
-// spec says where to look:
+// DeriveThreadKey takes a thread key from a message, for tools that post
+// all their alerts to one URL (Gatus, Uptime Kuma, Beszel...): the key must
+// be the same for an alert and its "resolved". spec (thread_from in the
+// native API, ?thread_from= for webhooks) says where to look:
 //
-//	title        the first embed's title, else the content's first line
+//	title        the message's title, else the first embed's, else the
+//	             content's first line
 //	author       the first embed's author name
 //	bold         the first **bold** text of the first embed's description,
 //	             else of the content
@@ -22,8 +24,8 @@ import (
 // Markdown, emoji nor punctuation, and without the words that tell the
 // state ("down", "up", "resolved", "triggered"...). Nothing found or left:
 // no key, the message stands alone.
-func DeriveThreadKey(spec, content string, embeds []Embed) (string, *validationError) {
-	text, verr := threadText(spec, content, embeds)
+func DeriveThreadKey(spec, title, content string, embeds []Embed) (string, *validationError) {
+	text, verr := threadText(spec, title, content, embeds)
 	if verr != nil {
 		return "", verr
 	}
@@ -35,7 +37,7 @@ func DeriveThreadKey(spec, content string, embeds []Embed) (string, *validationE
 }
 
 // threadText is the part of a message spec points to (see DeriveThreadKey).
-func threadText(spec, content string, embeds []Embed) (string, *validationError) {
+func threadText(spec, title, content string, embeds []Embed) (string, *validationError) {
 	var first Embed
 	if len(embeds) > 0 {
 		first = embeds[0]
@@ -43,7 +45,7 @@ func threadText(spec, content string, embeds []Embed) (string, *validationError)
 	var text string
 	switch {
 	case spec == "title":
-		text = first.Title
+		text = cmp.Or(title, first.Title)
 		if text == "" {
 			text, _, _ = strings.Cut(strings.TrimSpace(content), "\n")
 		}

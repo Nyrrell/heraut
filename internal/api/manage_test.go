@@ -416,3 +416,28 @@ func TestToneAuto(t *testing.T) {
 		t.Error("resolution without outage")
 	}
 }
+
+// TestNativeThreadFrom: the native API reads the thread key from the
+// message too (Beszel through shoutrrr: one URL for every metric).
+func TestNativeThreadFrom(t *testing.T) {
+	e := newEnv(t)
+	nt := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"beszel","default_channel_id":%d}`, e.a.ID), 201)["secret"].(string)
+	auth := map[string]string{"Authorization": "Bearer " + nt}
+	for _, title := range []string{"CPU above threshold on nas", "Disk usage above threshold on nas", "CPU below threshold on nas"} {
+		body := `{"title":"` + title + `","content":"x","thread_from":"title","tone":"auto"}`
+		if st, b := e.ingest("/api/v1/messages", body, auth); st != http.StatusCreated {
+			t.Fatalf("send: %d %s", st, b)
+		}
+	}
+	msgs := e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+	cpu, disk, back := msgs[0].(map[string]any), msgs[1].(map[string]any), msgs[2].(map[string]any)
+	if back["thread_key"] != "cpu on nas" || back["tone"] != "success" || back["outage_ms"] == nil || cpu["superseded_by"] != back["id"] {
+		t.Errorf("cpu thread: %v / %v", cpu, back)
+	}
+	if disk["thread_key"] != "disk usage on nas" || disk["superseded_by"] != nil {
+		t.Errorf("disk = %v", disk)
+	}
+	if st, _ := e.ingest("/api/v1/messages", `{"title":"x","thread_from":"colour"}`, auth); st != http.StatusBadRequest {
+		t.Errorf("unknown thread_from: %d", st)
+	}
+}

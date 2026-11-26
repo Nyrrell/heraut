@@ -85,6 +85,7 @@ ou un embed.
 | `channel` | slug | Autre salon que celui du token, s'il y est autorisé | |
 | `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
 | `thread_key` | texte | Lie le message aux précédents de même clé dans le salon, voir [Messages liés](#messages-liés) | 128 caractères |
+| `thread_from` | `title`, `author`, `bold`, `field:NOM`, `content` | Sans `thread_key` : lit la clé du fil dans le message, voir [Lier l'alerte et son retour](#lier-lalerte-et-son-retour-à-la-normale) | |
 
 Le texte est nettoyé des espaces en début et en fin. Les URL doivent être
 absolues, en `http` ou `https`.
@@ -145,6 +146,10 @@ notify --thread disk-nas --tone success -t "Disque revenu sous le seuil" -m "/sr
 
 Contrairement à `dedupe_key`, qui ignore le second message, `thread_key`
 le garde et le met en avant.
+
+Un outil qui envoie toutes ses alertes à la même URL ne sait pas donner de
+clé : `thread_from` la lit alors dans chaque message (voir
+[Lier l'alerte et son retour à la normale](#lier-lalerte-et-son-retour-à-la-normale)).
 
 ### Images
 
@@ -293,12 +298,14 @@ le token.
 
 ### Lier l'alerte et son retour à la normale
 
-Un outil envoie toutes ses alertes à la même URL. `?thread_from=` dit où
-lire, dans chaque message, ce qui est surveillé :
+Un outil envoie toutes ses alertes à la même URL. `thread_from` dit où
+lire, dans chaque message, ce qui est surveillé : paramètre `?thread_from=`
+de l'URL d'un webhook, ou champ `thread_from` de l'API native. Les deux
+prennent les mêmes valeurs.
 
 | Valeur | Lu dans |
 |---|---|
-| `title` | le titre du premier embed, sinon la première ligne du texte |
+| `title` | le titre du message (API native), sinon celui du premier embed, sinon la première ligne du texte |
 | `author` | le nom d'auteur du premier embed |
 | `bold` | le premier passage en **gras** de la description du premier embed, sinon du texte |
 | `field:NOM` | la valeur du champ d'embed appelé `NOM` |
@@ -311,13 +318,17 @@ retirés : « ❌ Your service NAS went down » et « ✅ Your service NAS is
 up! » donnent la même clé, `nas`. Sans rien de lisible, le message reste
 seul.
 
+Avec `tone` à `auto`, le retour à la normale passe en vert et affiche la
+durée de la panne, même quand l'outil n'envoie pas de couleur.
+
 Exemples, à vérifier sur un premier message de ton outil :
 
-| Outil | Paramètre |
+| Outil | Réglage |
 |---|---|
-| Gatus | `?thread_from=bold` (le nom du point de contrôle est en gras) |
-| Uptime Kuma | `?thread_from=field:Service%20Name` |
-| Beszel | `?thread_from=title&tone=auto` (« … above threshold » puis « … below threshold ») |
+| Gatus (webhook Discord) | `?thread_from=bold` (le nom du point de contrôle est en gras) |
+| Uptime Kuma (webhook Discord) | `?thread_from=field:Service%20Name` |
+| Beszel (webhook Discord) | `?thread_from=title&tone=auto` (« … above threshold » puis « … below threshold ») |
+| Beszel (shoutrrr generic, API native) | `thread_from: title` et `tone: auto` dans le corps ; avec shoutrrr, `$thread_from=title&$tone=auto` dans l'URL |
 
 ## Format Gotify (migration)
 

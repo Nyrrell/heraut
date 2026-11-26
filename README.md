@@ -66,7 +66,8 @@ autorisé), `priority` (`silent`, `normal`, `urgent`), `tone`, `title`,
 `sender`, `avatar`, `content` (Markdown), `embeds` (format Discord),
 `click_url`, `dedupe_key` (ignore un message déjà reçu avec la même clé) et
 `thread_key` (lie une alerte et son retour à la normale : le nouveau
-message remplace l'ancien, et sa notification).
+message remplace l'ancien, et sa notification), ou `thread_from` (lit
+cette clé dans le message : titre, passage en gras, champ d'embed…).
 
 ### Outils tiers
 

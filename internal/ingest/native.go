@@ -5,17 +5,18 @@ import (
 )
 
 type nativeRequest struct {
-	Channel   string  `json:"channel"`
-	Priority  string  `json:"priority"`
-	Tone      string  `json:"tone"`
-	Title     string  `json:"title"`
-	Sender    string  `json:"sender"`
-	Avatar    string  `json:"avatar"`
-	Content   string  `json:"content"`
-	Embeds    []Embed `json:"embeds"`
-	ClickURL  string  `json:"click_url"`
-	DedupeKey string  `json:"dedupe_key"`
-	ThreadKey string  `json:"thread_key"`
+	Channel    string  `json:"channel"`
+	Priority   string  `json:"priority"`
+	Tone       string  `json:"tone"`
+	Title      string  `json:"title"`
+	Sender     string  `json:"sender"`
+	Avatar     string  `json:"avatar"`
+	Content    string  `json:"content"`
+	Embeds     []Embed `json:"embeds"`
+	ClickURL   string  `json:"click_url"`
+	DedupeKey  string  `json:"dedupe_key"`
+	ThreadKey  string  `json:"thread_key"`
+	ThreadFrom string  `json:"thread_from"`
 }
 
 // handleNative serves POST /api/v1/messages.
@@ -38,6 +39,7 @@ func (h *Handler) handleNative(w http.ResponseWriter, r *http.Request) {
 		channel: req.Channel, priority: req.Priority, tone: req.Tone, title: req.Title, content: req.Content,
 		authorName: req.Sender, avatar: req.Avatar,
 		embeds: req.Embeds, clickURL: req.ClickURL, dedupeKey: req.DedupeKey, threadKey: req.ThreadKey,
+		threadFrom: req.ThreadFrom,
 	})
 	if aerr != nil {
 		writeHerautError(w, aerr)

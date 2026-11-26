@@ -207,6 +207,9 @@ type submission struct {
 	extras    json.RawMessage
 	dedupeKey string
 	threadKey string
+	// threadFrom (thread_from): where to read the thread key in the
+	// message when none is given (DeriveThreadKey).
+	threadFrom string
 	// stateText is where tone=auto looks for "resolved", "up"...: the text
 	// the thread key comes from, else the titles and texts.
 	stateText string
@@ -233,6 +236,14 @@ func (sub *submission) recoveryText() string {
 func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submission) (store.Created, store.Channel, *apiError) {
 	// tone=auto: success if the message resolves the alert it supersedes
 	// (the store knows); otherwise as without a tone.
+	if sub.threadKey == "" && sub.threadFrom != "" {
+		text, verr := threadText(sub.threadFrom, sub.title, sub.content, sub.embeds)
+		if verr != nil {
+			return store.Created{}, store.Channel{}, errInvalid(verr)
+		}
+		sub.stateText = text
+		sub.threadKey, _ = DeriveThreadKey(sub.threadFrom, sub.title, sub.content, sub.embeds)
+	}
 	auto := sub.tone == ToneAuto
 	if auto {
 		sub.tone = ""

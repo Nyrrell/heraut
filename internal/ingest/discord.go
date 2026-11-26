@@ -69,17 +69,8 @@ func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
-	threadKey, stateText := q.Get("thread"), ""
-	if spec := q.Get("thread_from"); threadKey == "" && spec != "" {
-		var verr *validationError
-		if stateText, verr = threadText(spec, req.Content, req.Embeds); verr != nil {
-			writeDiscordError(w, errInvalid(verr))
-			return
-		}
-		threadKey, _ = DeriveThreadKey(spec, req.Content, req.Embeds)
-	}
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
-		threadKey: threadKey, stateText: stateText,
+		threadKey: q.Get("thread"), threadFrom: q.Get("thread_from"),
 		channel: q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"), colorTone: embedsTone(req.Embeds),
 		content: req.Content, maxContent: maxDiscordContent, embeds: req.Embeds,
 		authorName: req.Username, senderField: "username", authorIcon: req.AvatarURL,
