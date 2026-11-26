@@ -363,18 +363,31 @@ func TestThreadsEndToEnd(t *testing.T) {
 }
 
 // TestManagedReadOnly: items declared in an applied file cannot be changed
-// through the API.
+// through the API, but for channels: all of it except the slug.
 func TestManagedReadOnly(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
 	if err := e.st.SetManaged(ctx, store.ManagedChannel, e.a.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	ch := e.call("PATCH", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), `{"name":"x"}`, 409)
+	ch := e.call("PATCH", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), `{"slug":"autre"}`, 409)
 	if ch["error"].(map[string]any)["code"] != "managed" {
+		t.Errorf("patch slug = %v", ch)
+	}
+	ch = e.call("PATCH", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), `{"name":"Renommé","icon":"🔥"}`, 200)
+	if c := ch["channel"].(map[string]any); c["name"] != "Renommé" || c["icon"] != "🔥" || c["managed"] != true {
 		t.Errorf("patch = %v", ch)
 	}
 	e.call("DELETE", fmt.Sprintf("/api/v1/channels/%d", e.a.ID), "", 409)
+
+	// Arranging: into a category, in order, declared channels too.
+	cat := e.call("POST", "/api/v1/categories", `{"name":"Infra"}`, 201)["category"].(map[string]any)
+	e.call("PUT", "/api/v1/channels/arrangement", fmt.Sprintf(`{"category_id":%v,"channels":[%d,%d]}`, cat["id"], e.b.ID, e.a.ID), 204)
+	if a, _ := e.st.ChannelByID(ctx, e.a.ID); a.CategoryID == nil || float64(*a.CategoryID) != cat["id"] || a.Position != 1 {
+		t.Errorf("a after arranging = %+v", a)
+	}
+	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":null,"channels":[]}`, 400)
+	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":999,"channels":[1]}`, 404)
 	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
 	for _, c := range list {
 		if c := c.(map[string]any); c["id"] == float64(e.a.ID) && c["managed"] != true {

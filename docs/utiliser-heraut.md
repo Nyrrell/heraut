@@ -113,6 +113,13 @@ La rétention s'applique toutes les heures. Les catégories se créent et se
 suppriment sous la liste des salons ; un salon sans catégorie s'affiche en
 tête.
 
+Pour **ranger un salon**, glisse-le dans la barre latérale : sur une
+catégorie, il va à la fin de celle-ci ; entre deux salons, il s'y place.
+À la souris, il suffit de le faire glisser ; sur téléphone, garde le doigt
+appuyé dessus un instant, puis glisse. Pour le sortir de toute catégorie,
+dépose-le parmi les salons sans catégorie, en tête (ou sur **Sans
+catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
+
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur
 (`heraut admin channel merge`, voir le [README](../README.md#administration)) :
 les messages de l'un passent dans l'autre, avec leur date, et ses non-lus
@@ -148,9 +155,17 @@ Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
 Un salon, une catégorie ou un token marqué **fichier** est déclaré dans un
 fichier appliqué par l'administrateur (`heraut admin apply`, voir le
-[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)). Il est
-en lecture seule dans les réglages : il se modifie dans ce fichier. Les
-réglages de notification par appareil restent libres.
+[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)).
+
+- Un **salon** se modifie dans les réglages et se range dans la barre
+  latérale comme les autres, sauf son slug, qui le relie au fichier. Ce
+  qui est changé ici reste, tant que le fichier ne change pas le même
+  réglage ; s'il le change, c'est la valeur du fichier qui s'applique. Il
+  ne se supprime qu'en le retirant du fichier.
+- Une **catégorie** ou un **token** est en lecture seule : il se modifie
+  dans le fichier.
+
+Les réglages de notification par appareil restent libres.
 
 ## Appareils
 

@@ -160,3 +160,63 @@ func (s *Store) RenameDevice(ctx context.Context, id int64, name string) error {
 		return audit(ctx, tx, s.nowMs(), "device.renamed", fmt.Sprintf("device=%d name=%q", id, name))
 	})
 }
+
+// ArrangeChannels puts channels in a category (nil: none), in this order:
+// their positions become 0, 1, 2… Moving a channel in the sidebar sends
+// the whole list of its new category. Channels declared in a file can be
+// arranged too.
+func (s *Store) ArrangeChannels(ctx context.Context, categoryID *int64, ids []int64) error {
+	if len(ids) == 0 {
+		return fmt.Errorf("%w: no channels", ErrInvalid)
+	}
+	seen := map[int64]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return fmt.Errorf("%w: channel %d listed twice", ErrInvalid, id)
+		}
+		seen[id] = true
+	}
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
+		if categoryID != nil {
+			var n int
+			if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM categories WHERE id = ?", *categoryID).Scan(&n); err != nil {
+				return err
+			}
+			if n == 0 {
+				return fmt.Errorf("category %d: %w", *categoryID, ErrNotFound)
+			}
+		}
+		now := s.nowMs()
+		for pos, id := range ids {
+			res, err := tx.ExecContext(ctx, `
+				UPDATE channels SET category_id = ?, position = ?
+				WHERE id = ? AND (category_id IS NOT ? OR position <> ?)`,
+				categoryID, pos, id, categoryID, pos)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				var exists int
+				if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM channels WHERE id = ?", id).Scan(&exists); err != nil {
+					return err
+				}
+				if exists == 0 {
+					return fmt.Errorf("channel %d: %w", id, ErrNotFound)
+				}
+				continue // already there
+			}
+			ch, err := scanChannel(tx.QueryRowContext(ctx, "SELECT "+channelColumns+" FROM channels WHERE id = ?", id))
+			if err != nil {
+				return err
+			}
+			if _, err := appendEvent(ctx, tx, now, EventChannelUpdated, map[string]any{"channel": ch}); err != nil {
+				return err
+			}
+		}
+		cat := "none"
+		if categoryID != nil {
+			cat = fmt.Sprint(*categoryID)
+		}
+		return audit(ctx, tx, now, "channels.arranged", fmt.Sprintf("category=%s channels=%v", cat, ids))
+	})
+}

@@ -102,6 +102,9 @@ export const api = {
     request<{ category: Category }>("PATCH", `/api/v1/categories/${id}`, fields),
   deleteCategory: (id: number) => request<void>("DELETE", `/api/v1/categories/${id}`),
 
+  // Puts channels in a category (null: none), in this order.
+  arrangeChannels: (categoryId: number | null, ids: number[]) =>
+    request<void>("PUT", "/api/v1/channels/arrangement", { category_id: categoryId, channels: ids }),
   createChannel: (fields: ChannelFields) => request<{ channel: Channel }>("POST", "/api/v1/channels", fields),
   updateChannel: (id: number, fields: Partial<ChannelFields>) =>
     request<{ channel: Channel }>("PATCH", `/api/v1/channels/${id}`, fields),

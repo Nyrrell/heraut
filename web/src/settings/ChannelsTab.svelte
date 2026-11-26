@@ -133,7 +133,11 @@
           <div class="main">
             <div class="name">
               {ch.name} <span class="mono slug">{ch.slug}</span>
-              {#if ch.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}
+              {#if ch.managed}<span
+                  class="tag"
+                  title="Déclaré dans un fichier appliqué avec « heraut admin apply » : son slug se change dans ce fichier, et le fichier garde ce qui est modifié ici tant qu'il ne change pas le même réglage"
+                  >fichier</span
+                >{/if}
             </div>
             <div class="meta">
               {categoryName(ch.category_id)} · {MODE_LABELS[ch.default_mode]} · rétention {retentionLabel(ch.retention_days, ch.retention_count)}
@@ -142,7 +146,8 @@
           </div>
           <div class="actions-row">
             {#if ch.managed}
-              <!-- read-only: declared in a file -->
+              <!-- declared in a file: deleted by removing it from the file -->
+              <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>Modifier</button>
             {:else if deleting === ch.id}
               <span class="confirm">Supprimer le salon et ses messages ?</span>
               <button class="btn danger small" onclick={() => deleteChannel(ch)}>Supprimer</button>
@@ -157,6 +162,7 @@
           <ChannelForm
             initial={channelFields(ch)}
             {categories}
+            managed={ch.managed}
             save={(f) => updateChannel(ch.id, f)}
             cancel={() => (editing = null)}
           />

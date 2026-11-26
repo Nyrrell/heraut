@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -43,11 +44,15 @@ import (
 //	    defaults: {sender: Gatus, avatar: "🩺"}
 //
 // The file is authoritative for what it declares: every field left out
-// takes its default, and the declared items become read-only in the web
-// client. Items are matched by category name, channel slug and token name;
-// existing ones are adopted. A managed item missing from the file is
-// released (manageable by hand again), or deleted with --prune. The other
-// items are left alone.
+// takes its default, and the declared categories and tokens become
+// read-only in the web client. Declared channels stay editable but for
+// their slug: apply changes a channel's field only when the file changed
+// it since the last apply (or on the first), so that what was changed in
+// the app stays until the file says otherwise. A channel's position is
+// the file's only if written. Items are matched by category name, channel
+// slug and token name; existing ones are adopted. A managed item missing
+// from the file is released (manageable by hand again), or deleted with
+// --prune. The other items are left alone.
 
 type applyFile struct {
 	Categories []applyCategory `yaml:"categories"`
@@ -318,6 +323,10 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 	for _, ch := range have {
 		ids[ch.Slug] = ch.ID
 	}
+	catNames := map[int64]string{}
+	for name, id := range cats {
+		catNames[id] = name
+	}
 	for i, w := range want {
 		nc := store.NewChannel{
 			Slug: w.Slug, Name: w.Name, Icon: w.Icon, Position: i, DefaultMode: w.Mode,
@@ -355,9 +364,23 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 			if err := a.manage(ctx, store.ManagedChannel, ch.ID, false, true); err != nil {
 				return nil, err
 			}
+			if err := a.st.SetChannelApplied(ctx, ch.ID, appliedOf(w, nc)); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		ch := have[j]
+		last := ""
+		if ch.Managed {
+			if last, err = a.st.ChannelApplied(ctx, ch.ID); err != nil {
+				return nil, err
+			}
+		}
+		file := appliedOf(w, nc)
+		nc, kept := threeWay(ch, nc, w.Position != nil, last, catNames)
+		if len(kept) > 0 {
+			a.report("=", "channel", w.Slug, "kept as changed in the app: "+strings.Join(kept, ", "))
+		}
 		diff := channelDiff(ch, nc)
 		if len(diff) > 0 {
 			if _, err := a.st.UpdateChannel(ctx, ch.ID, nc); err != nil {
@@ -375,8 +398,96 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 		if err := a.manage(ctx, store.ManagedChannel, ch.ID, ch.Managed, len(diff) > 0); err != nil {
 			return nil, err
 		}
+		if file != last {
+			if err := a.st.SetChannelApplied(ctx, ch.ID, file); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return ids, nil
+}
+
+// channelApplied is what a file gives a channel, kept to tell later what
+// the file changed from what the app changed. Position is nil when the
+// file does not write it.
+type channelApplied struct {
+	Name           string `json:"name"`
+	Category       string `json:"category,omitempty"`
+	Icon           string `json:"icon,omitempty"`
+	Color          *int   `json:"color,omitempty"`
+	Position       *int   `json:"position,omitempty"`
+	Mode           string `json:"mode"`
+	RetentionDays  *int   `json:"retention_days,omitempty"`
+	RetentionCount *int   `json:"retention_count,omitempty"`
+}
+
+func appliedOf(w applyChannel, nc store.NewChannel) string {
+	v := channelApplied{
+		Name: strings.TrimSpace(nc.Name), Category: strings.TrimSpace(w.Category), Icon: nc.Icon, Color: nc.Color,
+		Position: w.Position, Mode: nc.DefaultMode, RetentionDays: nc.RetentionDays, RetentionCount: nc.RetentionCount,
+	}
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// threeWay returns what a channel becomes: for each field, the file's
+// value if the file changed it since the last apply (all of them without
+// a last apply), else the channel's own; kept names the fields where the
+// app's change stays over a different value in the file. The position
+// follows the file only if the file writes it.
+func threeWay(ch store.Channel, file store.NewChannel, filePos bool, lastJSON string, catNames map[int64]string) (store.NewChannel, []string) {
+	var last *channelApplied
+	if lastJSON != "" {
+		var l channelApplied
+		if json.Unmarshal([]byte(lastJSON), &l) == nil {
+			last = &l
+		}
+	}
+	out := file
+	var kept []string
+	// pick keeps the channel's value when the file's did not change since
+	// the last apply.
+	pick := func(field string, fileChanged, differs bool, keep func()) {
+		if last == nil || fileChanged {
+			return
+		}
+		keep()
+		if differs {
+			kept = append(kept, field)
+		}
+	}
+	var curCat string
+	if ch.CategoryID != nil {
+		curCat = catNames[*ch.CategoryID]
+	}
+	var fileCat string
+	if file.CategoryID != nil {
+		fileCat = catNames[*file.CategoryID]
+	}
+	if last != nil {
+		pick("name", last.Name != strings.TrimSpace(file.Name), ch.Name != strings.TrimSpace(file.Name), func() { out.Name = ch.Name })
+		pick("category", last.Category != fileCat, curCat != fileCat, func() { out.CategoryID = ch.CategoryID })
+		pick("icon", last.Icon != file.Icon, ch.Icon != file.Icon, func() { out.Icon = ch.Icon })
+		pick("color", !eqPtr(last.Color, file.Color), !eqPtr(ch.Color, file.Color), func() { out.Color = ch.Color })
+		pick("mode", last.Mode != file.DefaultMode, ch.DefaultMode != file.DefaultMode, func() { out.DefaultMode = ch.DefaultMode })
+		pick("retention_days", !eqPtr(last.RetentionDays, file.RetentionDays), !eqPtr(ch.RetentionDays, file.RetentionDays),
+			func() { out.RetentionDays = ch.RetentionDays })
+		pick("retention_count", !eqPtr(last.RetentionCount, file.RetentionCount), !eqPtr(ch.RetentionCount, file.RetentionCount),
+			func() { out.RetentionCount = ch.RetentionCount })
+	}
+	// The position: the file's only when written, and changed since (or
+	// never applied).
+	lastPos := (*int)(nil)
+	if last != nil {
+		lastPos = last.Position
+	}
+	if !filePos || (last != nil && eqPtr(lastPos, &file.Position)) {
+		if filePos && ch.Position != file.Position {
+			kept = append(kept, "position")
+		}
+		out.Position = ch.Position
+	}
+	return out, kept
 }
 
 func channelDiff(ch store.Channel, nc store.NewChannel) []string {

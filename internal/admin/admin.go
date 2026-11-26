@@ -49,9 +49,12 @@ const usage = `usage: heraut admin <command>
 
   apply <file|-> [--dry-run] [--prune]
                     declare categories, channels and tokens in a YAML file
-                    (- reads stdin); declared items become read-only in the
-                    web client; --prune deletes the managed items no longer
-                    in the file, instead of releasing them
+                    (- reads stdin); declared categories and tokens become
+                    read-only in the web client; declared channels stay
+                    editable but for their slug, and a field changed in the
+                    app stays until the file changes it; --prune deletes
+                    the managed items no longer in the file, instead of
+                    releasing them
   secret [--kind native|gotify|discord]
                     new token secret and its secret_sha256, for that file
 

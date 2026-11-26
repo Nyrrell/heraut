@@ -21,7 +21,7 @@ export interface Channel {
   default_mode: Mode;
   retention_days: number | null;
   retention_count: number | null;
-  managed?: boolean; // declared in a file (heraut admin apply): read-only
+  managed?: boolean; // declared in a file (heraut admin apply): its slug is locked
 }
 
 export interface ChannelState extends Channel {

@@ -26,7 +26,9 @@ func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 
 	route("GET /api/v1/channels", h.handleChannels)
 	route("POST /api/v1/channels", h.handleCreateChannel)
-	route("PATCH /api/v1/channels/{id}", h.unmanaged(store.ManagedChannel, h.handleUpdateChannel))
+	// A channel declared in a file can change, but for its slug.
+	route("PATCH /api/v1/channels/{id}", h.handleUpdateChannel)
+	route("PUT /api/v1/channels/arrangement", h.handleArrangeChannels)
 	route("DELETE /api/v1/channels/{id}", h.unmanaged(store.ManagedChannel, h.handleDeleteChannel))
 
 	route("GET /api/v1/tokens", h.handleTokens)
@@ -230,12 +232,34 @@ func (h *Handler) handleUpdateChannel(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &b) {
 		return
 	}
+	if cur.Managed && b.Slug != cur.Slug {
+		writeError(w, http.StatusConflict, "managed",
+			"this channel is declared in a file applied with \"heraut admin apply\": its slug changes there")
+		return
+	}
 	ch, err := h.store.UpdateChannel(r.Context(), id, b.newChannel())
 	if err != nil {
 		h.change(w, "channel or category", err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"channel": ch})
+}
+
+// handleArrangeChannels puts channels in a category, in order:
+// {"category_id": 3 or null, "channels": [ids]}.
+func (h *Handler) handleArrangeChannels(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		CategoryID *int64  `json:"category_id"`
+		Channels   []int64 `json:"channels"`
+	}
+	if !decodeBody(w, r, &b) {
+		return
+	}
+	if err := h.store.ArrangeChannels(r.Context(), b.CategoryID, b.Channels); err != nil {
+		h.change(w, "channel or category", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) handleDeleteChannel(w http.ResponseWriter, r *http.Request) {

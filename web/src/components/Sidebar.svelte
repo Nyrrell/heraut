@@ -7,6 +7,9 @@
   import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
   import { swipe } from "../lib/swipe";
+  import { arrange, unchanged } from "../lib/arrange";
+  import { api } from "../lib/api";
+  import type { Group } from "../lib/model";
 
   const list = $derived(groups(app.state));
   const unread = $derived(totalUnread(app.state));
@@ -14,9 +17,143 @@
   let confirmLogout = $state(false);
 
   function select(e: MouseEvent, ch: ChannelState) {
+    if (dropped) {
+      // The click that ends a drag with the mouse.
+      e.preventDefault();
+      dropped = false;
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // new tab
     e.preventDefault();
     app.go(ch.slug);
+  }
+
+  // --- moving a channel: drag it (mouse), or hold it then drag (touch) ---
+
+  const HOLD = 450; // ms before a touch picks the channel up
+  const SLOP = 6; // px a pointer moves before it is a drag, or a scroll
+
+  let channelsEl: HTMLDivElement | undefined = $state();
+  // The channel being moved, where the pointer is, and where it would land.
+  let drag = $state<{ ch: ChannelState; x: number; y: number } | null>(null);
+  let drop = $state<{ category: number | null; index: number; row?: number; after?: boolean } | null>(null);
+  let pending: { ch: ChannelState; x: number; y: number; touch: boolean; timer?: ReturnType<typeof setTimeout> } | null = null;
+  let dropped = false;
+  let arrangeError = $state("");
+
+  // While moving, a place for channels without a category when there are
+  // none (otherwise a channel goes among them). Shown only then: the rows
+  // must not move under the pointer.
+  const noneEmpty = $derived(!list.some((g) => !g.category));
+  const shown = $derived<Group[]>(drag && noneEmpty ? [{ category: null, channels: [] }, ...list] : list);
+
+  function begin(): void {
+    if (!pending) return;
+    drag = { ch: pending.ch, x: pending.x, y: pending.y };
+    if (pending.touch) navigator.vibrate?.(15);
+    pending.timer = undefined;
+    target(drag.x, drag.y);
+  }
+
+  // target finds where the channel would land under the pointer.
+  function target(x: number, y: number): void {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-ch], [data-drop-cat]");
+    if (!el) {
+      drop = null;
+      return;
+    }
+    const category = (el.dataset.cat ?? el.dataset.dropCat) ? Number(el.dataset.cat ?? el.dataset.dropCat) : null;
+    if (el.dataset.dropCh) {
+      const r = el.getBoundingClientRect();
+      const after = y > r.top + r.height / 2;
+      drop = { category, index: Number(el.dataset.index) + (after ? 1 : 0), row: Number(el.dataset.dropCh), after };
+    } else {
+      // A category header: at the end of it.
+      const g = list.find((g) => (g.category?.id ?? null) === category);
+      drop = { category, index: g?.channels.length ?? 0 };
+    }
+    // Near the top or the bottom of the list: scroll it.
+    if (channelsEl) {
+      const r = channelsEl.getBoundingClientRect();
+      if (y < r.top + 40) channelsEl.scrollTop -= 12;
+      else if (y > r.bottom - 40) channelsEl.scrollTop += 12;
+    }
+  }
+
+  function moveTo(x: number, y: number): boolean {
+    if (drag) {
+      drag.x = x;
+      drag.y = y;
+      target(x, y);
+      return true;
+    }
+    if (pending && Math.hypot(x - pending.x, y - pending.y) > SLOP) {
+      if (pending.touch) stop(); // a scroll, or a swipe
+      else begin();
+    }
+    return false;
+  }
+
+  function finish(): void {
+    const d = drag;
+    const at = drop;
+    stop();
+    if (!d) return;
+    dropped = true;
+    if (!at) return;
+    const ids = arrange(list, d.ch.id, at.category, at.index);
+    if (unchanged(list, at.category, ids)) return;
+    api.arrangeChannels(at.category, ids).catch((e) => {
+      arrangeError = app.failed(e);
+      setTimeout(() => (arrangeError = ""), 5000);
+    });
+  }
+
+  function stop(): void {
+    if (pending?.timer) clearTimeout(pending.timer);
+    pending = null;
+    drag = null;
+    drop = null;
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("touchmove", onTouchMove);
+    window.removeEventListener("touchend", onTouchEnd);
+    window.removeEventListener("touchcancel", stop);
+  }
+
+  function onPointerDown(e: PointerEvent, ch: ChannelState): void {
+    dropped = false; // every click starts with a pointerdown
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    pending = { ch, x: e.clientX, y: e.clientY, touch: false };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  }
+  function onPointerMove(e: PointerEvent): void {
+    moveTo(e.clientX, e.clientY);
+  }
+  function onPointerUp(): void {
+    if (drag) finish();
+    else stop();
+  }
+
+  function onTouchStart(e: TouchEvent, ch: ChannelState): void {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    pending = { ch, x: t.clientX, y: t.clientY, touch: true };
+    pending.timer = setTimeout(begin, HOLD);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", stop);
+  }
+  function onTouchMove(e: TouchEvent): void {
+    const t = e.touches[0];
+    if (moveTo(t.clientX, t.clientY)) e.preventDefault(); // no scroll while moving
+  }
+  function onTouchEnd(e: TouchEvent): void {
+    if (drag) {
+      e.preventDefault(); // no click on the channel under the finger
+      finish();
+    } else stop();
   }
 
   function openSettings(e: MouseEvent) {
@@ -33,7 +170,7 @@
   aria-label="Salons"
   use:swipe={{
     dir: -1,
-    enabled: () => !app.current && !app.route.settings && !!app.lastPath,
+    enabled: () => !app.current && !app.route.settings && !!app.lastPath && !drag,
     onStart: () => (app.peek = true),
     onCommit: () => app.navigate(app.lastPath),
     onEnd: () => (app.peek = false),
@@ -56,15 +193,26 @@
     </button>
   </header>
 
-  <div class="channels">
-    {#each list as g (g.category?.id ?? 0)}
+  <div class="channels" class:dragging={!!drag} bind:this={channelsEl}>
+    {#if arrangeError}<p class="arrange-error" role="alert">{arrangeError}</p>{/if}
+    {#each shown as g (g.category?.id ?? 0)}
       {#if g.category}
         {@const id = g.category.id}
-        <button class="category" aria-expanded={!collapsed[id]} onclick={() => (collapsed[id] = !collapsed[id])}>
+        <button
+          class="category"
+          class:drop-into={drop && drop.row === undefined && drop.category === id}
+          data-drop-cat={id}
+          aria-expanded={!collapsed[id]}
+          onclick={() => (collapsed[id] = !collapsed[id])}
+        >
           <span class="chevron" aria-hidden="true">{collapsed[id] ? "▸" : "▾"}</span>{g.category.name}
         </button>
+      {:else if drag && noneEmpty}
+        <div class="category" class:drop-into={drop && drop.row === undefined && drop.category === null} data-drop-cat="">
+          Sans catégorie
+        </div>
       {/if}
-      {#each g.channels as ch (ch.id)}
+      {#each g.channels as ch, index (ch.id)}
         {@const mode = effectiveMode(app.state, ch)}
         {@const active = app.route.channel === ch.slug}
         {#if !(g.category && collapsed[g.category.id]) || active || (ch.unread > 0 && mode !== "mute")}
@@ -74,8 +222,18 @@
             class:active
             class:muted={mode === "mute"}
             class:unread={ch.unread > 0 && mode !== "mute"}
+            class:moving={drag?.ch.id === ch.id}
+            class:drop-before={drop?.row === ch.id && !drop.after}
+            class:drop-after={drop?.row === ch.id && drop.after}
+            data-drop-ch={ch.id}
+            data-cat={g.category?.id ?? ""}
+            data-index={index}
+            draggable="false"
             aria-current={active ? "page" : undefined}
             onclick={(e) => select(e, ch)}
+            onpointerdown={(e) => onPointerDown(e, ch)}
+            ontouchstart={(e) => onTouchStart(e, ch)}
+            oncontextmenu={(e) => (pending?.touch || drag) && e.preventDefault()}
           >
             <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
             <span class="name">{ch.name}</span>
@@ -89,6 +247,13 @@
       {/each}
     {/each}
   </div>
+
+  {#if drag}
+    <div class="ghost" style:left="{drag.x + 12}px" style:top="{drag.y - 16}px" aria-hidden="true">
+      <span class="icon" style:color={cssColor(drag.ch.color, "var(--text-faint)")}>{drag.ch.icon || "#"}</span>
+      {drag.ch.name}
+    </div>
+  {/if}
 
   <footer class:confirming={confirmLogout}>
     <span class="device" title="Cet appareil">{app.state.device?.name}</span>
@@ -286,6 +451,54 @@
   }
   .channel.muted {
     opacity: 0.5;
+  }
+  /* Moving a channel: no text selection nor link preview on a long press. */
+  .channel {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .dragging {
+    cursor: grabbing;
+  }
+  .dragging .channel:hover {
+    background: none;
+  }
+  .channel.moving {
+    opacity: 0.35;
+  }
+  .channel.drop-before {
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .channel.drop-after {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .category.drop-into {
+    color: var(--text-strong);
+    background: var(--bg-active);
+    border-radius: 4px;
+  }
+  .ghost {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+    white-space: nowrap;
+  }
+  .arrange-error {
+    margin: 0 0 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.8rem;
   }
   .icon {
     flex: none;

@@ -87,7 +87,8 @@ tokens:
 	file2 = strings.Replace(file2, "  - slug: backups\n    name: Sauvegardes\n", "  - slug: maison\n    name: Maison\n", 1)
 	file2 = strings.Replace(file2, "allow: [backups]", "allow: [\"*\"]", 1)
 	out = c.apply(file2)
-	for _, want := range []string{"~ channel maison: position", "~ token gatus: secret, settings", "+ token maison", "- channel backups: no longer in the file"} {
+	// Adopted: its position is its own (the file does not write it).
+	for _, want := range []string{"~ channel maison: now managed by the file", "~ token gatus: secret, settings", "+ token maison", "- channel backups: no longer in the file"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("apply 2: missing %q in\n%s", want, out)
 		}
@@ -128,6 +129,65 @@ tokens:
 	slices.Sort(slugs)
 	if strings.Join(slugs, ",") != "backups,maison,perso" {
 		t.Errorf("channels after prune: %v", slugs)
+	}
+}
+
+// TestApplyKeepsAppChanges: a declared channel changed in the app keeps
+// the change until the file changes that field.
+func TestApplyKeepsAppChanges(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	file := `
+categories:
+  - name: Infra
+  - name: Maison
+channels:
+  - slug: alertes
+    name: Alertes
+    category: Infra
+    icon: "🚨"
+`
+	c.apply(file)
+	st := c.store()
+	ch, _ := st.ChannelBySlug(ctx, "alertes")
+	maison, _ := st.CategoryByName(ctx, "Maison")
+	nc := store.NewChannel{Slug: ch.Slug, Name: "Alertes infra", CategoryID: &maison.ID, Icon: "🔥", Position: 4, DefaultMode: store.ModeSilent}
+	if _, err := st.UpdateChannel(ctx, ch.ID, nc); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	// The file did not change: the app's changes stay.
+	out := c.apply(file)
+	if !strings.Contains(out, "= channel alertes: kept as changed in the app: name, category, icon, mode") {
+		t.Errorf("apply:\n%s", out)
+	}
+	st = c.store()
+	if ch, _ = st.ChannelBySlug(ctx, "alertes"); ch.Name != "Alertes infra" || ch.Icon != "🔥" || *ch.CategoryID != maison.ID ||
+		ch.Position != 4 || ch.DefaultMode != store.ModeSilent {
+		t.Errorf("after apply = %+v", ch)
+	}
+	st.Close()
+
+	// The file changes the icon and writes a position: those follow it.
+	file2 := strings.Replace(file, `icon: "🚨"`, "icon: \"🛑\"\n    position: 1", 1)
+	out = c.apply(file2)
+	if !strings.Contains(out, "~ channel alertes: icon, position") {
+		t.Errorf("apply 2:\n%s", out)
+	}
+	st = c.store()
+	if ch, _ = st.ChannelBySlug(ctx, "alertes"); ch.Icon != "🛑" || ch.Position != 1 || ch.Name != "Alertes infra" {
+		t.Errorf("after apply 2 = %+v", ch)
+	}
+	st.Close()
+
+	// Released, then declared again: the file's values come back.
+	c.apply("channels: []\n")
+	out = c.apply(file2)
+	st = c.store()
+	defer st.Close()
+	if ch, _ = st.ChannelBySlug(ctx, "alertes"); ch.Name != "Alertes" || ch.DefaultMode != store.ModeNormal || *ch.CategoryID == maison.ID {
+		t.Errorf("adopted again = %+v\n%s", ch, out)
 	}
 }
 

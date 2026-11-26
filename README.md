@@ -174,8 +174,14 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
 ```
 
 - Le fichier fait foi pour ce qu'il déclare : un champ absent prend sa
-  valeur par défaut. Les éléments déclarés passent en lecture seule dans
-  l'application web.
+  valeur par défaut. Les catégories et tokens déclarés passent en lecture
+  seule dans l'application web.
+- Les salons déclarés restent modifiables dans l'application, sauf leur
+  slug. Un réglage changé dans l'application y reste tant que le fichier
+  ne change pas ce réglage : `apply` ne réécrit un champ que si le fichier
+  l'a modifié depuis l'application précédente (`= channel …: kept as
+  changed in the app` le signale). La position n'est prise du fichier que
+  s'il l'écrit ; sinon, l'ordre vient de l'application.
 - Seul le hash du secret est dans le fichier ; le secret va à l'outil qui
   envoie. Changer le hash change le secret.
 - Les éléments sont reconnus par nom de catégorie, slug de salon et nom de

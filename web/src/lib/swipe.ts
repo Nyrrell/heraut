@@ -30,7 +30,8 @@ export function commits(
 
 export interface SwipeOptions {
   dir: 1 | -1;
-  // Checked when a touch starts: whether this pane can be swiped now.
+  // Checked when a touch starts and when it turns into a swipe: whether
+  // this pane can be swiped now.
   enabled: () => boolean;
   // The swipe started: show the pane beneath.
   onStart: () => void;
@@ -84,7 +85,9 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (state === "deciding") {
       const d = direction(dx, dy, opts.dir);
       if (d === null) return;
-      if (d === "other") {
+      // Checked again: something else may have taken the gesture since
+      // (a channel picked up by a long press).
+      if (d === "other" || !opts.enabled()) {
         state = "idle";
         return;
       }

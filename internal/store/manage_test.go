@@ -162,3 +162,51 @@ func TestRenameDevice(t *testing.T) {
 		t.Errorf("unknown device: %v", err)
 	}
 }
+
+func TestArrangeChannels(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	infra, _ := s.CreateCategory(ctx, "Infra", 0)
+	a, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A", DefaultMode: ModeNormal})
+	b, _ := s.CreateChannel(ctx, NewChannel{Slug: "b", Name: "B", DefaultMode: ModeNormal, CategoryID: &infra.ID})
+	c, _ := s.CreateChannel(ctx, NewChannel{Slug: "c", Name: "C", DefaultMode: ModeNormal, CategoryID: &infra.ID, Position: 1})
+	if err := s.SetManaged(ctx, ManagedChannel, a.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	seq, _ := s.CurrentSeq(ctx)
+
+	// a moves into Infra, between b and c; b stays where it was.
+	if err := s.ArrangeChannels(ctx, &infra.ID, []int64{b.ID, a.ID, c.ID}); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []struct {
+		id  int64
+		pos int
+	}{{b.ID, 0}, {a.ID, 1}, {c.ID, 2}} {
+		ch, _ := s.ChannelByID(ctx, w.id)
+		if ch.CategoryID == nil || *ch.CategoryID != infra.ID || ch.Position != w.pos {
+			t.Errorf("channel %s: category %v position %d, want %d at %d", ch.Slug, ch.CategoryID, ch.Position, infra.ID, w.pos)
+		}
+	}
+	if evs, _ := s.EventsSince(ctx, seq, 10); len(evs) != 2 {
+		t.Errorf("%d events, want 2 (a and c changed)", len(evs))
+	}
+	// Out of any category.
+	if err := s.ArrangeChannels(ctx, nil, []int64{c.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if ch, _ := s.ChannelByID(ctx, c.ID); ch.CategoryID != nil || ch.Position != 0 {
+		t.Errorf("c = %+v", ch)
+	}
+	missing := int64(999)
+	for name, err := range map[string]error{
+		"empty":            s.ArrangeChannels(ctx, nil, nil),
+		"twice":            s.ArrangeChannels(ctx, nil, []int64{a.ID, a.ID}),
+		"missing channel":  s.ArrangeChannels(ctx, nil, []int64{999}),
+		"missing category": s.ArrangeChannels(ctx, &missing, []int64{a.ID}),
+	} {
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

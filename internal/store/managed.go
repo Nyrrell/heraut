@@ -9,7 +9,9 @@ import (
 
 // Items declared in a file ("heraut admin apply") are managed: the web
 // client and the API refuse to change them, the file is their source of
-// truth. These functions serve the apply command.
+// truth. Channels are the exception: only their slug is locked, and apply
+// keeps what was changed in the app (ChannelApplied). These functions
+// serve the apply command.
 
 // Kinds of managed items.
 const (
@@ -52,6 +54,13 @@ func (s *Store) SetManaged(ctx context.Context, kind string, id int64, managed b
 		return err
 	}
 	return s.inEventTx(ctx, func(tx *sql.Tx) error {
+		// Released, a channel forgets what the file gave it: adopted again,
+		// it takes the file's values.
+		if kind == ManagedChannel && !managed {
+			if _, err := tx.ExecContext(ctx, "UPDATE channels SET applied = NULL WHERE id = ?", id); err != nil {
+				return err
+			}
+		}
 		res, err := tx.ExecContext(ctx, "UPDATE "+table+" SET managed = ? WHERE id = ? AND managed <> ?", managed, id, managed)
 		if err != nil {
 			return err
@@ -127,5 +136,23 @@ func (s *Store) TokenSecretHash(ctx context.Context, id int64) ([]byte, error) {
 // not exist), to try changes on it first.
 func (s *Store) Snapshot(ctx context.Context, path string) error {
 	_, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path)
+	return err
+}
+
+// ChannelApplied returns the values the last apply gave a channel, as
+// the apply command stored them; "" if none.
+func (s *Store) ChannelApplied(ctx context.Context, id int64) (string, error) {
+	var v sql.NullString
+	err := s.db.QueryRowContext(ctx, "SELECT applied FROM channels WHERE id = ?", id).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("channel %d: %w", id, ErrNotFound)
+	}
+	return v.String, err
+}
+
+// SetChannelApplied records the values an apply gave a channel. Clients
+// never see them: no event.
+func (s *Store) SetChannelApplied(ctx context.Context, id int64, applied string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE channels SET applied = ? WHERE id = ?", nullString(applied), id)
 	return err
 }

@@ -7,12 +7,15 @@
     initial,
     categories,
     creating = false,
+    managed = false,
     save,
     cancel,
   }: {
     initial: ChannelFields;
     categories: Category[];
     creating?: boolean;
+    // Declared in a file: everything can change but the slug.
+    managed?: boolean;
     save: (f: ChannelFields) => Promise<string | null>;
     cancel: () => void;
   } = $props();
@@ -87,8 +90,12 @@
     </label>
     <label class="field">
       <span>Slug</span>
-      <input class="mono" bind:value={slug} oninput={() => (slugTouched = true)} maxlength="64" required />
-      <small>Utilisé par les scripts (<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>).</small>
+      <input class="mono" bind:value={slug} oninput={() => (slugTouched = true)} maxlength="64" required disabled={managed} />
+      {#if managed}
+        <small>Défini par le fichier appliqué avec <span class="mono">heraut admin apply</span>, qui reconnaît le salon par son slug.</small>
+      {:else}
+        <small>Utilisé par les scripts (<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>).</small>
+      {/if}
     </label>
     <label class="field">
       <span>Icône</span>
