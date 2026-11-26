@@ -44,6 +44,7 @@ func (s *SPA) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.serveIndex)
 	mux.HandleFunc("GET /c/{slug}", s.serveIndex)
 	mux.HandleFunc("GET /c/{slug}/m/{id}", s.serveIndex) // message link (notifications)
+	mux.HandleFunc("GET /c/{slug}/t/{id}", s.serveIndex) // open thread
 	mux.HandleFunc("GET /settings", s.serveIndex)
 	mux.HandleFunc("GET /settings/{tab}", s.serveIndex)
 	mux.HandleFunc("GET /demo", s.serveIndex) // reference rendering, no data
