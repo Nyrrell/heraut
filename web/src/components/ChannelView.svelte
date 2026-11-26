@@ -234,9 +234,12 @@
     grid-template-columns: minmax(0, 1fr) 0px;
     grid-template-rows: minmax(0, 1fr);
     height: 100%;
+    /* Desktop thread: half the view, at least 420px (unless that leaves
+       the channel under 40%), at most 760px. */
+    --thread-width: min(760px, max(420px, 50%), 60%);
   }
   .channel-view.has-thread {
-    grid-template-columns: minmax(0, 1fr) min(420px, 40%);
+    grid-template-columns: minmax(0, 1fr) var(--thread-width);
   }
   /* The thread's column opens and closes smoothly, as the panel slides in
      and out (ThreadPanel); the panel lies over it at its full width, so
@@ -250,7 +253,7 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: min(420px, 40%);
+      width: var(--thread-width);
     }
   }
   .column {
