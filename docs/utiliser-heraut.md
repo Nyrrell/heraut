@@ -58,6 +58,13 @@ ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct.
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 (notification, recherche) ouvre le fil sur ce message.
 
+Sur téléphone, un glissement du doigt vers la droite, n'importe où sur
+l'écran, remonte d'un niveau : du fil au salon, du salon (ou des réglages)
+à la liste des salons. Vers la gauche depuis la liste, il rouvre le
+dernier salon, ou son fil s'il était ouvert. L'écran suit le doigt :
+relâché avant le tiers de la largeur, sans élan, il revient en place. Les
+blocs de code et tableaux qui défilent de côté gardent leur geste.
+
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.
 

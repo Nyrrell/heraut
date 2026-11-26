@@ -133,57 +133,57 @@
 </script>
 
 <section class="channel-view" class:has-thread={!!app.route.thread} aria-label={channel.name}>
- <div class="column">
-  <header>
-    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
-    <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
-    <h1>{channel.name}</h1>
-    {#if mode !== "normal"}
-      <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>
-    {/if}
-    <button class="search" onclick={() => (app.searchOpen = true)} aria-label="Rechercher" title="Rechercher (Ctrl+K)">
-      <Icon name="search" />
-    </button>
-  </header>
+  <div class="column">
+    <header>
+      <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
+      <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
+      <h1>{channel.name}</h1>
+      {#if mode !== "normal"}
+        <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>
+      {/if}
+      <button class="search" onclick={() => (app.searchOpen = true)} aria-label="Rechercher" title="Rechercher (Ctrl+K)">
+        <Icon name="search" />
+      </button>
+    </header>
 
-  <div class="scroller" bind:this={scroller} onscroll={onScroll}>
-    {#if !cm}
-      <p class="hint">Chargement…</p>
-    {:else}
-      {#if cm.more}
-        <p class="hint">Chargement des messages plus anciens…</p>
+    <div class="scroller" bind:this={scroller} onscroll={onScroll}>
+      {#if !cm}
+        <p class="hint">Chargement…</p>
       {:else}
-        <p class="hint start">Début du salon <strong>{channel.name}</strong>.</p>
-      {/if}
-      {#each items as item, i (item.message.id)}
-        {@const m = item.message}
-        {@const prev = items[i - 1]?.message}
-        {#if !prev || !sameDay(prev.created_at, m.created_at)}
-          <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+        {#if cm.more}
+          <p class="hint">Chargement des messages plus anciens…</p>
+        {:else}
+          <p class="hint start">Début du salon <strong>{channel.name}</strong>.</p>
         {/if}
-        {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
-          <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
+        {#each items as item, i (item.message.id)}
+          {@const m = item.message}
+          {@const prev = items[i - 1]?.message}
+          {#if !prev || !sameDay(prev.created_at, m.created_at)}
+            <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+          {/if}
+          {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
+            <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
+          {/if}
+          <MessageItem message={m} />
+          {#if item.earlier.length > 0}
+            <ThreadSummary slug={channel.slug} latest={m} earlier={item.earlier} />
+          {/if}
+        {/each}
+        {#if cm.messages.length === 0}
+          <p class="hint">Aucun message pour l'instant.</p>
         {/if}
-        <MessageItem message={m} />
-        {#if item.earlier.length > 0}
-          <ThreadSummary slug={channel.slug} latest={m} earlier={item.earlier} />
+        {#if cm.newer}
+          <p class="hint">Chargement des messages plus récents…</p>
         {/if}
-      {/each}
-      {#if cm.messages.length === 0}
-        <p class="hint">Aucun message pour l'instant.</p>
       {/if}
-      {#if cm.newer}
-        <p class="hint">Chargement des messages plus récents…</p>
-      {/if}
+    </div>
+
+    {#if !atBottom || cm?.newer}
+      <button class="jump" onclick={jump}>
+        {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
+      </button>
     {/if}
   </div>
-
-  {#if !atBottom || cm?.newer}
-    <button class="jump" onclick={jump}>
-      {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
-    </button>
-  {/if}
- </div>
   {#if app.route.thread}
     <ThreadPanel {channel} id={app.route.thread} />
   {/if}

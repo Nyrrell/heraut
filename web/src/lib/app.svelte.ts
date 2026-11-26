@@ -348,6 +348,12 @@ class App {
   // The search panel (Search.svelte), over the current view.
   searchOpen = $state(false);
 
+  // Phone swipes (swipe.ts): peek shows the pane beneath the one being
+  // swiped; lastPath is the channel (or thread) a swipe from the list
+  // goes back to.
+  peek = $state(false);
+  lastPath = $state("");
+
   // markRead moves the read marker to the channel's last message. Other
   // devices learn it through the channel.read event.
   async markRead(ch: ChannelState): Promise<void> {

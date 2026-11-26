@@ -6,6 +6,7 @@
   import type { ChannelState } from "../lib/types";
   import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
+  import { swipe } from "../lib/swipe";
 
   const list = $derived(groups(app.state));
   const unread = $derived(totalUnread(app.state));
@@ -27,7 +28,17 @@
   const linkLabel = { live: "Temps réel connecté", connecting: "Connexion…", offline: "Hors ligne, nouvel essai bientôt" };
 </script>
 
-<nav class="sidebar" aria-label="Salons">
+<nav
+  class="sidebar"
+  aria-label="Salons"
+  use:swipe={{
+    dir: -1,
+    enabled: () => !app.current && !app.route.settings && !!app.lastPath,
+    onStart: () => (app.peek = true),
+    onCommit: () => app.navigate(app.lastPath),
+    onEnd: () => (app.peek = false),
+  }}
+>
   <header>
     <span class="brand"><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</span>
     <span class="link {app.link}" title={linkLabel[app.link]}><span class="sr-only">{linkLabel[app.link]}</span></span>

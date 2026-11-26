@@ -11,6 +11,7 @@
   import { channelPath } from "../lib/router";
   import type { ChannelState, Message } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
+  import { swipe } from "../lib/swipe";
 
   let { channel, id }: { channel: ChannelState; id: number } = $props();
 
@@ -91,7 +92,12 @@
 
 <svelte:window onkeydown={onKey} />
 
-<aside class="thread-panel" aria-label="Fil">
+<!-- On a phone, a swipe to the right goes back to the channel beneath. -->
+<aside
+  class="thread-panel"
+  aria-label="Fil"
+  use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: close, onEnd: () => {} }}
+>
   <header>
     <button class="back" onclick={close} aria-label="Retour au salon">‹</button>
     <div class="titles">

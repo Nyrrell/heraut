@@ -1,13 +1,16 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "./lib/app.svelte";
-  import { totalUnread } from "./lib/model";
+  import { channelBySlug, totalUnread } from "./lib/model";
   import { LOGIN_URL } from "./lib/api";
   import { inApp } from "./lib/native";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
+  import { swipe } from "./lib/swipe";
+  import { channelPath, parseRoute } from "./lib/router";
+  import { cssColor } from "./lib/format";
 
   onMount(() => {
     void app.start();
@@ -26,6 +29,17 @@
 
   const unread = $derived(totalUnread(app.state));
   const current = $derived(app.current);
+
+  // Where a swipe from the channel list goes back to: the last channel
+  // shown (its thread too, not the message a link pointed to).
+  $effect(() => {
+    const r = app.route;
+    if (r.channel && current) app.lastPath = r.thread ? location.pathname : channelPath(r.channel);
+  });
+  const lastChannel = $derived.by(() => {
+    const slug = parseRoute(app.lastPath).channel;
+    return slug ? channelBySlug(app.state, slug) : undefined;
+  });
 
   $effect(() => {
     const name = current ? current.name + " · Héraut" : app.route.settings ? "Réglages · Héraut" : "Héraut";
@@ -60,9 +74,17 @@
     </div>
   </div>
 {:else}
-  <div class="layout" class:has-channel={!!current || !!app.route.settings}>
+  <div class="layout" class:has-channel={!!current || !!app.route.settings} class:peek={app.peek}>
     <Sidebar />
-    <main>
+    <main
+      use:swipe={{
+        dir: 1,
+        enabled: () => (!!current || !!app.route.settings) && !app.route.thread,
+        onStart: () => (app.peek = true),
+        onCommit: () => app.go(null),
+        onEnd: () => (app.peek = false),
+      }}
+    >
       {#if app.route.settings}
         <Settings tab={app.route.settings} />
       {:else if current}
@@ -71,6 +93,12 @@
         {/key}
       {:else if app.route.channel}
         <div class="center"><p class="muted">Ce salon n'existe pas (ou plus).</p></div>
+      {:else if app.peek && lastChannel}
+        <!-- Swiping from the list: the channel it goes back to. -->
+        <div class="peek-head">
+          <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}>{lastChannel.icon || "#"}</span>
+          {lastChannel.name}
+        </div>
       {:else}
         <div class="center empty">
           <p class="muted">
@@ -159,9 +187,21 @@
     filter: brightness(1.1);
   }
 
+  .peek-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 48px;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bg-deep);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
   /* Phone: one pane at a time. */
   @media (max-width: 760px) {
     .layout {
+      position: relative;
       grid-template-columns: 1fr;
     }
     .layout :global(.sidebar) {
@@ -170,6 +210,24 @@
     .layout.has-channel :global(.sidebar),
     .layout:not(.has-channel) main {
       display: none;
+    }
+    /* While swiping, the hidden pane shows beneath the one that moves. */
+    .layout.peek :global(.sidebar),
+    .layout.peek main {
+      grid-area: 1 / 1;
+      position: relative;
+      z-index: 0;
+    }
+    .layout.peek.has-channel :global(.sidebar) {
+      display: flex;
+    }
+    .layout.peek:not(.has-channel) main {
+      display: block;
+    }
+    .layout.peek.has-channel main,
+    .layout.peek:not(.has-channel) :global(.sidebar) {
+      z-index: 1;
+      box-shadow: 0 0 16px rgb(0 0 0 / 0.4);
     }
   }
 </style>
