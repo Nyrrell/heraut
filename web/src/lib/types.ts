@@ -183,7 +183,7 @@ export type HerautEvent =
   | { type: "channel.read"; data: ReadState }
   | { type: "channel.created"; data: { channel: Channel } }
   | { type: "channel.updated"; data: { channel: Channel } }
-  | { type: "channel.deleted"; data: { channel_id: number } }
+  | { type: "channel.deleted"; data: { channel_id: number; merged_into?: number } }
   | { type: "channel.pruned"; data: { channel_id: number; up_to_id: number } }
   | { type: "category.created"; data: { category: Category } }
   | { type: "category.updated"; data: { category: Category } }

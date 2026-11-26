@@ -196,6 +196,16 @@ class App {
   #apply(seq: number, ev: HerautEvent): void {
     const shown = this.current;
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
+    // The open channel was merged into another: show that one.
+    if (ev.type === "channel.deleted" && ev.data.merged_into !== undefined && shown?.id === ev.data.channel_id) {
+      const into = model.channelById(this.state, ev.data.merged_into);
+      if (into) {
+        const path = channelPath(into.slug);
+        history.replaceState(null, "", path);
+        this.route = parseRoute(path);
+      }
+      return;
+    }
     // The open channel was renamed: follow its new slug.
     if (shown && this.route.channel !== shown.slug && model.channelById(this.state, shown.id) === shown) {
       const path = channelPath(shown.slug);
@@ -207,6 +217,9 @@ class App {
   async #refreshChannels(): Promise<void> {
     try {
       model.refreshChannels(this.state, await api.bootstrap());
+      // Its messages were dropped (merge): reload the channel on screen.
+      const ch = this.current;
+      if (ch) void this.open(ch.id);
     } catch (e) {
       if (e instanceof Unauthorized) this.#fail(e);
     }

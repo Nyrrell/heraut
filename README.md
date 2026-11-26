@@ -120,12 +120,22 @@ Les commandes tournent dans le conteneur, sur la même base :
 ```sh
 podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
 podman exec heraut /heraut admin token create backup-nas --channel backups
+podman exec heraut /heraut admin channel merge ancien nouveau --dry-run   # fusionner deux salons
 podman exec heraut /heraut admin login-link          # si le fournisseur OIDC est indisponible
 podman exec heraut /heraut admin help                # toutes les commandes
 ```
 
 La plupart de ces opérations existent aussi dans les réglages de
 l'application web.
+
+`channel merge <source> <cible>` déplace les messages d'un salon dans un
+autre, avec leur date, puis supprime la source. Les compteurs de non-lus
+suivent : ce qui était lu des deux côtés reste lu. La fusion est refusée
+tant qu'un token actif écrit dans la source (par défaut ou comme salon
+autorisé), et pour une source déclarée dans un fichier `apply`. Les
+tokens révoqués passent sur la cible. `--dry-run` compte les messages et
+dit ce qui bloque. La rétention de la cible s'applique ensuite aux
+messages déplacés.
 
 ### Déclarer salons et tokens dans un fichier
 

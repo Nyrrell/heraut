@@ -73,6 +73,12 @@ La rétention s'applique toutes les heures. Les catégories se créent et se
 suppriment sous la liste des salons ; un salon sans catégorie s'affiche en
 tête.
 
+Deux salons se **fusionnent** en ligne de commande, par l'administrateur
+(`heraut admin channel merge`, voir le [README](../README.md#administration)) :
+les messages de l'un passent dans l'autre, avec leur date, et ses non-lus
+le restent. Un salon ouvert à l'écran pendant la fusion laisse place au
+salon qui l'a reçu.
+
 ## Tokens d'envoi
 
 **Réglages → Tokens**. Un token permet à un script d'envoyer des messages

@@ -225,3 +225,31 @@ func TestLoginLinkAndDevices(t *testing.T) {
 	c.fails(2, "must be a number", "device", "revoke", "pixel")
 	c.fails(1, "not found", "device", "revoke", "999")
 }
+
+func TestChannelMerge(t *testing.T) {
+	c := newCLI(t)
+	c.ok("channel", "create", "old", "--name", "Old")
+	c.ok("channel", "create", "new", "--name", "New", "--retention-days", "30")
+	st := c.store()
+	old, _ := st.ChannelBySlug(context.Background(), "old")
+	if _, err := st.CreateMessage(context.Background(), store.NewMessage{ChannelID: old.ID, Priority: store.PriorityNormal, Title: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	out := c.ok("token", "create", "t", "--channel", "old")
+	prefix := regexp.MustCompile(`prefix (\w+)`).FindStringSubmatch(out)[1]
+
+	out = c.ok("channel", "merge", "old", "new", "--dry-run")
+	for _, want := range []string{"would merge \"old\" into \"new\": 1 message(s)", "Refused for now: active token(s)", "retention of \"new\""} {
+		if !strings.Contains(out, want) {
+			t.Errorf("dry run: missing %q in\n%s", want, out)
+		}
+	}
+	c.fails(1, "move or revoke them first", "channel", "merge", "old", "new")
+	c.ok("token", "revoke", prefix)
+	out = c.ok("channel", "merge", "old", "new")
+	if !strings.Contains(out, "Merged \"old\" into \"new\": 1 message(s)") || !strings.Contains(out, "Channel \"old\" deleted") {
+		t.Errorf("merge:\n%s", out)
+	}
+	c.fails(2, "missing <source> <target>", "channel", "merge", "new")
+}

@@ -190,6 +190,59 @@ func channelDelete(ctx context.Context, st *store.Store, args []string, _ Env, o
 	return nil
 }
 
+// channelMerge moves the messages of a channel into another and deletes
+// it: "channel merge <source> <target> [--dry-run]".
+func channelMerge(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
+	if len(args) < 2 || strings.HasPrefix(args[0], "-") || strings.HasPrefix(args[1], "-") {
+		return fmt.Errorf("%w: missing <source> <target>", errUsage)
+	}
+	fs := flag.NewFlagSet("channel merge", flag.ContinueOnError)
+	dry := fs.Bool("dry-run", false, "")
+	if _, err := parse(fs, args[2:], ""); err != nil {
+		return err
+	}
+	from, err := st.ChannelBySlug(ctx, args[0])
+	if err != nil {
+		return err
+	}
+	into, err := st.ChannelBySlug(ctx, args[1])
+	if err != nil {
+		return err
+	}
+	var p store.MergePlan
+	if *dry {
+		p, err = st.PlanMerge(ctx, from.ID, into.ID)
+	} else {
+		p, err = st.MergeChannel(ctx, from.ID, into.ID)
+	}
+	if err != nil {
+		return err
+	}
+	verb := "Merged"
+	if *dry {
+		verb = "Dry run, nothing changed: would merge"
+	}
+	fmt.Fprintf(out, "%s %q into %q: %d message(s) moved, %d of them unread.\n", verb, from.Slug, into.Slug, p.Messages, p.Unread)
+	if len(p.Revoked) > 0 {
+		fmt.Fprintf(out, "Revoked token(s) moved to %q: %s.\n", into.Slug, strings.Join(p.Revoked, ", "))
+	}
+	if *dry {
+		if len(p.Blocking) > 0 {
+			fmt.Fprintf(out, "Refused for now: active token(s) still send to %q: %s. Move or revoke them first.\n",
+				from.Slug, strings.Join(p.Blocking, ", "))
+		}
+		if from.Managed {
+			fmt.Fprintf(out, "Refused for now: %q is declared in an applied file.\n", from.Slug)
+		}
+	} else {
+		fmt.Fprintf(out, "Channel %q deleted.\n", from.Slug)
+	}
+	if into.RetentionDays != nil || into.RetentionCount != nil {
+		fmt.Fprintf(out, "Note: the retention of %q applies to the moved messages too.\n", into.Slug)
+	}
+	return nil
+}
+
 // --- tokens ---
 
 func tokenCreate(ctx context.Context, st *store.Store, args []string, env Env, out io.Writer) error {

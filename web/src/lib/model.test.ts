@@ -157,3 +157,15 @@ describe("outage", () => {
     expect(outage({ message: at(2, 10, "success"), earlier: [at(1, 0, "success")] })).toBeNull();
   });
 });
+
+describe("channel merge", () => {
+  it("drops the source and reloads the target", () => {
+    const s = boot();
+    setLatest(s, 1, [msg(3, 1)], false);
+    setLatest(s, 2, [msg(6, 2)], false);
+    expect(applyEvent(s, 11, { type: "channel.deleted", data: { channel_id: 1, merged_into: 2 } })).toBe("refresh");
+    expect(s.channels.some((c) => c.id === 1)).toBe(false);
+    expect(s.messages[1]).toBeUndefined();
+    expect(s.messages[2]).toBeUndefined();
+  });
+});

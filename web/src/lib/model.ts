@@ -149,6 +149,11 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
       state.channels = state.channels.filter((c) => c.id !== ev.data.channel_id);
       delete state.messages[ev.data.channel_id];
       delete state.settings[String(ev.data.channel_id)];
+      if (ev.data.merged_into !== undefined) {
+        // Its messages moved there: reload that channel and its counters.
+        delete state.messages[ev.data.merged_into];
+        return "refresh";
+      }
       return "ok";
     case "channel.pruned": {
       const cm = state.messages[ev.data.channel_id];

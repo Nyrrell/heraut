@@ -33,6 +33,10 @@ const usage = `usage: heraut admin <command>
                         [--retention-days N] [--retention-count N]
   channel list
   channel delete <slug>
+  channel merge <source> <target> [--dry-run]
+                    move the messages of <source> into <target> (dates kept)
+                    and delete <source>; refused while an active token sends
+                    to it; --dry-run counts the messages
 
   token create <name> --channel SLUG [--kind native|gotify|discord]
                       [--allow SLUG,SLUG|*] [--rate N]
@@ -108,6 +112,7 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 		"channel create":     channelCreate,
 		"channel list":       channelList,
 		"channel delete":     channelDelete,
+		"channel merge":      channelMerge,
 		"token create":       tokenCreate,
 		"token list":         tokenList,
 		"token revoke":       tokenRevoke,
