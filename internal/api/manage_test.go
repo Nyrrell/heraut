@@ -386,3 +386,33 @@ func TestManagedReadOnly(t *testing.T) {
 	}
 	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 200)
 }
+
+// TestToneAuto: with ?tone=auto, the message that resolves an alert of its
+// thread is a success; a repeated alert is not.
+func TestToneAuto(t *testing.T) {
+	e := newEnv(t)
+	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"beszel","kind":"discord","default_channel_id":%d}`, e.a.ID), 201)
+	tok := res["token"].(map[string]any)
+	hook := fmt.Sprintf("/api/webhooks/%v/%v?thread_from=title&tone=auto", tok["webhook_id"], res["secret"])
+	for _, title := range []string{
+		"Disk usage above threshold on nas",
+		"Disk usage above threshold on nas",   // repeated alert
+		"Disk usage below threshold on nas",   // resolution
+		"Memory usage below threshold on nas", // alone: nothing to resolve
+	} {
+		if st, b := e.ingest(hook, `{"embeds":[{"title":"`+title+`"}]}`, nil); st != http.StatusNoContent {
+			t.Fatalf("send: %d %s", st, b)
+		}
+	}
+	msgs := e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+	var tones []any
+	for _, m := range msgs {
+		tones = append(tones, m.(map[string]any)["tone"])
+	}
+	if fmt.Sprint(tones) != "[<nil> <nil> success <nil>]" {
+		t.Errorf("tones = %v", tones)
+	}
+	if msgs[2].(map[string]any)["outage_ms"] == nil {
+		t.Error("resolution without outage")
+	}
+}

@@ -104,6 +104,9 @@ type NewMessage struct {
 	// ThreadKey links the message to the earlier ones of its channel with
 	// the same key: it supersedes them (empty: none).
 	ThreadKey string
+	// ResolveTone (tone=auto, the message announces a recovery): the tone
+	// becomes success if the message does supersede earlier ones.
+	ResolveTone bool
 	// Blobs are the hashes of the images the message points to (already
 	// added with AddBlob). They keep the images from being purged.
 	Blobs []string
@@ -197,6 +200,12 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		replaces, err := supersede(ctx, tx, id, nm.ChannelID, nm.ThreadKey)
 		if err != nil {
 			return err
+		}
+		if nm.ResolveTone && len(replaces) > 0 && nm.Tone != ToneSuccess {
+			nm.Tone = ToneSuccess
+			if _, err := tx.ExecContext(ctx, "UPDATE messages SET tone = ? WHERE id = ?", nm.Tone, id); err != nil {
+				return err
+			}
 		}
 		var outage *int64
 		if len(replaces) > 0 && nm.Tone == ToneSuccess {

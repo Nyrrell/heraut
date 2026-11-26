@@ -42,6 +42,8 @@ func writeDiscordError(w http.ResponseWriter, e *apiError) {
 //
 // Heraut extensions in the query string: ?channel=slug, ?priority=, ?tone=.
 // Without ?tone=, the first embed's color gives it (ToneOfColor).
+// ?tone=auto gives success to a message that resolves the alert of its
+// thread, and otherwise leaves the color or the token decide.
 // ?thread=KEY links the message to the earlier ones with that key;
 // ?thread_from= takes the key from the message itself (DeriveThreadKey).
 // Without ?wait=true the answer is 204, as with Discord.
@@ -67,17 +69,18 @@ func (h *Handler) handleDiscord(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
-	threadKey := q.Get("thread")
+	threadKey, stateText := q.Get("thread"), ""
 	if spec := q.Get("thread_from"); threadKey == "" && spec != "" {
 		var verr *validationError
-		if threadKey, verr = DeriveThreadKey(spec, req.Content, req.Embeds); verr != nil {
+		if stateText, verr = threadText(spec, req.Content, req.Embeds); verr != nil {
 			writeDiscordError(w, errInvalid(verr))
 			return
 		}
+		threadKey, _ = DeriveThreadKey(spec, req.Content, req.Embeds)
 	}
 	created, ch, aerr := h.accept(r.Context(), tok, submission{
-		threadKey: threadKey,
-		channel:   q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"), colorTone: embedsTone(req.Embeds),
+		threadKey: threadKey, stateText: stateText,
+		channel: q.Get("channel"), priority: q.Get("priority"), tone: q.Get("tone"), colorTone: embedsTone(req.Embeds),
 		content: req.Content, maxContent: maxDiscordContent, embeds: req.Embeds,
 		authorName: req.Username, senderField: "username", authorIcon: req.AvatarURL,
 	})

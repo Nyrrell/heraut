@@ -23,6 +23,19 @@ import (
 // state ("down", "up", "resolved", "triggered"...). Nothing found or left:
 // no key, the message stands alone.
 func DeriveThreadKey(spec, content string, embeds []Embed) (string, *validationError) {
+	text, verr := threadText(spec, content, embeds)
+	if verr != nil {
+		return "", verr
+	}
+	key := normalizeThreadKey(text)
+	if r := []rune(key); len(r) > maxThreadKey {
+		key = string(r[:maxThreadKey])
+	}
+	return key, nil
+}
+
+// threadText is the part of a message spec points to (see DeriveThreadKey).
+func threadText(spec, content string, embeds []Embed) (string, *validationError) {
 	var first Embed
 	if len(embeds) > 0 {
 		first = embeds[0]
@@ -56,11 +69,7 @@ func DeriveThreadKey(spec, content string, embeds []Embed) (string, *validationE
 	default:
 		return "", invalid("thread_from", "must be title, author, bold, field:NAME or content")
 	}
-	key := normalizeThreadKey(text)
-	if r := []rune(key); len(r) > maxThreadKey {
-		key = string(r[:maxThreadKey])
-	}
-	return key, nil
+	return text, nil
 }
 
 var boldRE = regexp.MustCompile(`\*\*(.+?)\*\*`)
@@ -76,34 +85,66 @@ func firstBold(s string) string {
 // differ between an alert and its resolution, so they leave the key.
 var stateWords = map[string]bool{}
 
+// Among them, recoveryWords announce a return to normal and alertWords a
+// trouble: tone=auto tells a resolution from a repeated alert with them.
+var recoveryWords, alertWords = map[string]bool{}, map[string]bool{}
+
 func init() {
-	for _, w := range strings.Fields(`
-		down up is are was went goes going has have been now again back
-		your the a an service monitor endpoint
-		resolved resolve resolution triggered trigger firing fired alert alerts alerting
-		recovered recovery recovering healthy unhealthy ok okay ko
-		problem problems failed failing failure fail failures success succeeded successful
-		online offline unreachable reachable available unavailable error errors warning critical
-		en panne rétabli rétablie résolu résolue déclenché déclenchée hors ligne de nouveau
-		est sont à nouveau`) {
+	recovery := `up back resolved resolve resolution recovered recovery recovering healthy ok okay
+		success succeeded successful successfully online reachable available below normal
+		rétabli rétablie rétablis résolu résolue résolus revenu revenue`
+	alert := `down triggered trigger firing fired unhealthy ko problem problems failed failing failure fail
+		failures offline unreachable unavailable error errors critical above exceeded exceeds exceeding
+		panne déclenché déclenchée dépassé dépassée`
+	other := `is are was went goes going has have been now again
+		your the a an service monitor endpoint alert alerts alerting warning threshold
+		en hors ligne de nouveau est sont à`
+	for w := range strings.FieldsSeq(recovery) {
+		stateWords[w], recoveryWords[w] = true, true
+	}
+	for w := range strings.FieldsSeq(alert) {
+		stateWords[w], alertWords[w] = true, true
+	}
+	for w := range strings.FieldsSeq(other) {
 		stateWords[w] = true
 	}
 }
 
+// announcesRecovery tells whether a text says that things are back to
+// normal: a recovery word, and no alert word.
+func announcesRecovery(text string) bool {
+	recovered := false
+	for _, w := range words(text) {
+		if alertWords[w] {
+			return false
+		}
+		recovered = recovered || recoveryWords[w]
+	}
+	return recovered
+}
+
 // normalizeThreadKey keeps the words that name the subject, in lower case.
 func normalizeThreadKey(s string) string {
-	s = strings.ToLower(s)
-	words := strings.FieldsFunc(s, func(r rune) bool {
-		// Kept inside words: host names, paths, versions (nas.lan, /srv, v1.2).
-		return !(unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune(".-/:_", r))
-	})
 	var kept []string
-	for _, w := range words {
-		w = strings.Trim(w, ".-/:_")
-		if w == "" || stateWords[w] {
-			continue
+	for _, w := range words(s) {
+		if !stateWords[w] {
+			kept = append(kept, w)
 		}
-		kept = append(kept, w)
 	}
 	return strings.Join(kept, " ")
+}
+
+// words splits a text into lower-case words, without Markdown, emoji nor
+// punctuation.
+func words(s string) []string {
+	var out []string
+	for w := range strings.FieldsFuncSeq(strings.ToLower(s), func(r rune) bool {
+		// Kept inside words: host names, paths, versions (nas.lan, /srv, v1.2).
+		return !(unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune(".-/:_", r))
+	}) {
+		if w = strings.Trim(w, ".-/:_"); w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
 }

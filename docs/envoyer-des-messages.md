@@ -78,7 +78,7 @@ ou un embed.
 | `content` | texte | Corps du message, en [Markdown](formatage.md#markdown) | 20 000 caractères |
 | `embeds` | liste | Blocs riches façon Discord, voir [Embeds](formatage.md#embeds) | 10 embeds |
 | `priority` | `silent`, `normal`, `urgent` | Force de la notification, voir plus bas | `normal` par défaut |
-| `tone` | `success`, `info`, `warning`, `error` | Teinte du message dans la liste | aucune par défaut |
+| `tone` | `success`, `info`, `warning`, `error`, `auto` | Teinte du message dans la liste ; `auto`, voir [Messages liés](#messages-liés) | aucune par défaut |
 | `sender` | texte | Nom de l'expéditeur, affiché au-dessus du message | 80 caractères |
 | `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, ou une URL d'image | |
 | `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
@@ -126,6 +126,12 @@ le nouveau message **remplace** les précédents de même clé dans le salon.
   notification commence par « Rétabli après 12 min ». Pense donc
   à `--tone success` sur le message de retour à la normale ; pour un
   webhook Discord, un embed vert suffit.
+- `tone` à `auto` laisse Héraut décider : le message prend la tonalité
+  `success` s'il remplace un message du fil **et** annonce un retour à
+  la normale (*up*, *resolved*, *recovered*, *below*, *rétabli*…, sans
+  mot d'alerte comme *down*, *above*, *exceeded*). Sinon, tout se passe
+  comme sans tonalité : couleur de l'embed, puis valeur du token. Une
+  alerte répétée reste donc une alerte.
 - La notification de l'ancien disparaît, dans l'app Android comme dans le
   navigateur : seule celle du nouveau reste.
 - La clé est propre au salon, pas au token : deux scripts peuvent
@@ -276,6 +282,7 @@ grise, sombre ou violette n'en donne pas.
 | `?channel=SLUG` | Autre salon que celui du token, s'il y est autorisé |
 | `?priority=silent\|normal\|urgent` | Priorité du message |
 | `?tone=success\|info\|warning\|error` | Tonalité, à la place de celle de la couleur |
+| `?tone=auto` | `success` pour le message qui résout l'alerte de son fil, voir [Messages liés](#messages-liés) ; pour les outils dont le retour à la normale n'a pas de couleur |
 | `?thread=CLÉ` | [Fil](#messages-liés) à clé fixe |
 | `?thread_from=…` | Fil dont la clé est lue dans le message, voir ci-dessous |
 | `?wait=true` | Répond `200` avec le message créé, au lieu de `204` |
@@ -298,7 +305,8 @@ lire, dans chaque message, ce qui est surveillé :
 | `content` | tout le texte |
 
 Les mots qui disent l'état (*down*, *up*, *resolved*, *triggered*,
-*healthy*, *en panne*, *rétabli*…), les emojis et la ponctuation sont
+*healthy*, *above*, *below*, *threshold*, *exceeded*, *en panne*,
+*rétabli*…), les emojis et la ponctuation sont
 retirés : « ❌ Your service NAS went down » et « ✅ Your service NAS is
 up! » donnent la même clé, `nas`. Sans rien de lisible, le message reste
 seul.
@@ -309,6 +317,7 @@ Exemples, à vérifier sur un premier message de ton outil :
 |---|---|
 | Gatus | `?thread_from=bold` (le nom du point de contrôle est en gras) |
 | Uptime Kuma | `?thread_from=field:Service%20Name` |
+| Beszel | `?thread_from=title&tone=auto` (« … above threshold » puis « … below threshold ») |
 
 ## Format Gotify (migration)
 

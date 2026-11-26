@@ -207,16 +207,42 @@ type submission struct {
 	extras    json.RawMessage
 	dedupeKey string
 	threadKey string
+	// stateText is where tone=auto looks for "resolved", "up"...: the text
+	// the thread key comes from, else the titles and texts.
+	stateText string
+}
+
+// ToneAuto asks for the tone success when the message resolves an alert of
+// its thread (see accept).
+const ToneAuto = "auto"
+
+// recoveryText is the text tone=auto reads.
+func (sub *submission) recoveryText() string {
+	if sub.stateText != "" {
+		return sub.stateText
+	}
+	parts := []string{sub.title, sub.content}
+	if len(sub.embeds) > 0 {
+		parts = append(parts, sub.embeds[0].Title, sub.embeds[0].Description)
+	}
+	return strings.Join(parts, "\n")
 }
 
 // accept validates a submission, checks that the token may post to the
 // requested channel, and stores the message.
 func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submission) (store.Created, store.Channel, *apiError) {
+	// tone=auto: success if the message resolves the alert it supersedes
+	// (the store knows); otherwise as without a tone.
+	auto := sub.tone == ToneAuto
+	if auto {
+		sub.tone = ""
+	}
 	sub.applyDefaults(tok.Defaults)
 	nm, verr := sub.validate()
 	if verr != nil {
 		return store.Created{}, store.Channel{}, errInvalid(verr)
 	}
+	nm.ResolveTone = auto && nm.ThreadKey != "" && announcesRecovery(sub.recoveryText())
 	ch, aerr := h.resolveChannel(ctx, tok, sub.channel)
 	if aerr != nil {
 		return store.Created{}, store.Channel{}, aerr
@@ -306,7 +332,7 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 		return store.NewMessage{}, invalid("priority", "must be silent, normal or urgent")
 	}
 	if !store.ValidTone(sub.tone) {
-		return store.NewMessage{}, invalid("tone", "must be success, info, warning or error")
+		return store.NewMessage{}, invalid("tone", "must be success, info, warning, error or auto")
 	}
 	for _, err := range []*validationError{
 		checkLen("title", sub.title, maxTitle),

@@ -22,6 +22,10 @@ func TestDeriveThreadKey(t *testing.T) {
 		{"title from content", "title", "Backup failed\nmore", nil, "backup"},
 		{"french", "title", "", embed("Serveur web en panne", ""), "serveur web"},
 		{"author", "author", "", []Embed{{Title: "x", Author: &EmbedAuthor{Name: "Sonarr"}}}, "sonarr"},
+		// Beszel style: the threshold words change, the subject stays.
+		{"beszel above", "title", "", embed("Disk usage above threshold on nas", ""), "disk usage on nas"},
+		{"beszel below", "title", "", embed("Disk usage below threshold on nas", ""), "disk usage on nas"},
+		{"exceeded", "title", "CPU threshold exceeded on nas", nil, "cpu on nas"},
 		{"nothing", "bold", "no bold here", nil, ""},
 		{"only state words", "title", "", embed("Resolved", ""), ""},
 	}
@@ -37,5 +41,23 @@ func TestDeriveThreadKey(t *testing.T) {
 	}
 	if _, err := DeriveThreadKey("color", "", nil); err == nil {
 		t.Error("unknown spec accepted")
+	}
+}
+
+func TestAnnouncesRecovery(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Disk usage below threshold on nas":                           true,
+		"Disk usage above threshold on nas":                           false,
+		"✅ Your service NAS is up! ✅":                                 true,
+		"❌ Your service NAS went down. ❌":                             false,
+		"An alert for **core/nas** has been resolved after passing":   true,
+		"An alert for **core/nas** has been triggered due to failing": false,
+		"Serveur web rétabli":                                         true,
+		"Disk usage on nas":                                           false,
+		"Back up failed":                                              false,
+	} {
+		if got := announcesRecovery(text); got != want {
+			t.Errorf("announcesRecovery(%q) = %v, want %v", text, got, want)
+		}
 	}
 }
