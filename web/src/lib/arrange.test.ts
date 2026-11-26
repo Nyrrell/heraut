@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrange, unchanged } from "./arrange";
+import { arrange, categoryIds, move, sameOrder, unchanged } from "./arrange";
 import type { Group } from "./model";
 import type { Category, ChannelState } from "./types";
 
@@ -23,6 +23,13 @@ describe("arrange", () => {
     expect(arrange(groups, 3, 20, 0)).toEqual([3]);
     expect(arrange(groups, 3, null, 1)).toEqual([1, 3]);
     expect(arrange(groups, 3, null, 99)).toEqual([1, 3]);
+  });
+  it("moves categories", () => {
+    expect(categoryIds(groups)).toEqual([10, 20]);
+    expect(move([10, 20, 30], 30, 0)).toEqual([30, 10, 20]); // to the top
+    expect(move([10, 20, 30], 10, 3)).toEqual([20, 30, 10]); // to the end
+    expect(move([10, 20, 30], 10, 1)).toEqual([10, 20, 30]); // where it was
+    expect(sameOrder(move([10, 20, 30], 20, 2), [10, 20, 30])).toBe(true);
   });
   it("tells an order that does not change", () => {
     expect(unchanged(groups, 10, [2, 3, 4])).toBe(true);

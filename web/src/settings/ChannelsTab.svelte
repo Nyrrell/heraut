@@ -189,7 +189,7 @@
         {:else}
           <div class="item">
             <div class="main">
-              <div class="name">{c.name} {#if c.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}</div>
+              <div class="name">{c.name} {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; elle se range en la faisant glisser dans la barre latérale">fichier</span>{/if}</div>
               <div class="meta">
                 position {c.position} · {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
               </div>

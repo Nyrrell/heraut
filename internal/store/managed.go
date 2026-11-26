@@ -10,8 +10,9 @@ import (
 // Items declared in a file ("heraut admin apply") are managed: the web
 // client and the API refuse to change them, the file is their source of
 // truth. Channels are the exception: only their slug is locked, and apply
-// keeps what was changed in the app (ChannelApplied). These functions
-// serve the apply command.
+// keeps what was changed in the app (ChannelApplied). Categories can still
+// be reordered (ArrangeCategories), and apply keeps that order the same
+// way (CategoryApplied). These functions serve the apply command.
 
 // Kinds of managed items.
 const (
@@ -58,6 +59,11 @@ func (s *Store) SetManaged(ctx context.Context, kind string, id int64, managed b
 		// it takes the file's values.
 		if kind == ManagedChannel && !managed {
 			if _, err := tx.ExecContext(ctx, "UPDATE channels SET applied = NULL WHERE id = ?", id); err != nil {
+				return err
+			}
+		}
+		if kind == ManagedCategory && !managed {
+			if _, err := tx.ExecContext(ctx, "UPDATE categories SET applied_position = NULL WHERE id = ?", id); err != nil {
 				return err
 			}
 		}
@@ -154,5 +160,27 @@ func (s *Store) ChannelApplied(ctx context.Context, id int64) (string, error) {
 // never see them: no event.
 func (s *Store) SetChannelApplied(ctx context.Context, id int64, applied string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE channels SET applied = ? WHERE id = ?", nullString(applied), id)
+	return err
+}
+
+// CategoryApplied returns the position the last apply wrote for a
+// category; nil if none.
+func (s *Store) CategoryApplied(ctx context.Context, id int64) (*int, error) {
+	var v sql.NullInt64
+	err := s.db.QueryRowContext(ctx, "SELECT applied_position FROM categories WHERE id = ?", id).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("category %d: %w", id, ErrNotFound)
+	}
+	if err != nil || !v.Valid {
+		return nil, err
+	}
+	p := int(v.Int64)
+	return &p, nil
+}
+
+// SetCategoryApplied records the position an apply wrote for a category
+// (nil: none). Clients never see it: no event.
+func (s *Store) SetCategoryApplied(ctx context.Context, id int64, position *int) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE categories SET applied_position = ? WHERE id = ?", position, id)
 	return err
 }

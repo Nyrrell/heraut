@@ -48,8 +48,10 @@ import (
 // read-only in the web client. Declared channels stay editable but for
 // their slug: apply changes a channel's field only when the file changed
 // it since the last apply (or on the first), so that what was changed in
-// the app stays until the file says otherwise. A channel's position is
-// the file's only if written. Items are matched by category name, channel
+// the app stays until the file says otherwise. Declared categories can
+// still be reordered in the app. The position of a channel or category is
+// the file's only if written, and kept the same way; a new one without it
+// gets its rank in the file. Items are matched by category name, channel
 // slug and token name; existing ones are adopted. A managed item missing
 // from the file is released (manageable by hand again), or deleted with
 // --prune. The other items are left alone.
@@ -293,9 +295,28 @@ func (a *applier) categories(ctx context.Context, want []applyCategory) (map[str
 			if err := a.manage(ctx, store.ManagedCategory, c.ID, false, true); err != nil {
 				return nil, err
 			}
+			if err := a.st.SetCategoryApplied(ctx, c.ID, w.Position); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		c := have[j]
+		var last *int
+		if c.Managed {
+			if last, err = a.st.CategoryApplied(ctx, c.ID); err != nil {
+				return nil, err
+			}
+		}
+		// The file's position only if written, and changed since the last
+		// apply (or never applied): a category moved in the app stays.
+		pos = c.Position
+		if w.Position != nil {
+			if !c.Managed || !eqPtr(last, w.Position) {
+				pos = *w.Position
+			} else if c.Position != *w.Position {
+				a.report("=", "category", name, "kept as changed in the app: position")
+			}
+		}
 		changed := c.Position != pos
 		if changed {
 			if _, err := a.st.UpdateCategory(ctx, c.ID, name, pos); err != nil {
@@ -309,6 +330,11 @@ func (a *applier) categories(ctx context.Context, want []applyCategory) (map[str
 		}
 		if err := a.manage(ctx, store.ManagedCategory, c.ID, c.Managed, changed); err != nil {
 			return nil, err
+		}
+		if !eqPtr(last, w.Position) {
+			if err := a.st.SetCategoryApplied(ctx, c.ID, w.Position); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return ids, nil

@@ -191,6 +191,65 @@ channels:
 	}
 }
 
+// TestApplyKeepsCategoryOrder: declared categories moved in the app stay
+// where they were put, until the file writes and changes their position.
+func TestApplyKeepsCategoryOrder(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	file := "categories:\n  - name: Infra\n  - name: Maison\n  - name: Perso\n"
+	c.apply(file)
+	order := func() string {
+		st := c.store()
+		defer st.Close()
+		cats, _ := st.Categories(ctx)
+		var names []string
+		for _, x := range cats {
+			names = append(names, x.Name)
+		}
+		return strings.Join(names, ",")
+	}
+	if o := order(); o != "Infra,Maison,Perso" {
+		t.Fatalf("created = %s", o)
+	}
+	st := c.store()
+	cats, _ := st.Categories(ctx)
+	if err := st.ArrangeCategories(ctx, []int64{cats[2].ID, cats[0].ID, cats[1].ID}); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	// Without positions in the file, the app's order stays.
+	if out := c.apply(file); !strings.Contains(out, "0 updated") {
+		t.Errorf("apply:\n%s", out)
+	}
+	if o := order(); o != "Perso,Infra,Maison" {
+		t.Errorf("after apply = %s", o)
+	}
+
+	// The file writes a position: it follows the file, once.
+	file2 := strings.Replace(file, "- name: Perso", "- name: Perso\n    position: 5", 1)
+	if out := c.apply(file2); !strings.Contains(out, "~ category Perso: position") {
+		t.Errorf("apply 2:\n%s", out)
+	}
+	if o := order(); o != "Infra,Maison,Perso" {
+		t.Errorf("after apply 2 = %s", o)
+	}
+	st = c.store()
+	perso, _ := st.CategoryByName(ctx, "Perso")
+	infra, _ := st.CategoryByName(ctx, "Infra")
+	maison, _ := st.CategoryByName(ctx, "Maison")
+	if err := st.ArrangeCategories(ctx, []int64{perso.ID, infra.ID, maison.ID}); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	if out := c.apply(file2); !strings.Contains(out, "= category Perso: kept as changed in the app: position") {
+		t.Errorf("apply 3:\n%s", out)
+	}
+	if o := order(); o != "Perso,Infra,Maison" {
+		t.Errorf("after apply 3 = %s", o)
+	}
+}
+
 func TestApplyRejects(t *testing.T) {
 	c := newCLI(t)
 	for _, tc := range []struct{ yaml, err string }{

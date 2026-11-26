@@ -199,6 +199,10 @@ class App {
 
   #apply(seq: number, ev: HerautEvent): void {
     const shown = this.current;
+    if (seq > this.state.seq) {
+      if (ev.type === "message.deleted") this.removed = { channel: ev.data.channel_id, id: ev.data.id };
+      if (ev.type === "channel.pruned") this.removed = { channel: ev.data.channel_id, upTo: ev.data.up_to_id };
+    }
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
     // The open channel was merged into another: show that one.
     if (ev.type === "channel.deleted" && ev.data.merged_into !== undefined && shown?.id === ev.data.channel_id) {
@@ -353,6 +357,10 @@ class App {
   // goes back to.
   peek = $state(false);
   lastPath = $state("");
+
+  // The last messages removed (deleted, or pruned by retention), for the
+  // thread panel: its messages are not all in the channel's list.
+  removed = $state<{ channel: number; id?: number; upTo?: number } | null>(null);
 
   // markRead moves the read marker to the channel's last message. Other
   // devices learn it through the channel.read event.

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -208,5 +209,45 @@ func TestArrangeChannels(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+func TestArrangeCategories(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	a, _ := s.CreateCategory(ctx, "A", 0)
+	b, _ := s.CreateCategory(ctx, "B", 1)
+	c, _ := s.CreateCategory(ctx, "C", 2)
+	if err := s.SetManaged(ctx, ManagedCategory, c.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	seq, _ := s.CurrentSeq(ctx)
+
+	// c (declared) goes first; a and b follow, a's position changes.
+	if err := s.ArrangeCategories(ctx, []int64{c.ID, b.ID, a.ID}); err != nil {
+		t.Fatal(err)
+	}
+	cats, _ := s.Categories(ctx)
+	var names []string
+	for _, x := range cats {
+		names = append(names, x.Name)
+	}
+	if strings.Join(names, ",") != "C,B,A" {
+		t.Errorf("order = %v", names)
+	}
+	if evs, _ := s.EventsSince(ctx, seq, 10); len(evs) != 2 {
+		t.Errorf("%d events, want 2 (c and a moved, b stayed at 1)", len(evs))
+	}
+	for name, err := range map[string]error{
+		"twice":   s.ArrangeCategories(ctx, []int64{a.ID, a.ID, b.ID}),
+		"missing": s.ArrangeCategories(ctx, []int64{a.ID, b.ID, 999}),
+		"partial": s.ArrangeCategories(ctx, []int64{a.ID, b.ID}),
+	} {
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+	if cats, _ := s.Categories(ctx); cats[0].ID != c.ID {
+		t.Error("a refused arrangement changed the order")
 	}
 }

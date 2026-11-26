@@ -3,16 +3,16 @@
   // channel: all its messages, oldest first, loaded from the server. Full
   // screen on a phone. Opened at /c/<slug>/t/<id>; the message <id> is
   // highlighted unless it is the latest.
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { dayLabel, duration, sameDay } from "../lib/format";
   import { outage } from "../lib/model";
-  import { channelPath } from "../lib/router";
+  import { channelPath, threadPath } from "../lib/router";
   import type { ChannelState, Message } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
-  import { swipe } from "../lib/swipe";
-  import { cubicOut } from "svelte/easing";
+  import { PHONE, swipe } from "../lib/swipe";
+  import { cubicIn, cubicOut } from "svelte/easing";
 
   let { channel, id }: { channel: ChannelState; id: number } = $props();
 
@@ -67,6 +67,23 @@
     void load();
   });
 
+  // A message of the thread was deleted (or pruned): it goes, even when
+  // the channel had not loaded it. If the link pointed to it, it points to
+  // the latest one left; with none left, the thread closes.
+  $effect(() => {
+    const r = app.removed;
+    if (!r || r.channel !== channel.id) return;
+    untrack(() => {
+      if (!messages) return;
+      const gone = (mid: number) => mid === r.id || (r.upTo !== undefined && mid <= r.upTo);
+      if (!messages.some((m) => gone(m.id))) return;
+      messages = messages.filter((m) => !gone(m.id));
+      const last = messages.at(-1);
+      if (!last) close();
+      else if (gone(id)) app.replace(threadPath(channel.slug, last.id));
+    });
+  });
+
   // Show the message the link points to, else the latest.
   let placed = 0;
   $effect(() => {
@@ -83,10 +100,19 @@
   });
 
   // The panel slides in from the right (over the channel on a phone),
-  // unless the system asks for less motion.
+  // unless the system asks for less motion. On a phone it slides out the
+  // same way, unless a swipe already took it out. (On a wider screen the
+  // channel takes the room back at once: the panel just goes.)
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const slide = (t: number) => `transform: translateX(${(1 - t) * 100}%)`;
   function slideIn(_node: Element) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return { duration: 0 };
-    return { duration: 220, easing: cubicOut, css: (t: number) => `transform: translateX(${(1 - t) * 100}%)` };
+    if (reduced()) return { duration: 0 };
+    return { duration: 220, easing: cubicOut, css: slide };
+  }
+  let swiped = false;
+  function slideOut(_node: Element) {
+    if (swiped || reduced() || !matchMedia(PHONE).matches) return { duration: 0 };
+    return { duration: 180, easing: cubicIn, css: slide };
   }
 
   function close(): void {
@@ -105,7 +131,8 @@
   class="thread-panel"
   aria-label="Fil"
   in:slideIn|global
-  use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: close, onEnd: () => {} }}
+  out:slideOut
+  use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: () => ((swiped = true), close()), onEnd: () => {} }}
 >
   <header>
     <button class="back" onclick={close} aria-label="Retour au salon">‹</button>

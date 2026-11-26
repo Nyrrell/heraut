@@ -379,6 +379,18 @@ func TestManagedReadOnly(t *testing.T) {
 	}
 	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":null,"channels":[]}`, 400)
 	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":999,"channels":[1]}`, 404)
+
+	// Categories too, a declared one included; every one must be listed.
+	maison := e.call("POST", "/api/v1/categories", `{"name":"Maison"}`, 201)["category"].(map[string]any)
+	if err := e.st.SetManaged(ctx, store.ManagedCategory, int64(cat["id"].(float64)), true); err != nil {
+		t.Fatal(err)
+	}
+	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v,%v]}`, maison["id"], cat["id"]), 204)
+	if cats, _ := e.st.Categories(ctx); cats[0].Name != "Maison" || cats[1].Name != "Infra" {
+		t.Errorf("categories after arranging = %+v", cats)
+	}
+	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v]}`, maison["id"]), 400)
+	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v,999]}`, maison["id"]), 404)
 	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
 	for _, c := range list {
 		if c := c.(map[string]any); c["id"] == float64(e.a.ID) && c["managed"] != true {

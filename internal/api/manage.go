@@ -21,6 +21,7 @@ const maxManageBody = 16 << 10
 func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/categories", h.handleCategories)
 	route("POST /api/v1/categories", h.handleCreateCategory)
+	route("PUT /api/v1/categories/arrangement", h.handleArrangeCategories)
 	route("PATCH /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleUpdateCategory))
 	route("DELETE /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleDeleteCategory))
 
@@ -151,6 +152,22 @@ func (h *Handler) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"category": c})
+}
+
+// handleArrangeCategories reorders the categories (dragged in the
+// sidebar): {"categories": [ids…]}, every one of them. Declared ones too.
+func (h *Handler) handleArrangeCategories(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Categories []int64 `json:"categories"`
+	}
+	if !decodeBody(w, r, &b) {
+		return
+	}
+	if err := h.store.ArrangeCategories(r.Context(), b.Categories); err != nil {
+		h.change(w, "category", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) handleDeleteCategory(w http.ResponseWriter, r *http.Request) {

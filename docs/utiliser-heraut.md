@@ -53,8 +53,9 @@ la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 
 **Voir le fil** l'ouvre à côté du salon, ou en plein écran sur
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
-ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct.
-✕, Échap ou **Fermer**, sur le même bouton, le ferment. Le fil a sa propre
+ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct,
+suppressions comprises. ✕, Échap ou **Fermer**, sur le même bouton, le
+ferment ; sur téléphone, il repart vers la droite, comme il est venu. Le fil a sa propre
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 (notification, recherche) ouvre le fil sur ce message.
 
@@ -120,6 +121,11 @@ appuyé dessus un instant, puis glisse. Pour le sortir de toute catégorie,
 dépose-le parmi les salons sans catégorie, en tête (ou sur **Sans
 catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
 
+Une **catégorie** se range de la même façon : glisse son titre, et elle
+se place, avec ses salons, avant la catégorie au-dessus de laquelle tu la
+lâches (ou en dernier, sous la dernière). Un clic sur le titre, sans
+glisser, replie toujours la catégorie.
+
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur
 (`heraut admin channel merge`, voir le [README](../README.md#administration)) :
 les messages de l'un passent dans l'autre, avec leur date, et ses non-lus
@@ -162,8 +168,10 @@ fichier appliqué par l'administrateur (`heraut admin apply`, voir le
   qui est changé ici reste, tant que le fichier ne change pas le même
   réglage ; s'il le change, c'est la valeur du fichier qui s'applique. Il
   ne se supprime qu'en le retirant du fichier.
-- Une **catégorie** ou un **token** est en lecture seule : il se modifie
-  dans le fichier.
+- Une **catégorie** se range dans la barre latérale comme les autres ;
+  le reste (son nom) se modifie dans le fichier. Son ordre reste celui
+  choisi ici, tant que le fichier ne change pas sa position.
+- Un **token** est en lecture seule : il se modifie dans le fichier.
 
 Les réglages de notification par appareil restent libres.
 

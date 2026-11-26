@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -158,6 +159,51 @@ func (s *Store) RenameDevice(ctx context.Context, id int64, name string) error {
 			return fmt.Errorf("device %d: %w", id, ErrNotFound)
 		}
 		return audit(ctx, tx, s.nowMs(), "device.renamed", fmt.Sprintf("device=%d name=%q", id, name))
+	})
+}
+
+// ArrangeCategories puts the categories in this order: their positions
+// become 0, 1, 2… The list must hold every category, once. Categories
+// declared in a file can be arranged too.
+func (s *Store) ArrangeCategories(ctx context.Context, ids []int64) error {
+	seen := map[int64]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return fmt.Errorf("%w: category %d listed twice", ErrInvalid, id)
+		}
+		seen[id] = true
+	}
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
+		var n int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM categories").Scan(&n); err != nil {
+			return err
+		}
+		now := s.nowMs()
+		for pos, id := range ids {
+			var c Category
+			err := tx.QueryRowContext(ctx, "SELECT id, name, position, managed FROM categories WHERE id = ?", id).
+				Scan(&c.ID, &c.Name, &c.Position, &c.Managed)
+			if errors.Is(err, sql.ErrNoRows) {
+				return fmt.Errorf("category %d: %w", id, ErrNotFound)
+			}
+			if err != nil {
+				return err
+			}
+			if c.Position == pos {
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE categories SET position = ? WHERE id = ?", pos, id); err != nil {
+				return err
+			}
+			c.Position = pos
+			if _, err := appendEvent(ctx, tx, now, EventCategoryUpdated, map[string]any{"category": c}); err != nil {
+				return err
+			}
+		}
+		if len(ids) != n {
+			return fmt.Errorf("%w: %d categories listed, %d exist", ErrInvalid, len(ids), n)
+		}
+		return audit(ctx, tx, now, "categories.arranged", fmt.Sprintf("categories=%v", ids))
 	})
 }
 
