@@ -15,6 +15,7 @@ import type {
   PayloadMode,
   ReadState,
   Token,
+  TimelineDay,
   TokenFields,
   Transport,
 } from "./types";
@@ -86,6 +87,12 @@ export const api = {
   senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
   // force moves the marker back too ("mark as unread").
+  // Messages per day of a channel, in this browser's days (date scroller).
+  timeline: (channelId: number) =>
+    request<{ days: TimelineDay[] }>(
+      "GET",
+      `/api/v1/channels/${channelId}/timeline?tz=${-new Date().getTimezoneOffset()}`,
+    ),
   markRead: (channelId: number, lastReadId: number, force = false) =>
     request<ReadState>("PUT", `/api/v1/channels/${channelId}/read`, {
       last_read_id: lastReadId,

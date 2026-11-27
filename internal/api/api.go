@@ -59,6 +59,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, h.auth.Require(fn)) }
 	route("GET /api/v1/bootstrap", h.handleBootstrap)
 	route("GET /api/v1/channels/{id}/messages", h.handleChannelMessages)
+	route("GET /api/v1/channels/{id}/timeline", h.handleTimeline)
 	route("GET /api/v1/messages/{id}", h.handleMessage)
 	route("GET /api/v1/messages/{id}/thread", h.handleThread)
 	route("GET /api/v1/search", h.handleSearch)
@@ -177,6 +178,31 @@ func (h *Handler) handleChannelMessages(w http.ResponseWriter, r *http.Request) 
 		msgs = []store.Message{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"messages": msgs, "more": more})
+}
+
+// handleTimeline returns the number of messages per day of a channel
+// (?tz=<UTC offset in minutes>, the client's days), for its date scroller.
+func (h *Handler) handleTimeline(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", "channel not found")
+		return
+	}
+	tz := 0
+	if v := r.URL.Query().Get("tz"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < -14*60 || n > 14*60 {
+			writeError(w, http.StatusBadRequest, "invalid_request", "tz must be a UTC offset in minutes")
+			return
+		}
+		tz = n
+	}
+	days, err := h.store.Timeline(r.Context(), id, tz)
+	if err != nil {
+		h.fail(w, "channel", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days})
 }
 
 func (h *Handler) handleMessage(w http.ResponseWriter, r *http.Request) {

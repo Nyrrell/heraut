@@ -35,6 +35,19 @@ nouveaux arrivent en direct. Ils sont marqués comme lus quand tu arrives en
 bas de la liste, la page étant visible. Lire un salon sur un appareil
 retire aussi ses notifications de l'app Android.
 
+Un salon qui couvre plusieurs jours a un **ascenseur des dates**, qui
+représente tout son historique, même ce qui n'est pas encore chargé :
+chaque jour y occupe une hauteur à la mesure de son nombre de messages,
+avec les mois (ou les jours, sur moins de trois mois) et un point par jour.
+
+- Sur ordinateur, il remplace la barre de défilement, à droite du salon ;
+  un trait indique où tu en es. Au survol, une bulle donne la date et le
+  nombre de messages ; un clic, ou un glisser puis relâcher, mène au début
+  de ce jour. Tout en bas, il ramène aux derniers messages.
+- Sur téléphone, une poignée apparaît pendant le défilement, sur le bord
+  droit : fais-la glisser pour voir les dates, relâche pour aller au jour
+  choisi.
+
 Actions sur un message, au survol sur ordinateur ou par un appui long sur
 téléphone :
 

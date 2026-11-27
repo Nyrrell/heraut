@@ -377,3 +377,40 @@ func (s *Store) Prune(ctx context.Context) (PruneResult, error) {
 	})
 	return res, err
 }
+
+// TimelineDay is one day of a channel's history: its date (in the
+// client's time zone), how many messages it has and its first one.
+type TimelineDay struct {
+	Date    string `json:"date"`
+	Count   int    `json:"count"`
+	FirstID int64  `json:"first_id"`
+}
+
+// Timeline counts a channel's messages per day, oldest first, for the
+// date scroller of the client. offsetMinutes is the client's UTC offset
+// (+60 in Paris in winter): days are its days.
+func (s *Store) Timeline(ctx context.Context, channelID int64, offsetMinutes int) ([]TimelineDay, error) {
+	if _, err := s.ChannelByID(ctx, channelID); err != nil {
+		return nil, err
+	}
+	const dayMs = 24 * 60 * 60 * 1000
+	offset := int64(offsetMinutes) * 60 * 1000
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT (created_at + ?) / ? AS d, COUNT(*), MIN(id)
+		FROM messages WHERE channel_id = ? GROUP BY d ORDER BY d`, offset, dayMs, channelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []TimelineDay{}
+	for rows.Next() {
+		var d int64
+		var day TimelineDay
+		if err := rows.Scan(&d, &day.Count, &day.FirstID); err != nil {
+			return nil, err
+		}
+		day.Date = time.UnixMilli(d * dayMs).UTC().Format(time.DateOnly)
+		out = append(out, day)
+	}
+	return out, rows.Err()
+}

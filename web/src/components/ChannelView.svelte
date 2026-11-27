@@ -8,6 +8,7 @@
   import MessageItem from "./MessageItem.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
   import ThreadSummary from "./ThreadSummary.svelte";
+  import DateRail from "./DateRail.svelte";
   import { channelPath, threadPath } from "../lib/router";
 
   let { channel }: { channel: ChannelState } = $props();
@@ -61,6 +62,27 @@
       await tick();
     }
     toBottom();
+  }
+
+  // The date scroller: to the first message of a day (or the first shown
+  // after it, the earlier ones of a thread being folded), loaded around it
+  // when it is not, with its day's line at the top.
+  async function jumpTo(id: number | null) {
+    if (!scroller) return;
+    if (id === null) return jump();
+    if (!cm?.messages.some((m) => m.id === id)) {
+      await app.reveal(channel.id, id);
+      await tick();
+    }
+    if (!scroller) return;
+    const el = [...scroller.querySelectorAll<HTMLElement>("article.message")].find((e) => Number(e.id.slice(1)) >= id);
+    if (!el) return;
+    let top: HTMLElement = el;
+    for (let p = el.previousElementSibling; p && !p.matches("article"); p = p.previousElementSibling) {
+      if (p instanceof HTMLElement && p.matches(".day, .unread-line")) top = p;
+    }
+    scroller.scrollTop += top.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
+    onScroll();
   }
 
   // A link to a message that is not loaded (search result, old link):
@@ -186,6 +208,7 @@
       </button>
     </header>
 
+    <div class="scroll-area">
     <div class="scroller" bind:this={scroller} onscroll={onScroll}>
       {#if !cm}
         <p class="hint">Chargement…</p>
@@ -221,6 +244,14 @@
           <p class="hint">Chargement des messages plus récents…</p>
         {/if}
       {/if}
+    </div>
+    <DateRail
+      channelId={channel.id}
+      version="{channel.last_message_id}:{cm?.messages.length ?? 0}"
+      {scroller}
+      atBottom={atBottom && !cm?.newer}
+      jump={(id) => void jumpTo(id)}
+    />
     </div>
 
     {#if !atBottom || cm?.newer}
@@ -326,8 +357,23 @@
     background: var(--bg-active);
     box-shadow: inset 3px 0 0 var(--accent);
   }
+  /* The messages, and the date scroller beside them. */
+  .scroll-area {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  /* On a computer, the date scroller replaces the scrollbar. */
+  .scroll-area:has(:global(.rail.shown:not(.touch))) .scroller {
+    scrollbar-width: none;
+  }
+  .column:has(:global(.rail.shown:not(.touch))) .jump {
+    right: calc(58px + 1rem);
+  }
   .scroller {
     flex: 1;
+    min-width: 0;
     overflow-y: auto;
     overflow-anchor: none;
   }

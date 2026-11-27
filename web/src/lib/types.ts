@@ -226,3 +226,10 @@ export const EVENT_TYPES: EventType[] = [
   "category.deleted",
   "settings.updated",
 ];
+
+// One day of a channel's history (GET /channels/{id}/timeline).
+export interface TimelineDay {
+  date: string; // YYYY-MM-DD, in the browser's time zone
+  count: number;
+  first_id: number;
+}

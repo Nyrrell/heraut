@@ -304,3 +304,40 @@ func TestPrune(t *testing.T) {
 		t.Errorf("events left = %v", left)
 	}
 }
+
+func TestTimeline(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A"})
+	ids := addMessages(t, s, ch.ID, 4)
+	// 25 Nov 23:30 UTC, 26 Nov 00:30 UTC, twice 26 Nov 10:00 UTC.
+	at := []string{"2026-11-25T23:30:00Z", "2026-11-26T00:30:00Z", "2026-11-26T10:00:00Z", "2026-11-26T10:00:00Z"}
+	for i, id := range ids {
+		ts, _ := time.Parse(time.RFC3339, at[i])
+		if _, err := s.db.Exec("UPDATE messages SET created_at = ? WHERE id = ?", ts.UnixMilli(), id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tests := []struct {
+		tz   int
+		want string
+	}{
+		{0, fmt.Sprintf("[{2026-11-25 1 %d} {2026-11-26 3 %d}]", ids[0], ids[1])},
+		// Paris in winter: 23:30 UTC is already the 26th.
+		{60, fmt.Sprintf("[{2026-11-26 4 %d}]", ids[0])},
+		// New York: 00:30 UTC is still the 25th.
+		{-300, fmt.Sprintf("[{2026-11-25 2 %d} {2026-11-26 2 %d}]", ids[0], ids[2])},
+	}
+	for _, tt := range tests {
+		days, err := s.Timeline(ctx, ch.ID, tt.tz)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprint(days); got != tt.want {
+			t.Errorf("tz %d: %s; want %s", tt.tz, got, tt.want)
+		}
+	}
+	if _, err := s.Timeline(ctx, 999, 0); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown channel: %v", err)
+	}
+}
