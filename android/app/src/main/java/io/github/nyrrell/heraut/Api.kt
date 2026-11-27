@@ -105,6 +105,30 @@ object Api {
         }
     }
 
+    /**
+     * PUT /api/v1/channels/{id}/read: the channel is read up to a message
+     * (never backwards). Returns null when it succeeded, else why not.
+     * Blocking: call off the main thread.
+     */
+    fun markRead(server: String, token: String, cid: Long, mid: Long): String? {
+        val body = JSONObject().put("last_read_id", mid).toString().toRequestBody(json)
+        val req = Request.Builder().url("$server/api/v1/channels/$cid/read").put(body)
+            .header("Authorization", "Bearer $token").header("User-Agent", USER_AGENT).build()
+        return try {
+            http.newCall(req).execute().use { res ->
+                if (res.code == 200) return null
+                val o = try {
+                    JSONObject(res.body?.string().orEmpty())
+                } catch (_: Exception) {
+                    JSONObject()
+                }
+                o.optJSONObject("error")?.optString("message")?.ifEmpty { null } ?: "HTTP ${res.code}"
+            }
+        } catch (_: IOException) {
+            "serveur injoignable"
+        }
+    }
+
     /** POST /api/v1/native/unpair: revokes this device. Errors are ignored. */
     fun unpair(server: String, token: String) {
         val req = Request.Builder().url("$server/api/v1/native/unpair")

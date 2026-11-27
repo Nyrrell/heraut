@@ -100,12 +100,17 @@ class Notifier(private val context: Context) {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setGroup(group)
             .setContentIntent(open(url, mid.toInt()))
+        var buttons = 0
         p.optJSONArray("ac")?.let { ac ->
             for (k in 0 until minOf(ac.length(), 3)) {
                 val a = ac.optJSONObject(k) ?: continue
                 builder.addAction(action(a, mid, url, k))
+                buttons++
             }
         }
+        // Android shows three buttons at most: the message's own come first,
+        // "mark as read" takes a slot left free.
+        if (buttons < 3) builder.addAction(markRead(mid, cid, url))
         nm.notify(TAG_MESSAGE, mid.toInt(), builder.build())
 
         // Group summary: Android shows the channel's messages under it.
@@ -152,6 +157,22 @@ class Notifier(private val context: Context) {
             )
         }
         return Notification.Action.Builder(null, label, pi).build()
+    }
+
+    /**
+     * "Marquer comme lu": the channel is read up to this message (ReadReceiver),
+     * which also removes the older notifications of the channel.
+     */
+    private fun markRead(mid: Long, cid: Long, url: String): Notification.Action {
+        val pi = PendingIntent.getBroadcast(
+            context, (mid * 4 + 3).toInt(),
+            Intent(context, ReadReceiver::class.java).setAction("read:$mid")
+                .putExtra(ReadReceiver.EXTRA_MID, mid)
+                .putExtra(ReadReceiver.EXTRA_CID, cid)
+                .putExtra(ReadReceiver.EXTRA_URL, url),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return Notification.Action.Builder(null, "Marquer comme lu", pi).build()
     }
 
     /**

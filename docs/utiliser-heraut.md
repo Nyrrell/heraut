@@ -414,6 +414,10 @@ connexion : pas d'Authelia dans l'app.
   notification disparaît quand c'est fait. Un échec affiche une
   notification avec la raison, qui ouvre le message pour réessayer. Un
   bouton à confirmer ouvre le message, où tu confirmes.
+- **Marquer comme lu**, sur la notification, marque le salon comme lu
+  jusqu'à ce message : sa notification et celles, plus anciennes, du même
+  salon disparaissent, sur tous les appareils. Android n'affiche que trois
+  boutons : celui-ci n'apparaît que si le message en a deux au plus.
 - Les liens des messages s'ouvrent dans le navigateur.
 - Les réglages par salon de **Réglages → Notifications** s'appliquent à ce
   téléphone.
