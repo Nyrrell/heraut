@@ -283,6 +283,14 @@ export interface HomeData {
   unread: UnreadGroup[];
 }
 
+// The notification mode of a thread, for every device: it only quiets
+// its channel's (the quieter of both applies).
+export interface ThreadMode {
+  channel_id: number;
+  thread_key: string;
+  mode: "silent" | "mute";
+}
+
 // A declared rhythm (thread_key "": the channel itself).
 export interface Expectation {
   channel_id: number;

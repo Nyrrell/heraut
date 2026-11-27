@@ -213,7 +213,7 @@ func (h *Handler) notify(ctx context.Context, deviceID int64, e store.Event) (st
 	if h.now().Sub(time.UnixMilli(m.CreatedAtMs)) > maxAge {
 		return "", nil, nil // caught up after a long cut: no alert
 	}
-	mode, err := h.store.EffectiveMode(ctx, deviceID, m.ChannelID)
+	mode, err := h.store.MessageMode(ctx, deviceID, m)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", nil, nil
 	}

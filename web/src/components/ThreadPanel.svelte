@@ -9,7 +9,7 @@
   import { dayLabel, duration, sameDay } from "../lib/format";
   import { outage } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
-  import type { ChannelState, Message } from "../lib/types";
+  import type { ChannelState, Message, ThreadMode } from "../lib/types";
   import MessageItem from "./MessageItem.svelte";
   import { swipe } from "../lib/swipe";
   import { cubicIn, cubicOut } from "svelte/easing";
@@ -34,6 +34,32 @@
     return latest?.tone === "success" ? `${count} · résolu` : count;
   });
   const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || "Fil");
+
+  // The thread's notification mode, for every device ("": the channel's).
+  let mode = $state<ThreadMode["mode"] | "">("");
+  let modeKey = "";
+  $effect(() => {
+    const k = key;
+    if (!k || k === modeKey) return;
+    modeKey = k;
+    api
+      .threadModes()
+      .then((r) => {
+        if (key === k) mode = r.thread_modes.find((t) => t.channel_id === channel.id && t.thread_key === k)?.mode ?? "";
+      })
+      .catch(() => {});
+  });
+  async function setMode(e: Event): Promise<void> {
+    const before = mode;
+    const next = (e.currentTarget as HTMLSelectElement).value as ThreadMode["mode"] | "";
+    mode = next;
+    try {
+      await api.setThreadMode(channel.id, key, next);
+    } catch (err) {
+      mode = before;
+      error = app.failed(err);
+    }
+  }
 
   let seq = 0;
   async function load(): Promise<void> {
@@ -140,6 +166,20 @@
       <h2>{heading}</h2>
       {#if summary}<p>{summary}</p>{/if}
     </div>
+    {#if key}
+      <select
+        class="mode"
+        class:quiet={mode !== ""}
+        value={mode}
+        onchange={setMode}
+        aria-label="Notifications du fil"
+        title="Notifications de ce fil, sur tous les appareils"
+      >
+        <option value="">🔔 Comme le salon</option>
+        <option value="silent">🔕 Silencieux</option>
+        <option value="mute">🔇 Muet</option>
+      </select>
+    {/if}
     <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)">✕</button>
   </header>
   <div class="list" bind:this={list}>
@@ -201,6 +241,17 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .mode {
+    flex: none;
+    width: auto;
+    max-width: 11rem;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .mode.quiet {
+    color: var(--text);
   }
   .close {
     padding: 0.35rem 0.5rem;

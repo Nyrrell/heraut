@@ -36,25 +36,36 @@ const pushKinds = "('" + TransportWebPush + "', '" + TransportUnifiedPush + "')"
 // planDeliveries queues a message for every device that has an enabled
 // push transport (its first one, by rank), at the level its channel
 // setting gives. It is the SQL form of delivery.LevelFor (decision D2);
-// a test in package delivery checks that both agree.
+// a test in package delivery checks that both agree. The thread's mode
+// quiets the channel's (QuieterMode).
 func planDeliveries(ctx context.Context, tx *sql.Tx, now int64, m Message) error {
-	_, err := tx.ExecContext(ctx, `
+	tm, err := threadMode(ctx, tx, m.ChannelID, m.ThreadKey)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO deliveries (message_id, transport_id, level, status, next_attempt_at, created_at)
 		SELECT ?, id, level, 'pending', ?, ? FROM (
-			SELECT t.id,
-			       CASE COALESCE((SELECT mode FROM device_channel_settings s WHERE s.device_id = t.device_id AND s.channel_id = ?),
-			                     (SELECT default_mode FROM channels WHERE id = ?))
+			SELECT id,
+			       CASE CASE WHEN ? = 'mute' OR mode = 'mute' THEN 'mute'
+			                 WHEN ? = 'silent' OR mode = 'silent' THEN 'silent'
+			                 ELSE mode END
 			         WHEN 'mute' THEN NULL
 			         WHEN 'silent' THEN CASE ? WHEN 'urgent' THEN 'urgent' ELSE 'silent' END
 			         ELSE ?
 			       END AS level
-			FROM device_transports t JOIN devices d ON d.id = t.device_id
-			WHERE d.revoked_at IS NULL AND t.enabled = 1 AND t.kind IN `+pushKinds+`
-			  AND t.id = (SELECT t2.id FROM device_transports t2
-			              WHERE t2.device_id = t.device_id AND t2.enabled = 1 AND t2.kind IN `+pushKinds+`
-			              ORDER BY t2.rank, t2.id LIMIT 1)
+			FROM (
+				SELECT t.id,
+				       COALESCE((SELECT mode FROM device_channel_settings s WHERE s.device_id = t.device_id AND s.channel_id = ?),
+				                (SELECT default_mode FROM channels WHERE id = ?)) AS mode
+				FROM device_transports t JOIN devices d ON d.id = t.device_id
+				WHERE d.revoked_at IS NULL AND t.enabled = 1 AND t.kind IN `+pushKinds+`
+				  AND t.id = (SELECT t2.id FROM device_transports t2
+				              WHERE t2.device_id = t.device_id AND t2.enabled = 1 AND t2.kind IN `+pushKinds+`
+				              ORDER BY t2.rank, t2.id LIMIT 1)
+			)
 		) WHERE level IS NOT NULL`,
-		m.ID, now, now, m.ChannelID, m.ChannelID, m.Priority, m.Priority)
+		m.ID, now, now, tm, tm, m.Priority, m.Priority, m.ChannelID, m.ChannelID)
 	return err
 }
 

@@ -104,7 +104,8 @@ La priorité dit à quel point le message doit se faire remarquer :
 Le **mode du salon** sur chaque appareil s'applique ensuite (voir
 [Notifications](utiliser-heraut.md#notifications)) : un salon en mode
 silencieux rend les messages discrets, sauf les urgents, et un salon muet
-ne notifie jamais.
+ne notifie jamais. Un fil peut aussi être rendu silencieux ou muet à part,
+sur tous les appareils.
 
 ### Dédoublonnage
 

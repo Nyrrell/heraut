@@ -349,6 +349,21 @@ Croisé avec la [priorité](envoyer-des-messages.md#priorité) du message :
 | **Silencieux** | discrète | discrète | urgente |
 | **Muet** | rien | rien | rien |
 
+### Le mode d'un fil
+
+Un [fil](#lire-les-messages) peut être rendu **silencieux** ou **muet** à
+part, depuis le menu en haut du fil : une sauvegarde qui échoue toutes les
+nuits pour une raison connue ne réveille plus personne, sans faire taire
+le reste du salon. Ce réglage vaut pour **tous les appareils**, et il ne
+fait que calmer : le plus discret du mode du salon et du mode du fil
+s'applique (un fil silencieux dans un salon muet reste muet). Comme pour
+un salon, un message urgent passe un fil silencieux, pas un fil muet. Les
+messages du fil comptent toujours dans les non-lus.
+
+Les fils réglés ainsi sont listés dans **Réglages → Salons**, à la
+modification du salon (**Notifications des fils**), avec **Comme le
+salon** pour les rendre à son mode.
+
 Aucune notification n'est affichée tant qu'Héraut est ouvert à l'écran sur
 cet appareil : les messages y arrivent en direct.
 

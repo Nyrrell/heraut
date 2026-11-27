@@ -17,7 +17,7 @@ chaque appareil.
   ouverte et reçoit les notifications même téléphone en veille, sans services
   Google.
 - **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
-  appareil (normal, silencieux, muet).
+  appareil (normal, silencieux, muet), et par fil.
 - **Accueil** : les salons et tâches qui se sont tus (un rapport de
   sauvegarde qui ne vient plus), les problèmes du jour et les non-lus.
 - **Recherche** plein texte dans tous les salons, insensible aux accents,

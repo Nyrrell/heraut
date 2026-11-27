@@ -12,6 +12,8 @@ func (h *Handler) registerHome(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/home", h.handleHome)
 	route("GET /api/v1/expectations", h.handleExpectations)
 	route("PUT /api/v1/expectations", h.handleSetExpectation)
+	route("GET /api/v1/thread-modes", h.handleThreadModes)
+	route("PUT /api/v1/thread-modes", h.handleSetThreadMode)
 }
 
 func (h *Handler) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -57,6 +59,33 @@ func (h *Handler) handleSetExpectation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.store.SetExpectation(r.Context(), body.ChannelID, body.ThreadKey, body.Every, body.Grace); err != nil {
+		h.change(w, "channel", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) handleThreadModes(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.ThreadModes(r.Context())
+	if err != nil {
+		h.fail(w, "thread-modes", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"thread_modes": list})
+}
+
+// handleSetThreadMode sets the mode of a thread for every device: silent,
+// mute, or "" (its channel's).
+func (h *Handler) handleSetThreadMode(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		ChannelID int64  `json:"channel_id"`
+		ThreadKey string `json:"thread_key"`
+		Mode      string `json:"mode"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	if err := h.store.SetThreadMode(r.Context(), body.ChannelID, body.ThreadKey, body.Mode); err != nil {
 		h.change(w, "channel", err)
 		return
 	}

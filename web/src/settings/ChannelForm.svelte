@@ -1,7 +1,7 @@
 <script lang="ts">
   // Create or edit a channel. save() returns an error sentence, or null.
   import { hexColor, MODE_HINTS, MODE_LABELS, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
-  import type { Category, ChannelFields, Expectation, Mode } from "../lib/types";
+  import type { Category, ChannelFields, Expectation, Mode, ThreadMode } from "../lib/types";
   import { api, errorText } from "../lib/api";
   import { home } from "../lib/home.svelte";
   import { declaredLabel, graceLabel } from "../lib/home";
@@ -73,6 +73,24 @@
       // Without it, the rest of the form still works.
     }
   });
+  // The threads with a notification mode of their own (set in the thread).
+  let threadModes = $state<ThreadMode[]>([]);
+  onMount(async () => {
+    if (channelId === undefined) return;
+    try {
+      threadModes = (await api.threadModes()).thread_modes.filter((t) => t.channel_id === channelId);
+    } catch {
+      // Without it, the rest of the form still works.
+    }
+  });
+  async function resetThreadMode(t: ThreadMode) {
+    try {
+      await api.setThreadMode(t.channel_id, t.thread_key, "");
+      threadModes = threadModes.filter((x) => x !== t);
+    } catch (err) {
+      error = errorText(err);
+    }
+  }
   function rhythmValue(): { every: string; grace: string } | string {
     if (rhythmKind === "none") return { every: "none", grace: "" };
     if (rhythmKind === "every" && !DURATION.test(every)) return "Le rythme attendu s'écrit comme 90m, 12h, 1d, 1w ou 1mo.";
@@ -243,6 +261,21 @@
             {#if t.last_at === undefined}<small class="muted">aucun message</small>{/if}
             {#if t.managed}<small class="muted">(fichier)</small>{/if}
             <button class="btn ghost small" type="button" onclick={() => forgetThread(t)}>Rythme appris</button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+
+  {#if threadModes.length > 0}
+    <div class="field">
+      <span>Notifications des fils</span>
+      <ul class="threads">
+        {#each threadModes as t (t.thread_key)}
+          <li>
+            <span class="mono">{t.thread_key}</span>
+            <span class="muted">{MODE_LABELS[t.mode].toLowerCase()}, sur tous les appareils</span>
+            <button class="btn ghost small" type="button" onclick={() => resetThreadMode(t)}>Comme le salon</button>
           </li>
         {/each}
       </ul>

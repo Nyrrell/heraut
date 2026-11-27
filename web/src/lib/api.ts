@@ -19,6 +19,7 @@ import type {
   TimelineDay,
   HomeData,
   Expectation,
+  ThreadMode,
   TokenFields,
   Transport,
 } from "./types";
@@ -99,6 +100,10 @@ export const api = {
   // every: an interval, "none" (never watched), or "" with grace "" (learned).
   setExpectation: (channelId: number, threadKey: string, every: string, grace = "") =>
     request<void>("PUT", "/api/v1/expectations", { channel_id: channelId, thread_key: threadKey, every, grace }),
+  threadModes: () => request<{ thread_modes: ThreadMode[] }>("GET", "/api/v1/thread-modes"),
+  // mode "": back to the channel's.
+  setThreadMode: (channelId: number, threadKey: string, mode: ThreadMode["mode"] | "") =>
+    request<void>("PUT", "/api/v1/thread-modes", { channel_id: channelId, thread_key: threadKey, mode }),
   // Messages per day of a channel, in this browser's days (date scroller).
   timeline: (channelId: number) =>
     request<{ days: TimelineDay[] }>(
