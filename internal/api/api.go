@@ -65,6 +65,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/search", h.handleSearch)
 	route("GET /api/v1/search/senders", h.handleSenders)
 	route("DELETE /api/v1/messages/{id}", h.handleDeleteMessage)
+	route("PUT /api/v1/messages/{id}/resolved", h.handleResolveMessage)
 	route("PUT /api/v1/channels/{id}/read", h.handleMarkRead)
 	route("POST /api/v1/read-all", h.handleReadAll)
 	route("GET /api/v1/events", h.handleEvents)
@@ -246,6 +247,28 @@ func (h *Handler) handleDeleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleResolveMessage marks a problem as resolved by hand, {"resolved":
+// true}, or reopens it.
+func (h *Handler) handleResolveMessage(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", "message not found")
+		return
+	}
+	var body struct {
+		Resolved bool `json:"resolved"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	m, err := h.store.ResolveMessage(r.Context(), id, body.Resolved)
+	if err != nil {
+		h.fail(w, "message", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"message": m})
 }
 
 func (h *Handler) handleMarkRead(w http.ResponseWriter, r *http.Request) {

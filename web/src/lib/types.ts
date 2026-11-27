@@ -74,6 +74,7 @@ export interface Message {
   replaces?: number[];
   outage_ms?: number; // on a resolution: how long the alerts lasted
   created_at: number;
+  resolved_at?: number; // marked as resolved by hand
 }
 
 // A search result (GET /api/v1/search): the matched words of the snippet
@@ -201,6 +202,7 @@ export interface ReadState {
 export type HerautEvent =
   | { type: "message.created"; data: { message: Message } }
   | { type: "message.deleted"; data: { id: number; channel_id: number } }
+  | { type: "message.resolved"; data: { id: number; channel_id: number; resolved_at: number | null } }
   | { type: "channel.read"; data: ReadState }
   | { type: "channel.created"; data: { channel: Channel } }
   | { type: "channel.updated"; data: { channel: Channel } }
@@ -216,6 +218,7 @@ export type EventType = HerautEvent["type"];
 export const EVENT_TYPES: EventType[] = [
   "message.created",
   "message.deleted",
+  "message.resolved",
   "channel.read",
   "channel.created",
   "channel.updated",
@@ -251,6 +254,7 @@ export interface Problem {
   resolved: boolean;
   resolved_at?: number;
   outage_ms?: number;
+  manual?: boolean; // resolved by hand
 }
 export interface UnreadGroup {
   channel_id: number;

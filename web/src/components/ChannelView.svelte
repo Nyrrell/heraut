@@ -353,10 +353,6 @@
   .scroller :global(.hint + .message) {
     border-top-color: transparent;
   }
-  .scroller :global(.message.focus) {
-    background: var(--bg-active);
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
   /* The messages, and the date scroller beside them. */
   .scroll-area {
     position: relative;

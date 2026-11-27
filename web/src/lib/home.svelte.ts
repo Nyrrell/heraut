@@ -39,6 +39,7 @@ export const home = new HomeState();
 export const HOME_EVENTS = new Set([
   "message.created",
   "message.deleted",
+  "message.resolved",
   "channel.read",
   "channel.pruned",
   "channel.deleted",

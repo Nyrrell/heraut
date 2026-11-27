@@ -61,6 +61,10 @@
       setTimeout(() => (ignoreError = ""), 5000);
     }
   }
+  async function resolve(id: number, resolved: boolean) {
+    await app.resolve(id, resolved);
+    home.refresh(0);
+  }
   function readAll(ch: ChannelState) {
     void app.markRead(ch);
   }
@@ -127,6 +131,9 @@
                     <span class="title">{summary(p.message)}</span>
                     <span class="meta">{ch.icon || "#"} {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
                   </a>
+                  <button class="link-btn" onclick={() => resolve(p.message.id, true)} title="Marquer comme résolu"
+                    >Résolu</button
+                  >
                 </li>
               {/each}
             </ul>
@@ -148,11 +155,16 @@
                     <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                       <span class="title">{summary(p.message)}</span>
                       <span class="meta"
-                        >{ch.icon || "#"} {ch.name} · {when(p.message.created_at)}{p.outage_ms != null
-                          ? ` · rétabli après ${duration(p.outage_ms)}`
-                          : " · résolu"}</span
+                        >{ch.icon || "#"} {ch.name} · {when(p.message.created_at)}{p.manual
+                          ? ` · résolu à la main${p.outage_ms != null ? ` après ${duration(p.outage_ms)}` : ""}`
+                          : p.outage_ms != null
+                            ? ` · rétabli après ${duration(p.outage_ms)}`
+                            : " · résolu"}</span
                       >
                     </a>
+                    {#if p.manual}
+                      <button class="link-btn" onclick={() => resolve(p.message.id, false)}>Rouvrir</button>
+                    {/if}
                   </li>
                 {/each}
               </ul>

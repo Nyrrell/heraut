@@ -15,6 +15,9 @@
     // Mark as unread: a speech bubble with a dot.
     unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     plus: "M12 5v14M5 12h14",
+    // Resolved: a check; reopen: a turning arrow.
+    check: "M20 6 9 17l-5-5",
+    reopen: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     // Edit: a pencil.
     edit: "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z",
     // A category: a folder.

@@ -123,6 +123,8 @@ type Problem struct {
 	// The resolution: when, and how long the trouble lasted.
 	ResolvedMs *int64 `json:"resolved_at,omitempty"`
 	OutageMs   *int64 `json:"outage_ms,omitempty"`
+	// Marked as resolved by hand.
+	Manual bool `json:"manual,omitempty"`
 }
 
 const maxProblems = 50
@@ -160,6 +162,11 @@ func (s *Store) Problems(ctx context.Context, since time.Time) ([]Problem, error
 			break
 		}
 		p := Problem{Message: m}
+		if m.ResolvedAtMs != nil {
+			// By hand (a later message of its thread is a new problem).
+			outage := *m.ResolvedAtMs - m.CreatedAtMs
+			p.Resolved, p.Manual, p.ResolvedMs, p.OutageMs = true, true, m.ResolvedAtMs, &outage
+		}
 		if m.ThreadKey != "" {
 			t := thread{m.ChannelID, m.ThreadKey}
 			if seen[t] {
@@ -174,7 +181,7 @@ func (s *Store) Problems(ctx context.Context, since time.Time) ([]Problem, error
 				SELECT COALESCE(tone, ''), created_at, outage_ms FROM messages
 				WHERE channel_id = ? AND thread_key = ? AND id > ? ORDER BY id DESC LIMIT 1`,
 				m.ChannelID, m.ThreadKey, m.ID).Scan(&tone, &at, &outage)
-			if err == nil && tone == "success" {
+			if err == nil && tone == "success" && !p.Resolved {
 				p.Resolved, p.ResolvedMs, p.OutageMs = true, &at, outage
 			}
 		}

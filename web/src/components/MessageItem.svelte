@@ -17,6 +17,9 @@
   }: { message: Message; readonly?: boolean; footer?: Snippet } = $props();
   let confirming = $state(false);
   const clickUrl = $derived(safeUrl(m.click_url));
+  // A problem (urgent, error, warning) can be marked as resolved by hand.
+  const problem = $derived(m.priority === "urgent" || m.tone === "error" || m.tone === "warning");
+  const resolvedAt = $derived(m.id in app.resolutions ? app.resolutions[m.id] : (m.resolved_at ?? null));
 
   // Avatar: the sender's image, else its emoji, else its initial on a
   // colour derived from its name. None without a sender nor avatar.
@@ -132,6 +135,9 @@
       {/if}
       <span class="meta">
         {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
+        {#if resolvedAt}<span class="resolved" title="Marqué comme résolu {fullDate(resolvedAt)}"
+            ><Icon name="check" size={12} />Résolu</span
+          >{/if}
         <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
       </span>
     </div>
@@ -156,6 +162,16 @@
           <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>Supprimer ?</button>
           <button class="act" onclick={() => (confirming = false)}>Annuler</button>
         {:else}
+          {#if problem}
+            <button
+              class="act"
+              onclick={() => app.resolve(m.id, !resolvedAt)}
+              title={resolvedAt ? "Rouvrir" : "Marquer comme résolu"}
+              aria-label={resolvedAt ? "Rouvrir" : "Marquer comme résolu"}
+            >
+              <Icon name={resolvedAt ? "reopen" : "check"} size={16} />
+            </button>
+          {/if}
           <button class="act" onclick={() => app.markUnread(m)} title="Marquer comme non lu" aria-label="Marquer comme non lu">
             <Icon name="unread" size={16} />
           </button>
@@ -179,6 +195,16 @@
     {/if}
     <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? "Copié" : "Copier le texte"}</button>
     {#if !readonly}
+      {#if problem}
+        <button
+          class="sheet-btn"
+          onclick={() => {
+            closeSheet();
+            void app.resolve(m.id, !resolvedAt);
+          }}
+          ><Icon name={resolvedAt ? "reopen" : "check"} />{resolvedAt ? "Rouvrir" : "Marquer comme résolu"}</button
+        >
+      {/if}
       <button
         class="sheet-btn"
         onclick={() => {
@@ -333,6 +359,17 @@
   time {
     font-size: 0.75rem;
     color: var(--text-faint);
+  }
+  .resolved {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+    color: var(--ok);
+    font-size: 0.7rem;
+    font-weight: 700;
   }
 
   /* Mouse: floating bar on hover, inside the top right corner. */

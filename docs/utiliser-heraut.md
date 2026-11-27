@@ -33,8 +33,11 @@ non-lus. Il se met à jour en direct. Trois parties :
   ou ce fil (voir [Le rythme d'un salon](#le-rythme-dun-salon)).
 - **Problèmes récents** : les messages urgents, d'erreur ou
   d'avertissement des dernières 24 heures, un par fil. Ceux dont le fil
-  s'est rétabli depuis se replient en une ligne, « 2 incidents résolus »,
-  qui se déplie (avec la durée de la panne).
+  s'est rétabli depuis, ou marqués comme résolus, se replient en une
+  ligne, « 2 incidents résolus », qui se déplie (avec la durée de la
+  panne). **Résolu**, sur un problème en cours, le marque comme résolu à
+  la main : pour une alerte qui n'envoie jamais de retour à la normale.
+  **Rouvrir** l'annule.
 - **À lire** : les salons qui ont des non-lus (hors salons muets), avec
   leurs trois derniers messages, le plus récent de chaque fil. Un clic
   ouvre le message ; **Marquer comme lu** vide le salon sans l'ouvrir.
@@ -111,6 +114,11 @@ téléphone :
 
 - **ouvrir le lien** du message, s'il en a un (`click_url`) ;
 - **copier le texte** ;
+- **marquer comme résolu**, sur un message urgent, d'erreur ou
+  d'avertissement : il garde sa place et sa couleur, avec la mention
+  « Résolu », et l'accueil le range parmi les incidents résolus. Un
+  nouveau message d'alerte du même fil reste un problème en cours.
+  **Rouvrir** retire la mention ;
 - **marquer comme non lu** : ce message et les suivants redeviennent non
   lus, et la ligne « Nouveaux » se place au-dessus. Le salon ne se remet en
   lu qu'une fois quitté puis rouvert (ou s'il est affiché sur un autre
@@ -118,7 +126,8 @@ téléphone :
 - **supprimer** le message, après confirmation.
 
 Chaque message a une adresse propre, `/c/<salon>/m/<id>` : c'est elle
-qu'ouvre une notification.
+qu'ouvre une notification. Le message visé (notification, accueil,
+recherche) clignote quelques instants, en gardant sa couleur.
 
 Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
 puis son retour à la normale, forment un **fil** : le salon n'en montre

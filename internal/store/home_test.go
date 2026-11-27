@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 )
@@ -139,6 +140,26 @@ func TestHome(t *testing.T) {
 	if len(problems) != 2 || problems[0].Message.ID != disk.ID || problems[0].Resolved ||
 		problems[1].Message.Title != "Sonde KO" || !problems[1].Resolved || problems[1].OutageMs == nil {
 		t.Errorf("problems: %+v", problems)
+	}
+
+	// Resolved by hand: an alert that sends no resolution.
+	clock = now
+	if _, err := s.ResolveMessage(ctx, disk.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	problems, _ = s.Problems(ctx, start.Add(10*24*time.Hour))
+	if !problems[0].Resolved || !problems[0].Manual || problems[0].ResolvedMs == nil || *problems[0].ResolvedMs != now.UnixMilli() {
+		t.Errorf("resolved by hand: %+v", problems[0])
+	}
+	if _, err := s.ResolveMessage(ctx, disk.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	problems, _ = s.Problems(ctx, start.Add(10*24*time.Hour))
+	if problems[0].Resolved {
+		t.Error("reopened, still resolved")
+	}
+	if _, err := s.ResolveMessage(ctx, 999999, true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown message: %v", err)
 	}
 
 	unread, err := s.UnreadPreviews(ctx)

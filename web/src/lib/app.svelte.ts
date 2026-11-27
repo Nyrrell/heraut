@@ -203,6 +203,7 @@ class App {
     const shown = this.current;
     if (seq > this.state.seq) {
       if (ev.type === "message.deleted") this.removed = { channel: ev.data.channel_id, id: ev.data.id };
+      if (ev.type === "message.resolved") this.resolutions[ev.data.id] = ev.data.resolved_at;
       if (ev.type === "channel.pruned") this.removed = { channel: ev.data.channel_id, upTo: ev.data.up_to_id };
     }
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
@@ -364,6 +365,9 @@ class App {
   // The last messages removed (deleted, or pruned by retention), for the
   // thread panel: its messages are not all in the channel's list.
   removed = $state<{ channel: number; id?: number; upTo?: number } | null>(null);
+  // Resolutions by hand since the messages were loaded (the thread panel
+  // and the home page keep copies of them): id → time, or null reopened.
+  resolutions = $state<Record<number, number | null>>({});
 
   // A channel marked as unread from one of its messages, while it is open:
   // it is not marked as read again before it is left (ChannelView), and its
@@ -400,6 +404,16 @@ class App {
     try {
       const res = await api.readAll();
       for (const r of res.channels) model.applyRead(this.state, r);
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+    }
+  }
+
+  // Marks a problem as resolved by hand, or reopens it.
+  async resolve(id: number, resolved: boolean): Promise<void> {
+    try {
+      const { message } = await api.resolveMessage(id, resolved);
+      this.resolutions[id] = message.resolved_at ?? null;
     } catch (e) {
       if (e instanceof Unauthorized) this.#fail(e);
     }

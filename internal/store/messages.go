@@ -44,6 +44,7 @@ const (
 const (
 	EventMessageCreated  = "message.created"
 	EventMessageDeleted  = "message.deleted"
+	EventMessageResolved = "message.resolved"
 	EventChannelRead     = "channel.read"
 	EventChannelCreated  = "channel.created"
 	EventChannelDeleted  = "channel.deleted"
@@ -78,9 +79,11 @@ type Message struct {
 	Replaces []int64 `json:"replaces,omitempty"`
 	// OutageMs, on a resolution (tone success) that supersedes alerts, is
 	// how long they lasted: from the first of their last run to it.
-	OutageMs    *int64    `json:"outage_ms,omitempty"`
-	CreatedAt   time.Time `json:"-"`
-	CreatedAtMs int64     `json:"created_at"`
+	OutageMs *int64 `json:"outage_ms,omitempty"`
+	// ResolvedAtMs: marked as resolved by hand, then.
+	ResolvedAtMs *int64    `json:"resolved_at,omitempty"`
+	CreatedAt    time.Time `json:"-"`
+	CreatedAtMs  int64     `json:"created_at"`
 }
 
 // NewMessage holds a validated message to store. Validation of the content
@@ -313,7 +316,7 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms`
+	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms, resolved_at`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
@@ -323,10 +326,11 @@ func scanMessage(r rowScanner) (Message, error) {
 		superseded sql.NullInt64
 		replaces   string
 		outage     sql.NullInt64
+		resolved   sql.NullInt64
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
 		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &m.DedupeKey, &m.CreatedAtMs,
-		&m.ThreadKey, &superseded, &replaces, &outage); err != nil {
+		&m.ThreadKey, &superseded, &replaces, &outage, &resolved); err != nil {
 		return Message{}, err
 	}
 	if superseded.Valid {
@@ -334,6 +338,9 @@ func scanMessage(r rowScanner) (Message, error) {
 	}
 	if outage.Valid {
 		m.OutageMs = &outage.Int64
+	}
+	if resolved.Valid {
+		m.ResolvedAtMs = &resolved.Int64
 	}
 	if replaces != "[]" && replaces != "" {
 		if err := json.Unmarshal([]byte(replaces), &m.Replaces); err != nil {

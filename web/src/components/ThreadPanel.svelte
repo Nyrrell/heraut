@@ -228,10 +228,6 @@
   .list :global(.day + .message) {
     border-top-color: transparent;
   }
-  .list :global(.message.focus) {
-    background: var(--bg-active);
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
   .hint {
     color: var(--text-muted);
     padding: 1rem;

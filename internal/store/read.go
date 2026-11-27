@@ -190,6 +190,30 @@ func (s *Store) DeleteMessage(ctx context.Context, id int64) error {
 	})
 }
 
+// ResolveMessage marks a message as resolved by hand (or not any more)
+// and emits message.resolved.
+func (s *Store) ResolveMessage(ctx context.Context, id int64, resolved bool) (Message, error) {
+	var m Message
+	err := s.inEventTx(ctx, func(tx *sql.Tx) error {
+		var at any
+		if resolved {
+			at = s.nowMs()
+		}
+		var err error
+		m, err = scanMessage(tx.QueryRowContext(ctx, "UPDATE messages SET resolved_at = ? WHERE id = ? RETURNING "+messageColumns, at, id))
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("message %d: %w", id, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		_, err = appendEvent(ctx, tx, s.nowMs(), EventMessageResolved,
+			map[string]any{"id": id, "channel_id": m.ChannelID, "resolved_at": m.ResolvedAtMs})
+		return err
+	})
+	return m, err
+}
+
 // --- read markers ---
 
 // ReadState is the result of moving a read marker.

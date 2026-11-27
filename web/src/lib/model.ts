@@ -132,6 +132,14 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
       }
       return "ok";
     }
+    case "message.resolved": {
+      const m = state.messages[ev.data.channel_id]?.messages.find((x) => x.id === ev.data.id);
+      if (m) {
+        if (ev.data.resolved_at === null) delete m.resolved_at;
+        else m.resolved_at = ev.data.resolved_at;
+      }
+      break;
+    }
     case "message.deleted": {
       const { id, channel_id } = ev.data;
       const ch = channelById(state, channel_id);

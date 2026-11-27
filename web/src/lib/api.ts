@@ -89,6 +89,8 @@ export const api = {
   senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
   // force moves the marker back too ("mark as unread").
+  resolveMessage: (id: number, resolved: boolean) =>
+    request<{ message: Message }>("PUT", `/api/v1/messages/${id}/resolved`, { resolved }),
   home: () => request<HomeData>("GET", "/api/v1/home"),
   expectations: () => request<{ expectations: Expectation[] }>("GET", "/api/v1/expectations"),
   // every: an interval, "none" (never watched), or "" with grace "" (learned).
