@@ -34,9 +34,42 @@
 
   const BOTTOM_SLACK = 48;
 
+  // pinned: the view keeps to the bottom as the content grows (images
+  // loading, new messages). Only the reader lets go of it (wheel, keys,
+  // finger) or a move elsewhere (a link, the date scroller, the first
+  // unread): a measure alone does not, as an image may grow the content
+  // between a move to the bottom and its scroll event (Firefox, a page
+  // of images loading together).
+  let pinned = true;
+  let userAt = 0;
+  const USER_WINDOW = 800;
+  function nearBottom(): boolean {
+    return !!scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK;
+  }
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    const input = () => (userAt = Date.now());
+    const key = (e: KeyboardEvent) => {
+      if (["ArrowUp", "PageUp", "Home", " "].includes(e.key)) input();
+    };
+    el.addEventListener("wheel", input, { passive: true });
+    el.addEventListener("touchmove", input, { passive: true });
+    el.addEventListener("pointerdown", input);
+    window.addEventListener("keydown", key);
+    return () => {
+      el.removeEventListener("wheel", input);
+      el.removeEventListener("touchmove", input);
+      el.removeEventListener("pointerdown", input);
+      window.removeEventListener("keydown", key);
+    };
+  });
+
   function onScroll() {
     if (!scroller) return;
-    atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK;
+    atBottom = nearBottom();
+    if (atBottom) pinned = true;
+    else if (Date.now() - userAt < USER_WINDOW) pinned = false;
     if (scroller.scrollTop < 200 && cm?.more) void older();
     // A window around an old message: go on towards the latest ones.
     if (atBottom && cm?.newer) void app.loadNewer(channel.id);
@@ -52,7 +85,9 @@
   }
 
   function toBottom() {
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    if (!scroller) return;
+    scroller.scrollTop = scroller.scrollHeight;
+    pinned = true;
   }
 
   // The jump button: from a window around an old message, back to the latest.
@@ -70,6 +105,8 @@
   async function jumpTo(id: number | null) {
     if (!scroller) return;
     if (id === null) return jump();
+    // Away from the bottom: what loads meanwhile must not pull it back.
+    pinned = false;
     if (!cm?.messages.some((m) => m.id === id)) {
       await app.reveal(channel.id, id);
       await tick();
@@ -82,6 +119,7 @@
       if (p instanceof HTMLElement && p.matches(".day, .unread-line")) top = p;
     }
     scroller.scrollTop += top.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
+    pinned = nearBottom();
     onScroll();
   }
 
@@ -110,8 +148,10 @@
     placed = true;
     void tick().then(() => {
       const line = scroller?.querySelector<HTMLElement>("[data-unread-line]");
-      if (line && scroller) scroller.scrollTop = Math.max(0, line.offsetTop - 80);
-      else toBottom();
+      if (line && scroller) {
+        scroller.scrollTop = Math.max(0, line.offsetTop - 80);
+        pinned = nearBottom();
+      } else toBottom();
       focusMessage();
       onScroll();
     });
@@ -127,6 +167,7 @@
     if (!el) return;
     focused = id;
     el.scrollIntoView({ block: "center" });
+    pinned = nearBottom();
     el.classList.add("focus");
     setTimeout(() => el.classList.remove("focus"), 2500);
   }
@@ -140,7 +181,7 @@
   // the messages added below are a page loaded on purpose).
   $effect(() => {
     void cm?.messages.length;
-    if (placed && atBottom && !cm?.newer) void tick().then(toBottom);
+    if (placed && pinned && !cm?.newer) void tick().then(toBottom);
   });
 
   // Stay at the bottom while the content grows under it: images load
@@ -150,7 +191,7 @@
     const el = scroller;
     if (!el) return;
     const stick = () => {
-      if (placed && atBottom && !cm?.newer) toBottom();
+      if (placed && pinned && !cm?.newer) toBottom();
     };
     // load and error do not bubble: caught on the way down.
     el.addEventListener("load", stick, true);
