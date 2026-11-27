@@ -81,8 +81,10 @@
   }
 </script>
 
+<!-- One root, moved as a whole (see portal.ts). -->
+<div class="menu-root" use:portal>
 {#if sheet}
-  <div class="backdrop" role="presentation" use:portal onclick={close}></div>
+  <div class="backdrop" role="presentation" onclick={close}></div>
 {/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
@@ -91,7 +93,6 @@
   role="menu"
   tabindex="-1"
   bind:this={el}
-  use:portal
   style:left={sheet ? undefined : `${pos.x}px`}
   style:top={sheet ? undefined : `${pos.y}px`}
   onkeydown={keys}
@@ -111,8 +112,12 @@
     </button>
   {/each}
 </div>
+</div>
 
 <style>
+  .menu-root {
+    display: contents;
+  }
   .menu {
     position: fixed;
     z-index: 55;
