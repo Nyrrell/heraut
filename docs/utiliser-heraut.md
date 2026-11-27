@@ -44,7 +44,8 @@ Héraut apprend le rythme d'un salon et de chacun de ses fils à partir de
 leur historique, une fois qu'ils ont envoyé au moins six fois. Seules les
 séries régulières sont surveillées : un salon d'alertes, qui envoie au
 hasard, n'est jamais signalé. Plusieurs messages à quelques minutes
-d'écart comptent pour un seul passage.
+d'écart comptent pour un seul passage. Un intervalle appris entre 27 et
+32 jours compte pour un mois du calendrier.
 
 Un salon devient silencieux après l'intervalle habituel plus une marge :
 la moitié de l'intervalle, un jour au plus (1 h 30 pour un rythme horaire,
@@ -57,13 +58,18 @@ Dans le formulaire d'un salon, le réglage **Silence** le change :
   fixée, pour une tâche qui varie (`6h`, `2d`) ;
 - **Attendu tous les…** : un rythme déclaré, en minutes, heures, jours,
   semaines ou mois (`90m`, `12h`, `1d`, `1w`, `1mo`, un mois du calendrier),
-  utile pour une tâche mensuelle, qui mettrait des mois à être apprise ;
+  utile pour une tâche mensuelle, qui mettrait des mois à être apprise.
+  Tant que rien n'est arrivé, le délai compte depuis la déclaration (dans
+  l'application ou au premier `apply` qui la donne) : passé l'intervalle
+  plus la marge, l'accueil affiche « jamais reçu · attendu chaque mois ».
+  Changer l'intervalle repart de ce moment ; changer la marge, non ;
 - **Jamais signalé** : ce que fait **Ignorer** sur l'accueil. Les fils du
   salon ne sont plus surveillés non plus, sauf ceux qui ont leur propre
   rythme.
 
 Sous le formulaire, **Rythme des fils** liste les fils ignorés ou réglés
-(par l'accueil ou par le fichier) ; **Rythme appris** les remet par
+(par l'accueil ou par le fichier), avec « aucun message » pour un fil
+déclaré que rien n'a encore alimenté ; **Rythme appris** les remet par
 défaut. Le rythme se déclare aussi dans le fichier appliqué par
 l'administrateur (`expect_every`, `grace` et `threads`, voir le
 [README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)).

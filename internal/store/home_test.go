@@ -81,6 +81,46 @@ func TestHome(t *testing.T) {
 	if !found {
 		t.Errorf("declared monthly not quiet: %+v", quiet)
 	}
+	// Declared, never received: late a month and a day after the declaration.
+	clock = start
+	if err := s.SetExpectation(ctx, reports, "rapport-mensuel", "1mo", ""); err != nil {
+		t.Fatal(err)
+	}
+	never := func(at time.Time) *Quiet {
+		quiet, _ := s.QuietSeries(ctx, at)
+		for _, q := range quiet {
+			if q.ThreadKey == "rapport-mensuel" {
+				return &q
+			}
+		}
+		return nil
+	}
+	if q := never(start.AddDate(0, 1, 0)); q != nil {
+		t.Errorf("never received, judged early: %+v", q)
+	}
+	if q := never(start.AddDate(0, 1, 2)); q == nil || !q.Never || q.LastMs != start.UnixMilli() || q.Label != "rapport-mensuel" {
+		t.Errorf("never received: %+v", q)
+	}
+	// Changing the grace keeps the declaration date; changing the interval resets it.
+	clock = start.AddDate(0, 0, 20)
+	_ = s.SetExpectation(ctx, reports, "rapport-mensuel", "1mo", "2d")
+	if q := never(start.AddDate(0, 1, 3)); q == nil {
+		t.Error("grace change reset the declaration date")
+	}
+	_ = s.SetExpectation(ctx, reports, "rapport-mensuel", "2mo", "")
+	if q := never(start.AddDate(0, 1, 3)); q != nil {
+		t.Error("interval change kept the declaration date")
+	}
+	es, _ := s.Expectations(ctx)
+	for _, e := range es {
+		if e.ThreadKey == "rapport-mensuel" && e.LastMs != nil {
+			t.Error("last_at for a thread without messages")
+		}
+		if e.ThreadKey == "restic-check" && e.LastMs == nil {
+			t.Error("no last_at for a thread with messages")
+		}
+	}
+
 	// Ignored: never.
 	if err := s.SetExpectation(ctx, reports, "sauvegardes", "none", ""); err != nil {
 		t.Fatal(err)

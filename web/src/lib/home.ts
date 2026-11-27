@@ -29,8 +29,9 @@ export function since(ms: number, now = Date.now()): string {
 }
 
 // quietText: "rien depuis 3 j · d'habitude chaque jour" (or "attendu
-// chaque jour" when declared).
+// chaque jour" when declared; "jamais reçu" before any message).
 export function quietText(q: Quiet, now = Date.now()): string {
+  if (q.never) return `jamais reçu · attendu ${rhythmLabel(q)}`;
   return `rien depuis ${since(q.last_at, now)} · ${q.declared ? "attendu" : "d'habitude"} ${rhythmLabel(q)}`;
 }
 

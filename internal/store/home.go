@@ -20,6 +20,8 @@ type Quiet struct {
 	EveryMs  int64  `json:"every_ms,omitempty"`
 	Months   int    `json:"every_months,omitempty"`
 	Declared bool   `json:"declared"`
+	// Declared, and nothing received yet: LastMs is the declaration.
+	Never bool `json:"never,omitempty"`
 }
 
 // seriesLength is how many of the latest messages of a series are read.
@@ -37,7 +39,11 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 		return nil, err
 	}
 	for _, e := range list {
-		exps[key{e.ChannelID, e.ThreadKey}] = rhythm.Expect{Every: e.Every, Grace: e.Grace}
+		exp := rhythm.Expect{Every: e.Every, Grace: e.Grace}
+		if e.SinceMs != nil {
+			exp.Since = time.UnixMilli(*e.SinceMs)
+		}
+		exps[key{e.ChannelID, e.ThreadKey}] = exp
 	}
 
 	// The latest messages of each channel, then of each thread.
@@ -74,6 +80,13 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 		return nil, err
 	}
 	rows.Close()
+	// Declared series that have sent nothing yet.
+	for _, e := range list {
+		k := key{e.ChannelID, e.ThreadKey}
+		if _, ok := series[k]; !ok && e.Every != "" && e.Every != rhythm.None {
+			order = append(order, k)
+		}
+	}
 
 	out := []Quiet{}
 	for _, k := range order {
@@ -87,8 +100,10 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 			continue
 		}
 		q := Quiet{ChannelID: k.channel, ThreadKey: k.thread, LastMs: st.Last.UnixMilli(),
-			EveryMs: st.Every.D.Milliseconds(), Months: st.Every.Months, Declared: st.Declared}
-		if k.thread != "" {
+			EveryMs: st.Every.D.Milliseconds(), Months: st.Every.Months, Declared: st.Declared, Never: st.Never}
+		if k.thread != "" && st.Never {
+			q.Label = k.thread
+		} else if k.thread != "" {
 			if err := s.db.QueryRowContext(ctx, `
 				SELECT COALESCE(NULLIF(title, ''), NULLIF(author_name, ''), thread_key) FROM messages
 				WHERE channel_id = ? AND thread_key = ? ORDER BY id DESC LIMIT 1`, k.channel, k.thread).Scan(&q.Label); err != nil {

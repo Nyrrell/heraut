@@ -244,6 +244,7 @@ export interface Quiet {
   every_ms?: number;
   every_months?: number;
   declared: boolean;
+  never?: boolean; // declared, nothing received yet (last_at: the declaration)
 }
 export interface Problem {
   message: Message;
@@ -269,4 +270,5 @@ export interface Expectation {
   every: string; // "1d", "1mo", "none", "" (learned)
   grace: string;
   managed: boolean;
+  last_at?: number; // the series' latest message
 }

@@ -79,6 +79,17 @@ func TestLearn(t *testing.T) {
 	if e, ok := Learn(bursty); !ok || e.D != day {
 		t.Errorf("bursts: %v %v", e, ok)
 	}
+	// About a month: a calendar month.
+	var monthly []time.Time
+	for i := range 8 {
+		monthly = append(monthly, base.AddDate(0, i, 0))
+	}
+	if e, ok := Learn(monthly); !ok || e != (Every{Months: 1}) {
+		t.Errorf("monthly: %v %v", e, ok)
+	}
+	if e, ok := Learn(series(8, 20*day)); !ok || e.D != 20*day {
+		t.Errorf("20 days: %v %v", e, ok)
+	}
 }
 
 func TestJudge(t *testing.T) {
@@ -100,6 +111,9 @@ func TestJudge(t *testing.T) {
 		{"grace", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(3 * day), false},
 		{"grace passed", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(4*day + time.Minute), true},
 		{"empty", nil, Expect{Every: "1d"}, base, false},
+		{"never received, on time", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(23 * time.Hour), false},
+		{"never received, late", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(25 * time.Hour), true},
+		{"never received, learned", nil, Expect{Since: base}, base.AddDate(1, 0, 0), false},
 	}
 	for _, c := range cases {
 		st, quiet := Judge(c.times, c.exp, c.now)
@@ -108,6 +122,9 @@ func TestJudge(t *testing.T) {
 		}
 		if quiet && st.Declared != (c.exp.Every != "") {
 			t.Errorf("%s: declared = %v", c.name, st.Declared)
+		}
+		if quiet && st.Never != (len(c.times) == 0) {
+			t.Errorf("%s: never = %v", c.name, st.Never)
 		}
 	}
 }

@@ -200,7 +200,9 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
   salon](docs/utiliser-heraut.md#le-rythme-dun-salon)) : un intervalle,
   `none` pour ne jamais le signaler, ou rien pour l'apprendre de
   l'historique. `grace` remplace la marge par défaut (la moitié de
-  l'intervalle, un jour au plus), avec ou sans `expect_every`. Ils suivent
+  l'intervalle, un jour au plus), avec ou sans `expect_every`. Un salon ou
+  un fil déclaré qui n'a encore rien envoyé compte depuis l'`apply` qui l'a
+  déclaré (« jamais reçu »). Ils suivent
   la règle ci-dessus : « Ignorer » dans l'application tient tant que le
   fichier ne change pas ce rythme (`~ rhythm …` signale ce qui change).
 - Seul le hash du secret est dans le fichier ; le secret va à l'outil qui

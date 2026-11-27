@@ -102,18 +102,26 @@ func Margin(e Every) time.Duration {
 }
 
 // Expect is a declaration for one series: Every "" (learn it), "none", or
-// an interval, and an optional Grace replacing Margin.
+// an interval, and an optional Grace replacing Margin. Since is when the
+// interval was declared: a declared series without any message is late
+// from there.
 type Expect struct {
 	Every string
 	Grace string
+	Since time.Time
 }
 
-// Status of a quiet series.
+// Status of a quiet series. Never: no message at all, Last is the
+// declaration.
 type Status struct {
 	Last     time.Time
 	Every    Every
 	Declared bool
+	Never    bool
 }
+
+// month: a learned interval between these is a calendar month.
+const monthMin, monthMax = 27 * 24 * time.Hour, 32 * 24 * time.Hour
 
 // Learning: a series is judged after MinRuns intervals (bursts of
 // messages count as one run), and only when it is regular.
@@ -157,18 +165,26 @@ func Learn(times []time.Time) (Every, bool) {
 	if float64(ok) < regularOK*float64(len(gaps)) {
 		return Every{}, false
 	}
+	if median >= monthMin && median <= monthMax {
+		return Every{Months: 1}, true
+	}
 	return Every{D: median}, true
 }
 
 // Judge says whether a series (its message times, oldest first) is quiet
-// at now, given its declaration. A series without any message is not.
+// at now, given its declaration. A series without any message is only
+// when declared, counting from the declaration.
 func Judge(times []time.Time, exp Expect, now time.Time) (Status, bool) {
-	if len(times) == 0 || exp.Every == None {
+	declared := exp.Every != ""
+	never := len(times) == 0
+	if exp.Every == None || never && (!declared || exp.Since.IsZero()) {
 		return Status{}, false
 	}
-	last := times[len(times)-1]
+	last := exp.Since
+	if !never {
+		last = times[len(times)-1]
+	}
 	var every Every
-	declared := exp.Every != ""
 	if declared {
 		var err error
 		if every, err = Parse(exp.Every); err != nil {
@@ -189,5 +205,5 @@ func Judge(times []time.Time, exp Expect, now time.Time) (Status, bool) {
 	if !now.After(every.next(last).Add(margin)) {
 		return Status{}, false
 	}
-	return Status{Last: last, Every: every, Declared: declared}, true
+	return Status{Last: last, Every: every, Declared: declared, Never: never}, true
 }

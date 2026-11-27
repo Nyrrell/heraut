@@ -26,6 +26,9 @@ describe("home", () => {
     expect(quietText({ channel_id: 1, last_at: now - 45 * 24 * 3_600_000, every_months: 1, declared: true }, now)).toBe(
       "rien depuis 45 j · attendu chaque mois",
     );
+    expect(quietText({ channel_id: 1, last_at: now - 40 * 24 * 3_600_000, every_months: 1, declared: true, never: true }, now)).toBe(
+      "jamais reçu · attendu chaque mois",
+    );
   });
 
   it("sums a message up in one line", () => {

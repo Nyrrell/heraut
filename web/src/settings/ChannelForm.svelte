@@ -237,6 +237,7 @@
           <li>
             <span class="mono">{t.thread_key}</span>
             <span class="muted">{t.every === "none" ? "jamais signalé" : `tous les ${t.every}`}{t.grace ? `, marge ${t.grace}` : ""}</span>
+            {#if t.last_at === undefined}<small class="muted">aucun message</small>{/if}
             {#if t.managed}<small class="muted">(fichier)</small>{/if}
             <button class="btn ghost small" type="button" onclick={() => forgetThread(t)}>Rythme appris</button>
           </li>

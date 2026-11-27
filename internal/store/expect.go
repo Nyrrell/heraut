@@ -19,12 +19,21 @@ type Expectation struct {
 	Grace     string `json:"grace"`
 	// Declared in the applied file.
 	Managed bool `json:"managed"`
+	// The series' latest message, if any.
+	LastMs *int64 `json:"last_at,omitempty"`
+	// When the interval was declared (ms).
+	SinceMs *int64 `json:"-"`
 }
 
 // Expectations lists every declaration.
 func (s *Store) Expectations(ctx context.Context) ([]Expectation, error) {
-	rows, err := s.db.QueryContext(ctx,
-		"SELECT channel_id, thread_key, every, grace, applied IS NOT NULL FROM expectations ORDER BY channel_id, thread_key")
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT e.channel_id, e.thread_key, e.every, e.grace, e.applied IS NOT NULL, e.declared_at,
+			CASE WHEN e.thread_key = ''
+				THEN (SELECT MAX(created_at) FROM messages m WHERE m.channel_id = e.channel_id)
+				ELSE (SELECT MAX(created_at) FROM messages m WHERE m.channel_id = e.channel_id AND m.thread_key = e.thread_key)
+			END
+		FROM expectations e ORDER BY e.channel_id, e.thread_key`)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +41,7 @@ func (s *Store) Expectations(ctx context.Context) ([]Expectation, error) {
 	out := []Expectation{}
 	for rows.Next() {
 		var e Expectation
-		if err := rows.Scan(&e.ChannelID, &e.ThreadKey, &e.Every, &e.Grace, &e.Managed); err != nil {
+		if err := rows.Scan(&e.ChannelID, &e.ThreadKey, &e.Every, &e.Grace, &e.Managed, &e.SinceMs, &e.LastMs); err != nil {
 			return nil, err
 		}
 		out = append(out, e)
@@ -67,9 +76,10 @@ func (s *Store) SetExpectation(ctx context.Context, channelID int64, threadKey, 
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO expectations (channel_id, thread_key, every, grace) VALUES (?, ?, ?, ?)
-			ON CONFLICT (channel_id, thread_key) DO UPDATE SET every = excluded.every, grace = excluded.grace`,
-			channelID, threadKey, every, grace)
+			INSERT INTO expectations (channel_id, thread_key, every, grace, declared_at) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (channel_id, thread_key) DO UPDATE SET every = excluded.every, grace = excluded.grace,
+				declared_at = CASE WHEN every = excluded.every THEN declared_at ELSE excluded.declared_at END`,
+			channelID, threadKey, every, grace, s.now().UnixMilli())
 		return err
 	})
 }
@@ -124,10 +134,11 @@ func (s *Store) ApplyExpectations(ctx context.Context, channelID int64, declared
 				continue // unchanged in the file: the app's value holds
 			}
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO expectations (channel_id, thread_key, every, grace, applied) VALUES (?, ?, ?, ?, ?)
+				INSERT INTO expectations (channel_id, thread_key, every, grace, applied, declared_at) VALUES (?, ?, ?, ?, ?, ?)
 				ON CONFLICT (channel_id, thread_key) DO UPDATE SET
-					every = excluded.every, grace = excluded.grace, applied = excluded.applied`,
-				channelID, key, e.Every, e.Grace, string(raw)); err != nil {
+					every = excluded.every, grace = excluded.grace, applied = excluded.applied,
+					declared_at = CASE WHEN every = excluded.every THEN declared_at ELSE excluded.declared_at END`,
+				channelID, key, e.Every, e.Grace, string(raw), s.now().UnixMilli()); err != nil {
 				return err
 			}
 			changed = append(changed, key)
