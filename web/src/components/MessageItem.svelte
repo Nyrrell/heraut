@@ -343,6 +343,16 @@
     font-weight: 500;
     color: var(--text);
   }
+  /* The badges: the same box, centred on the line (an icon has no
+     baseline to align on). */
+  .priority,
+  .resolved {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    height: 1.05rem;
+    line-height: 1;
+  }
   .priority {
     font-size: 0.7rem;
     font-weight: 700;
@@ -361,8 +371,6 @@
     color: var(--text-faint);
   }
   .resolved {
-    display: inline-flex;
-    align-items: center;
     gap: 0.2rem;
     padding: 0 0.4rem;
     border-radius: 999px;
