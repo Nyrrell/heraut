@@ -4,6 +4,7 @@
   import { cssColor } from "../lib/format";
   import { channelPath, HOME_PATH, settingsPath } from "../lib/router";
   import { home } from "../lib/home.svelte";
+  import { severity } from "../lib/home";
   import { channelById } from "../lib/model";
   import type { Category, ChannelState } from "../lib/types";
   import { inApp } from "../lib/native";
@@ -325,8 +326,11 @@
   const summary = $derived.by(() => {
     const d = home.data;
     const known = (id: number) => !!channelById(app.state, id);
+    const open = d ? d.problems.filter((p) => !p.resolved && known(p.message.channel_id)) : [];
     return {
-      problems: d ? d.problems.filter((p) => !p.resolved && known(p.message.channel_id)).length : 0,
+      // Errors (urgent included) and warnings apart, as on the home page.
+      errors: open.filter((p) => severity(p).level === "danger").length,
+      warnings: open.filter((p) => severity(p).level === "warn").length,
       quiet: d ? d.quiet.filter((q) => known(q.channel_id)).length : 0,
     };
   });
@@ -398,18 +402,23 @@
       <span class="summary-body">
         <span class="summary-title">Aperçu</span>
         <span class="chips">
-          {#if summary.problems > 0}
+          {#if summary.errors > 0}
             <span class="chip danger"
-              ><span class="chip-dot"></span>{summary.problems} problème{summary.problems > 1 ? "s" : ""}</span
+              ><span class="chip-dot"></span>{summary.errors} erreur{summary.errors > 1 ? "s" : ""}</span
+            >
+          {/if}
+          {#if summary.warnings > 0}
+            <span class="chip warn"
+              ><span class="chip-dot"></span>{summary.warnings} avertissement{summary.warnings > 1 ? "s" : ""}</span
             >
           {/if}
           {#if summary.quiet > 0}
-            <span class="chip warn"><span class="chip-dot"></span>{summary.quiet} silencieux</span>
+            <span class="chip quiet"><span class="chip-dot"></span>{summary.quiet} silencieux</span>
           {/if}
           {#if unread > 0}
             <span class="chip">{unread} non lu{unread > 1 ? "s" : ""}</span>
           {/if}
-          {#if summary.problems === 0 && summary.quiet === 0 && unread === 0}
+          {#if summary.errors + summary.warnings + summary.quiet === 0 && unread === 0}
             <span class="chip calm">Tout va bien</span>
           {/if}
         </span>
@@ -655,6 +664,14 @@
   .chip.warn {
     background: color-mix(in srgb, var(--warn) 16%, transparent);
     color: color-mix(in srgb, var(--warn) 55%, var(--text-strong));
+  }
+  /* A channel gone quiet is news, not an alert: a neutral blue. */
+  .chip.quiet {
+    background: color-mix(in srgb, var(--info) 16%, transparent);
+    color: color-mix(in srgb, var(--info) 50%, var(--text-strong));
+  }
+  .chip.quiet .chip-dot {
+    background: var(--info);
   }
   .chip.calm {
     background: none;

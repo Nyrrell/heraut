@@ -23,8 +23,8 @@ L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
 L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
 qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
 la carte **Aperçu**, en tête de la liste des salons, y mène (adresse
-`/accueil`) : elle compte les problèmes, les salons silencieux et les
-non-lus. Il se met à jour en direct. Trois parties :
+`/accueil`) : elle compte les erreurs (urgents compris) en rouge, les
+avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met à jour en direct. Trois parties :
 
 - **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
   d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude

@@ -96,7 +96,7 @@
               {#each quiet as q (q.channel_id + "/" + (q.thread_key ?? ""))}
                 {@const ch = chan(q.channel_id)!}
                 <li class="row">
-                  <span class="dot warn" aria-hidden="true"></span>
+                  <span class="dot quiet" aria-hidden="true"></span>
                   <a class="main" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="title">
                       <span class="ch-icon">{ch.icon || "#"}</span>{ch.name}{#if q.thread_key}<span class="sep">›</span
@@ -353,6 +353,9 @@
   }
   .dot.warn {
     background: var(--warn);
+  }
+  .dot.quiet {
+    background: var(--info);
   }
   .dot.ok {
     background: var(--ok);
