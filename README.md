@@ -114,6 +114,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
+| `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/envoyer-des-messages.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
 | `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
 

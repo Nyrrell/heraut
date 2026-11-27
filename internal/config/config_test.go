@@ -191,3 +191,15 @@ func TestLoadOIDC(t *testing.T) {
 		t.Errorf("missing issuer: err = %v", err)
 	}
 }
+
+func TestParseHosts(t *testing.T) {
+	got, err := parseHosts(" HA.lan:8123, nas.lan ,")
+	if err != nil || strings.Join(got, "|") != "ha.lan:8123|nas.lan" {
+		t.Errorf("got %v, %v", got, err)
+	}
+	for _, bad := range []string{"http://ha.lan", "ha.lan/x", "ha.lan:0", "ha.lan:x", "*.lan", "u@ha.lan"} {
+		if _, err := parseHosts(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

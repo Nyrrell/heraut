@@ -17,6 +17,9 @@ type nativeRequest struct {
 	DedupeKey  string  `json:"dedupe_key"`
 	ThreadKey  string  `json:"thread_key"`
 	ThreadFrom string  `json:"thread_from"`
+	// Actions are buttons: requests heraut makes (to the hosts of
+	// HERAUT_ACTION_HOSTS), or links to open.
+	Actions []actionRequest `json:"actions"`
 }
 
 // handleNative serves POST /api/v1/messages.
@@ -39,7 +42,7 @@ func (h *Handler) handleNative(w http.ResponseWriter, r *http.Request) {
 		channel: req.Channel, priority: req.Priority, tone: req.Tone, title: req.Title, content: req.Content,
 		authorName: req.Sender, avatar: req.Avatar,
 		embeds: req.Embeds, clickURL: req.ClickURL, dedupeKey: req.DedupeKey, threadKey: req.ThreadKey,
-		threadFrom: req.ThreadFrom,
+		threadFrom: req.ThreadFrom, actions: req.Actions,
 	})
 	if aerr != nil {
 		writeHerautError(w, aerr)

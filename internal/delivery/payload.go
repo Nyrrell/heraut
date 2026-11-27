@@ -32,6 +32,18 @@ type Payload struct {
 	// Replaces: the messages this one superseded (same thread), whose
 	// notifications the device removes. Ids only, sent in signal mode too.
 	Replaces []int64 `json:"rp,omitempty"`
+	// Actions: the message's buttons, for the notification (the Android
+	// app): index, label, and whether it asks first (then the app opens).
+	Actions []PayloadAction `json:"ac,omitempty"`
+}
+
+// PayloadAction is a button of a notification.
+type PayloadAction struct {
+	Index   int    `json:"i"`
+	Label   string `json:"l"`
+	Type    string `json:"ty"`
+	URL     string `json:"u,omitempty"` // a view action's link
+	Confirm bool   `json:"c,omitempty"`
 }
 
 // MessageURL is the stable deep link of a message.
@@ -44,6 +56,11 @@ func BuildPayload(m store.Message, ch store.Channel, level Level, unread int, mo
 		title, body := summary(m)
 		p.Name, p.Title, p.Body = ch.Name, title, truncate(body, BodyMax)
 		p.URL, p.Unread, p.TS = MessageURL(ch.Slug, m.ID), unread, m.CreatedAtMs
+		for i, a := range m.Actions {
+			if a.DoneAt == nil {
+				p.Actions = append(p.Actions, PayloadAction{Index: i, Label: a.Label, Type: a.Type, URL: a.URL, Confirm: a.Confirm})
+			}
+		}
 	}
 	return json.Marshal(p)
 }

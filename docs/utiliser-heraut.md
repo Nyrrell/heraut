@@ -109,6 +109,15 @@ avec les mois (ou les jours, sur moins de trois mois) et un point par jour.
   droit : fais-la glisser, le salon suit le doigt et les dates
   s'affichent.
 
+Un message peut porter jusqu'à trois [boutons](envoyer-des-messages.md#boutons),
+sous son contenu : fermer le portail, relancer un service… Un bouton à
+confirmer demande un second clic (« Fermer le portail ? »). Pendant
+l'appel, il tourne ; réussi, il se grise avec l'heure (« Fait à 10:32 »)
+et un « ✓ » de Héraut résout le message dans son fil ; échoué, il donne la
+raison (« Échec : HTTP 500 ») et reste disponible pour réessayer. Tous
+les appareils voient le résultat en direct. Un bouton avec ↗ ouvre
+simplement un lien.
+
 Actions sur un message, au survol sur ordinateur ou par un appui long sur
 téléphone :
 
@@ -377,6 +386,11 @@ connexion : pas d'Authelia dans l'app.
 ### Au quotidien
 
 - Une notification ouvre le message dans l'app.
+- Les [boutons](envoyer-des-messages.md#boutons) d'un message figurent
+  sur sa notification : un appui lance l'action sans ouvrir l'app, et la
+  notification disparaît quand c'est fait. Un échec affiche une
+  notification avec la raison, qui ouvre le message pour réessayer. Un
+  bouton à confirmer ouvre le message, où tu confirmes.
 - Les liens des messages s'ouvrent dans le navigateur.
 - Les réglages par salon de **Réglages → Notifications** s'appliquent à ce
   téléphone.

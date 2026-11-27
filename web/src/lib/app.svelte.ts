@@ -7,7 +7,8 @@ import { bridge, inApp } from "./native";
 import * as offline from "./offline";
 import * as push from "./push";
 import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
-import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message } from "./types";
+import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message, type MessageAction } from "./types";
+import { actionKey } from "./actions";
 
 export type Phase = "loading" | "login" | "ready" | "error";
 export type Link = "connecting" | "live" | "offline";
@@ -204,6 +205,7 @@ class App {
     if (seq > this.state.seq) {
       if (ev.type === "message.deleted") this.removed = { channel: ev.data.channel_id, id: ev.data.id };
       if (ev.type === "message.resolved") this.resolutions[ev.data.id] = ev.data.resolved_at;
+      if (ev.type === "message.action") this.actions[actionKey(ev.data.id, ev.data.index)] = ev.data.action;
       if (ev.type === "channel.pruned") this.removed = { channel: ev.data.channel_id, upTo: ev.data.up_to_id };
     }
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
@@ -368,6 +370,9 @@ class App {
   // Resolutions by hand since the messages were loaded (the thread panel
   // and the home page keep copies of them): id → time, or null reopened.
   resolutions = $state<Record<number, number | null>>({});
+  // The buttons' latest state ("id/index"), and those being run here.
+  actions = $state<Record<string, MessageAction>>({});
+  running = $state<Record<string, boolean>>({});
 
   // A channel marked as unread from one of its messages, while it is open:
   // it is not marked as read again before it is left (ChannelView), and its
@@ -406,6 +411,25 @@ class App {
       for (const r of res.channels) model.applyRead(this.state, r);
     } catch (e) {
       if (e instanceof Unauthorized) this.#fail(e);
+    }
+  }
+
+  // Runs button index of a message (an http one: the server calls it).
+  // The answer, and the event on every device, update the button.
+  async runAction(id: number, index: number, current: MessageAction): Promise<void> {
+    const key = actionKey(id, index);
+    if (this.running[key]) return;
+    this.running[key] = true;
+    try {
+      const { action } = await api.runAction(id, index);
+      this.actions[key] = action;
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+      else if (e instanceof ApiError && e.code !== "done" && e.code !== "running") {
+        this.actions[key] = { ...current, error: e.message, error_at: Date.now() };
+      }
+    } finally {
+      delete this.running[key];
     }
   }
 

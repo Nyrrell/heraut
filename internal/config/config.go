@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -42,6 +43,10 @@ type Config struct {
 	// (Google, Mozilla): a neutral mailto: or https: URL, not a personal
 	// address (HERAUT_VAPID_CONTACT).
 	VAPIDContact string
+	// ActionHosts are the hosts the buttons of messages may call ("host"
+	// for any port, or "host:port"), lowercase (HERAUT_ACTION_HOSTS).
+	// Empty: no http action.
+	ActionHosts []string
 	// OIDC is the login through Authelia. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
@@ -96,6 +101,12 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.ImageAllowedNets = imageNets
 
+	hosts, err := parseHosts(getenv("HERAUT_ACTION_HOSTS"))
+	if err != nil {
+		errs = append(errs, fmt.Errorf("HERAUT_ACTION_HOSTS: %w", err))
+	}
+	cfg.ActionHosts = hosts
+
 	cfg.VAPIDContact = DefaultVAPIDContact
 	if raw := getenv("HERAUT_VAPID_CONTACT"); raw != "" {
 		if !strings.HasPrefix(raw, "mailto:") && !strings.HasPrefix(raw, "https://") {
@@ -122,6 +133,30 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// parseHosts reads a comma-separated list of "host" or "host:port".
+func parseHosts(raw string) ([]string, error) {
+	var out []string
+	for part := range strings.SplitSeq(raw, ",") {
+		h := strings.ToLower(strings.TrimSpace(part))
+		if h == "" {
+			continue
+		}
+		host := h
+		if hp, port, err := net.SplitHostPort(h); err == nil {
+			n, perr := strconv.Atoi(port)
+			if perr != nil || n < 1 || n > 65535 {
+				return nil, fmt.Errorf("%q: bad port", part)
+			}
+			host = hp
+		}
+		if host == "" || strings.ContainsAny(host, "/@?#* ") {
+			return nil, fmt.Errorf("%q: expected a host or host:port, without scheme or path", strings.TrimSpace(part))
+		}
+		out = append(out, h)
+	}
+	return out, nil
 }
 
 // validateOIDC requires every setting once the issuer is set, so that a

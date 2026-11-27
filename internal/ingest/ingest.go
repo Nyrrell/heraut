@@ -24,6 +24,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/nyrrell/heraut/internal/actions"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
@@ -45,7 +46,12 @@ type Handler struct {
 	log     *slog.Logger
 	limiter *limiter
 	media   *media.Fetcher // nil: image URLs are stored as given (tests)
+	// actionHosts: where http actions may go (none: they are refused).
+	actionHosts actions.Hosts
 }
+
+// SetActionHosts allows http actions to these hosts.
+func (h *Handler) SetActionHosts(hosts actions.Hosts) { h.actionHosts = hosts }
 
 // New returns the ingest handler. Images are downloaded with m.
 func New(st *store.Store, logger *slog.Logger, m *media.Fetcher) *Handler {
@@ -214,6 +220,8 @@ type submission struct {
 	// stateText is where tone=auto looks for "resolved", "up"...: the text
 	// the thread key comes from, else the titles and texts.
 	stateText string
+	// actions: the buttons (native API).
+	actions []actionRequest
 }
 
 // ToneAuto asks for the tone success when the message resolves an alert of
@@ -252,6 +260,9 @@ func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submiss
 	sub.applyDefaults(tok.Defaults)
 	nm, verr := sub.validate()
 	if verr != nil {
+		return store.Created{}, store.Channel{}, errInvalid(verr)
+	}
+	if nm.Actions, verr = checkActions(sub.actions, h.actionHosts); verr != nil {
 		return store.Created{}, store.Channel{}, errInvalid(verr)
 	}
 	nm.ResolveTone = auto && nm.ThreadKey != "" && announcesRecovery(sub.recoveryText())

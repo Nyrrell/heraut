@@ -45,7 +45,7 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Cleanup(func() { st.Close() })
 	logs := &bytes.Buffer{}
-	e := &env{t: t, st: st, logs: logs, h: server.New(config.Config{}, logging.New(logs, slog.LevelDebug), st)}
+	e := &env{t: t, st: st, logs: logs, h: server.New(config.Config{ActionHosts: []string{"ha.lan:8123"}}, logging.New(logs, slog.LevelDebug), st)}
 	t.Cleanup(e.checkLogs)
 
 	e.backups = e.channel("backups")
@@ -197,6 +197,13 @@ func TestNative(t *testing.T) {
 		{"25 fields", e.native.Plain, fields(25), 201, "", ""},
 		{"title 256", e.native.Plain, `{"embeds":[{"title":"` + long(256) + `"}]}`, 201, "", ""},
 
+		{"view action", e.native.Plain, `{"title":"x","actions":[{"label":"Voir","type":"view","url":"https://cam.org/"}]}`, 201, "", ""},
+		{"http action", e.native.Plain, `{"title":"x","actions":[{"label":"Fermer","url":"http://ha.lan:8123/api/webhook/p","confirm":true}]}`, 201, "", ""},
+		{"http action off-list", e.native.Plain, `{"title":"x","actions":[{"label":"Go","url":"http://evil.lan/x"}]}`, 400, "invalid_request", "actions[0].url"},
+		{"4 actions", e.native.Plain, `{"title":"x","actions":[` + strings.Repeat(`{"label":"v","type":"view","url":"https://a.org/"},`, 3) + `{"label":"v","type":"view","url":"https://a.org/"}]}`, 400, "invalid_request", "actions"},
+		{"action without label", e.native.Plain, `{"title":"x","actions":[{"type":"view","url":"https://a.org/"}]}`, 400, "invalid_request", "actions[0].label"},
+		{"view action with body", e.native.Plain, `{"title":"x","actions":[{"label":"v","type":"view","url":"https://a.org/","body":"x"}]}`, 400, "invalid_request", "actions[0].type"},
+		{"action bad method", e.native.Plain, `{"title":"x","actions":[{"label":"v","url":"http://ha.lan:8123/x","method":"TRACE"}]}`, 400, "invalid_request", "actions[0].method"},
 		{"no token", "", `{"content":"x"}`, 401, "missing_token", ""},
 		{"unknown token", "nt_aaaaaaaa_nope", `{"content":"x"}`, 401, "invalid_token", ""},
 		{"revoked token", e.revoked.Plain, `{"content":"x"}`, 401, "token_revoked", ""},

@@ -38,6 +38,12 @@ usage: notify [options] [MESSAGE]
       --dedupe-key KEY      send once: the same key is ignored afterwards
       --thread KEY          link to the earlier messages with this key in the
                             channel (an alert, then its resolution)
+      --action LABEL=URL    button that has heraut POST to URL (a Home
+                            Assistant webhook…); its host must be in the
+                            server's HERAUT_ACTION_HOSTS. Repeatable, 3 at most
+      --confirm-action LABEL=URL
+                            the same, asking before it runs
+      --link LABEL=URL      button that opens URL
   -q, --quiet               print nothing on success (default prints the id)
   -h, --help
 
@@ -96,6 +102,7 @@ is_url() { [[ $1 =~ ^https?://[^[:space:]]+$ ]]; }
 channel="" priority="" tone="" sender="" avatar="" title="" message="" description="" color="" url=""
 image="" thumbnail="" author="" footer="" timestamp="" dedupe="" thread="" quiet=""
 fields=()
+actions=()
 embed=""
 
 need() { [[ $# -ge 2 ]] || die 2 "$1 needs a value (see notify --help)"; }
@@ -120,6 +127,9 @@ while [[ $# -gt 0 ]]; do
 	--timestamp) timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ); embed=1; shift ;;
 	--dedupe-key) need "$@"; dedupe=$2; shift 2 ;;
 	--thread) need "$@"; thread=$2; shift 2 ;;
+	--action) need "$@"; actions+=("http:$2"); shift 2 ;;
+	--confirm-action) need "$@"; actions+=("confirm:$2"); shift 2 ;;
+	--link) need "$@"; actions+=("view:$2"); shift 2 ;;
 	-q | --quiet) quiet=1; shift ;;
 	-h | --help) usage; exit 0 ;;
 	--) shift; break ;;
@@ -159,6 +169,23 @@ grey | gray) color="#95a5a6" ;;
 esac
 for u in "$url" "$image" "$thumbnail"; do
 	[[ -z $u ]] || is_url "$u" || die 2 "\"$u\" is not an http(s) URL (local images are not supported yet)"
+done
+[[ ${#actions[@]} -le 3 ]] || die 2 "3 buttons at most (--action, --confirm-action, --link)"
+action_list=""
+for av in "${actions[@]}"; do
+	kind=${av%%:*} spec=${av#*:}
+	[[ $spec == *=* ]] || die 2 "button \"$spec\" must be LABEL=URL"
+	label=${spec%%=*} target=${spec#*=}
+	[[ -n $label ]] || die 2 "button \"$spec\" needs a label"
+	is_url "$target" || die 2 "\"$target\" is not an http(s) URL"
+	o=""
+	add_str o label "$label"
+	add_str o url "$target"
+	case $kind in
+	view) add_str o type view ;;
+	confirm) add o confirm true ;;
+	esac
+	action_list+="${action_list:+,}{$o}"
 done
 if [[ -z $title && -z $message && -z $embed ]]; then
 	die 2 "nothing to send: give a title, a message or a description"
@@ -202,6 +229,7 @@ add_str body content "$message"
 add_str body click_url "$url"
 add_str body dedupe_key "$dedupe"
 add_str body thread_key "$thread"
+[[ -z $action_list ]] || add body actions "[$action_list]"
 if [[ -n $embed ]]; then
 	e=""
 	add_str e title "$title"

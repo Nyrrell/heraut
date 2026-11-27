@@ -5,6 +5,7 @@
   import type { Message } from "../lib/types";
   import Content from "./Content.svelte";
   import Embed from "./Embed.svelte";
+  import MessageActions from "./MessageActions.svelte";
   import Icon from "./Icon.svelte";
   import type { Snippet } from "svelte";
 
@@ -147,6 +148,7 @@
     {#each m.embeds ?? [] as e, i (i)}
       <Embed embed={e} />
     {/each}
+    {#if m.actions?.length}<MessageActions id={m.id} actions={m.actions} {readonly} />{/if}
     {@render footer?.()}
   </div>
 

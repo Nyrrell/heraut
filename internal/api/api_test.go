@@ -46,6 +46,12 @@ func newEnv(t *testing.T) *env {
 // newEnvStore builds the env with extra server options made from its store.
 func newEnvStore(t *testing.T, opts func(*store.Store) []server.Option) *env {
 	t.Helper()
+	return newEnvConfig(t, opts, nil)
+}
+
+// newEnvConfig builds the env with a configuration changed by cfg.
+func newEnvConfig(t *testing.T, opts func(*store.Store) []server.Option, cfg func(*config.Config)) *env {
+	t.Helper()
 	ctx := context.Background()
 	dbPath := filepath.Join(t.TempDir(), store.FileName)
 	st, err := store.Open(ctx, dbPath)
@@ -59,7 +65,11 @@ func newEnvStore(t *testing.T, opts func(*store.Store) []server.Option) *env {
 	if opts != nil {
 		all = append(all, opts(st)...)
 	}
-	handler := server.New(config.Config{PublicURL: u}, logging.New(io.Discard, slog.LevelInfo), st, all...)
+	c := config.Config{PublicURL: u}
+	if cfg != nil {
+		cfg(&c)
+	}
+	handler := server.New(c, logging.New(io.Discard, slog.LevelInfo), st, all...)
 	srv := httptest.NewServer(handler)
 	t.Cleanup(func() { h.Close(); srv.Close() })
 

@@ -79,6 +79,32 @@ object Api {
         }
     }
 
+    /**
+     * POST /api/v1/messages/{id}/actions/{index}: runs a button. Returns
+     * null when it succeeded, else why not. Blocking: call off the main thread.
+     */
+    fun runAction(server: String, token: String, mid: Long, index: Int): String? {
+        val req = Request.Builder().url("$server/api/v1/messages/$mid/actions/$index")
+            .post(ByteArray(0).toRequestBody(null))
+            .header("Authorization", "Bearer $token").header("User-Agent", USER_AGENT).build()
+        return try {
+            http.newCall(req).execute().use { res ->
+                val o = try {
+                    JSONObject(res.body?.string().orEmpty())
+                } catch (_: Exception) {
+                    JSONObject()
+                }
+                when {
+                    res.code == 200 -> o.optJSONObject("action")?.optString("error")?.ifEmpty { null }
+                    res.code == 409 && o.optJSONObject("error")?.optString("code") == "done" -> null
+                    else -> o.optJSONObject("error")?.optString("message")?.ifEmpty { null } ?: "HTTP ${res.code}"
+                }
+            }
+        } catch (_: IOException) {
+            "serveur injoignable"
+        }
+    }
+
     /** POST /api/v1/native/unpair: revokes this device. Errors are ignored. */
     fun unpair(server: String, token: String) {
         val req = Request.Builder().url("$server/api/v1/native/unpair")

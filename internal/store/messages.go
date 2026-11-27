@@ -45,6 +45,7 @@ const (
 	EventMessageCreated  = "message.created"
 	EventMessageDeleted  = "message.deleted"
 	EventMessageResolved = "message.resolved"
+	EventMessageAction   = "message.action"
 	EventChannelRead     = "channel.read"
 	EventChannelCreated  = "channel.created"
 	EventChannelDeleted  = "channel.deleted"
@@ -80,6 +81,8 @@ type Message struct {
 	// OutageMs, on a resolution (tone success) that supersedes alerts, is
 	// how long they lasted: from the first of their last run to it.
 	OutageMs *int64 `json:"outage_ms,omitempty"`
+	// Actions are its buttons (what the clients see of them).
+	Actions []ActionView `json:"actions,omitempty"`
 	// ResolvedAtMs: marked as resolved by hand, then.
 	ResolvedAtMs *int64    `json:"resolved_at,omitempty"`
 	CreatedAt    time.Time `json:"-"`
@@ -111,6 +114,10 @@ type NewMessage struct {
 	// Blobs are the hashes of the images the message points to (already
 	// added with AddBlob). They keep the images from being purged.
 	Blobs []string
+	// Actions are its buttons (validated by the ingest package).
+	Actions []Action
+	// Quiet: no notification (a follow-up of what the reader just did).
+	Quiet bool
 }
 
 // Created is the result of CreateMessage.
@@ -177,11 +184,11 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		now := s.now()
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO messages (channel_id, token_id, priority, tone, title, content, content_format, embeds,
-			                      author_name, author_icon, author_emoji, click_url, dedupe_key, created_at, thread_key)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			                      author_name, author_icon, author_emoji, click_url, dedupe_key, created_at, thread_key, actions)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			nm.ChannelID, tokenID, nm.Priority, nullString(nm.Tone), nullString(nm.Title), nullString(nm.Content), nm.ContentFormat,
 			string(nm.Embeds), nullString(nm.AuthorName), nullString(nm.AuthorIcon), nullString(nm.AuthorEmoji), nullString(nm.ClickURL),
-			nullString(nm.DedupeKey), now.UnixMilli(), nullString(nm.ThreadKey))
+			nullString(nm.DedupeKey), now.UnixMilli(), nullString(nm.ThreadKey), actionsJSON(nm.Actions))
 		if isForeignKeyViolation(err) {
 			return fmt.Errorf("channel %d or token: %w", nm.ChannelID, ErrNotFound)
 		}
@@ -218,10 +225,16 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			DedupeKey: nm.DedupeKey, ThreadKey: nm.ThreadKey, Replaces: replaces, OutageMs: outage,
 			CreatedAt: time.UnixMilli(now.UnixMilli()), CreatedAtMs: now.UnixMilli(),
 		}
-		if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
+		for _, a := range nm.Actions {
+			m.Actions = append(m.Actions, a.View())
+		}
+		payload := map[string]any{"message": m}
+		if nm.Quiet {
+			payload["quiet"] = true // the Android app does not notify it either
+		} else if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
 			return err
 		}
-		seq, err := appendEvent(ctx, tx, now.UnixMilli(), EventMessageCreated, map[string]any{"message": m})
+		seq, err := appendEvent(ctx, tx, now.UnixMilli(), EventMessageCreated, payload)
 		if err != nil {
 			return err
 		}
@@ -316,7 +329,7 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms, resolved_at`
+	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms, resolved_at, actions`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
@@ -327,10 +340,11 @@ func scanMessage(r rowScanner) (Message, error) {
 		replaces   string
 		outage     sql.NullInt64
 		resolved   sql.NullInt64
+		actions    string
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
 		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &m.DedupeKey, &m.CreatedAtMs,
-		&m.ThreadKey, &superseded, &replaces, &outage, &resolved); err != nil {
+		&m.ThreadKey, &superseded, &replaces, &outage, &resolved, &actions); err != nil {
 		return Message{}, err
 	}
 	if superseded.Valid {
@@ -342,6 +356,11 @@ func scanMessage(r rowScanner) (Message, error) {
 	if resolved.Valid {
 		m.ResolvedAtMs = &resolved.Int64
 	}
+	views, err := actionViews(actions)
+	if err != nil {
+		return Message{}, err
+	}
+	m.Actions = views
 	if replaces != "[]" && replaces != "" {
 		if err := json.Unmarshal([]byte(replaces), &m.Replaces); err != nil {
 			return Message{}, err

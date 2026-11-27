@@ -20,7 +20,7 @@ import (
 //
 //	event: notify   data: the Web Push payload (delivery.Payload, full)
 //	event: dismiss  data: {"cid", "up_to"} (channel read up to a message)
-//	                   or {"cid", "mid"} (message deleted)
+//	                   or {"cid", "mid"} (message deleted, or its button done)
 //	event: pos      data: {} (position only, after skipped events)
 //	event: resync   data: {} (the log was purged: notifications skipped)
 //	event: app      data: {"version_code"} (at connection, when the server
@@ -177,6 +177,18 @@ func (h *Handler) translate(ctx context.Context, deviceID int64, e store.Event) 
 		}
 		b, err := json.Marshal(map[string]int64{"cid": d.ChannelID, "mid": d.ID})
 		return "dismiss", b, err
+	case store.EventMessageAction:
+		// Done (from a notification or elsewhere): its notification goes.
+		var d struct {
+			ID        int64            `json:"id"`
+			ChannelID int64            `json:"channel_id"`
+			Action    store.ActionView `json:"action"`
+		}
+		if json.Unmarshal(e.Payload, &d) != nil || d.Action.DoneAt == nil {
+			return "", nil, nil
+		}
+		b, err := json.Marshal(map[string]int64{"cid": d.ChannelID, "mid": d.ID})
+		return "dismiss", b, err
 	}
 	return "", nil, nil
 }
@@ -186,8 +198,9 @@ func (h *Handler) notify(ctx context.Context, deviceID int64, e store.Event) (st
 		Message struct {
 			ID int64 `json:"id"`
 		} `json:"message"`
+		Quiet bool `json:"quiet"`
 	}
-	if json.Unmarshal(e.Payload, &payload) != nil {
+	if json.Unmarshal(e.Payload, &payload) != nil || payload.Quiet {
 		return "", nil, nil
 	}
 	m, err := h.store.MessageByID(ctx, payload.Message.ID)

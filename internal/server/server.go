@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/actions"
 	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/config"
@@ -62,7 +63,9 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
-	ingest.New(st, logger, o.media).Register(mux)
+	in := ingest.New(st, logger, o.media)
+	in.SetActionHosts(cfg.ActionHosts)
+	in.Register(mux)
 	authSvc := auth.New(cfg, st, logger)
 	authSvc.Register(mux)
 	clientAPI := api.New(st, authSvc, o.hub, logger)
@@ -72,6 +75,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	clientAPI.SetMedia(o.media)
 	clientAPI.SetPush(o.push)
 	clientAPI.SetVersion(o.version)
+	clientAPI.SetActions(actions.NewRunner(cfg.ActionHosts))
 	clientAPI.Register(mux)
 	nativeApp := native.New(st, authSvc, o.hub, logger, cfg.DataDir)
 	if o.ping > 0 {

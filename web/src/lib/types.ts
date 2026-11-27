@@ -75,6 +75,20 @@ export interface Message {
   outage_ms?: number; // on a resolution: how long the alerts lasted
   created_at: number;
   resolved_at?: number; // marked as resolved by hand
+  actions?: MessageAction[]; // its buttons
+}
+
+// A button of a message. An http one is run by the server (its target
+// stays there); a view one opens url. done_at greys it; error is the last
+// failure (it can be tried again).
+export interface MessageAction {
+  label: string;
+  type: "http" | "view";
+  url?: string;
+  confirm?: boolean;
+  done_at?: number;
+  error?: string;
+  error_at?: number;
 }
 
 // A search result (GET /api/v1/search): the matched words of the snippet
@@ -203,6 +217,7 @@ export type HerautEvent =
   | { type: "message.created"; data: { message: Message } }
   | { type: "message.deleted"; data: { id: number; channel_id: number } }
   | { type: "message.resolved"; data: { id: number; channel_id: number; resolved_at: number | null } }
+  | { type: "message.action"; data: { id: number; channel_id: number; index: number; action: MessageAction } }
   | { type: "channel.read"; data: ReadState }
   | { type: "channel.created"; data: { channel: Channel } }
   | { type: "channel.updated"; data: { channel: Channel } }
@@ -219,6 +234,7 @@ export const EVENT_TYPES: EventType[] = [
   "message.created",
   "message.deleted",
   "message.resolved",
+  "message.action",
   "channel.read",
   "channel.created",
   "channel.updated",

@@ -86,6 +86,7 @@ ou un embed.
 | `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
 | `thread_key` | texte | Lie le message aux précédents de même clé dans le salon, voir [Messages liés](#messages-liés) | 128 caractères |
 | `thread_from` | `title`, `author`, `bold`, `field:NOM`, `content` | Sans `thread_key` : lit la clé du fil dans le message, voir [Lier l'alerte et son retour](#lier-lalerte-et-son-retour-à-la-normale) | |
+| `actions` | liste | Boutons du message, voir [Boutons](#boutons) | 3 boutons |
 
 Le texte est nettoyé des espaces en début et en fin. Les URL doivent être
 absolues, en `http` ou `https`.
@@ -155,6 +156,139 @@ Un outil qui envoie toutes ses alertes à la même URL ne sait pas donner de
 clé : `thread_from` la lit alors dans chaque message (voir
 [Lier l'alerte et son retour à la normale](#lier-lalerte-et-son-retour-à-la-normale)).
 
+### Boutons
+
+`actions` ajoute jusqu'à trois boutons au message. Un bouton `http` (le
+type par défaut) fait appeler une URL **par le serveur Héraut** : un
+webhook Home Assistant qui ferme le portail, par exemple. Un bouton `view`
+ouvre simplement un lien.
+
+```json
+{
+  "title": "Portail ouvert depuis 20 min",
+  "priority": "urgent",
+  "tone": "warning",
+  "actions": [
+    {"label": "Fermer le portail", "url": "http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2", "confirm": true},
+    {"label": "Caméra", "type": "view", "url": "https://homeassistant.example.org/dashboard-cameras"}
+  ]
+}
+```
+
+| Champ | Rôle | Limite |
+|---|---|---|
+| `label` | Texte du bouton (obligatoire) | 40 caractères |
+| `url` | URL appelée (`http`) ou ouverte (`view`) (obligatoire) | URL http(s) |
+| `type` | `http` (par défaut) ou `view` | |
+| `confirm` | `true` : demande une confirmation avant l'appel | |
+| `method` | `GET`, `POST` (par défaut), `PUT`, `PATCH`, `DELETE` ; `http` seulement | |
+| `headers` | En-têtes de l'appel, ex. `{"Authorization": "Bearer …"}` ; `http` seulement | 10 en-têtes |
+| `body` | Corps de l'appel (JSON détecté : `Content-Type: application/json`) ; `http` seulement | 8 Ko |
+
+Sécurité :
+
+- Un bouton `http` ne peut viser que les hôtes listés par l'administrateur
+  dans `HERAUT_ACTION_HOSTS` (`homeassistant.lan:8123`, ou un nom sans
+  port pour tous ses ports). Un message qui en vise un autre est refusé à
+  l'envoi (`400`, champ `actions[0].url`). Sans cette variable, les
+  boutons `http` sont refusés.
+- L'URL, les en-têtes et le corps restent sur le serveur : les appareils
+  ne reçoivent que le libellé du bouton et son résultat. Un identifiant
+  de webhook ne sort donc pas d'Héraut.
+- L'appel a 10 s pour aboutir ; les redirections ne sont pas suivies. Un
+  même bouton ne tourne qu'une fois à la fois.
+
+Résultat :
+
+- **Réussi** (réponse `2xx`) : le bouton se grise avec l'heure (« Fait à
+  10:32 ») et ne peut plus servir. Héraut ajoute au fil du message un
+  « ✓ Fermer le portail », teinte `success`, qui le remplace dans le
+  salon et compte comme sa résolution (« rétabli après 20 min », retiré
+  des problèmes de l'accueil). Un message sans `thread_key` en reçoit une
+  pour l'occasion. Ce message de suivi ne notifie pas et reste lu si le
+  salon l'était. Les autres boutons du message restent dans le fil
+  (**Voir le fil**).
+- **Échoué** (autre code, délai dépassé, injoignable) : la raison
+  s'affiche sous le bouton (« HTTP 500 »), qui reste actif pour
+  réessayer. Rien n'est posté.
+
+L'état des boutons se met à jour en direct sur tous les appareils. Dans
+l'app Android, les boutons figurent aussi sur la notification : un appui
+lance l'action sans ouvrir l'app, sauf pour un bouton `confirm`, qui
+ouvre le message pour y être confirmé. Les notifications Web Push et le
+format webhook Discord n'ont pas de boutons.
+
+#### Exemple : Home Assistant
+
+Côté Héraut, autorise Home Assistant :
+
+```sh
+HERAUT_ACTION_HOSTS=homeassistant.lan:8123
+```
+
+Côté Home Assistant, dans `configuration.yaml`, une commande qui envoie à
+Héraut, le token étant dans `secrets.yaml`
+(`heraut_auth: "Bearer nt_xxxxxxxx_..."`) :
+
+```yaml
+rest_command:
+  heraut:
+    url: https://heraut.example.org/api/v1/messages
+    method: POST
+    headers:
+      Authorization: !secret heraut_auth
+    content_type: application/json
+    payload: >
+      {{ {"channel": channel | default(""), "title": title,
+          "content": message | default(""),
+          "priority": priority | default("normal"), "tone": tone | default(""),
+          "actions": actions | default([])} | to_json }}
+```
+
+Une automatisation déclenchée par webhook fait le travail du bouton.
+L'identifiant du webhook tient lieu de mot de passe : prends-le long et
+aléatoire. `local_only` refuse les appels venus d'Internet :
+
+```yaml
+- alias: "Héraut : fermer le portail"
+  triggers:
+    - trigger: webhook
+      webhook_id: heraut-portail-8f3k2
+      allowed_methods: [POST]
+      local_only: true
+  actions:
+    - action: cover.close_cover
+      target:
+        entity_id: cover.portail
+```
+
+Et l'alerte qui porte le bouton :
+
+```yaml
+- alias: "Portail resté ouvert"
+  triggers:
+    - trigger: state
+      entity_id: cover.portail
+      to: open
+      for: "00:20:00"
+  actions:
+    - action: rest_command.heraut
+      data:
+        channel: maison
+        title: Portail ouvert depuis 20 min
+        priority: urgent
+        tone: warning
+        actions:
+          - label: Fermer le portail
+            url: http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2
+            confirm: true
+```
+
+Home Assistant répond `200` à un webhook dès qu'il l'a reçu, avant
+d'exécuter l'automatisation : « Fait » veut dire que l'ordre est parti,
+pas que le portail est fermé. Pour le confirmer, l'automatisation peut
+envoyer elle-même un message à Héraut une fois l'action faite.
+
 ### Images
 
 Les images des messages (avatar, images et icônes des embeds) sont
@@ -223,6 +357,9 @@ notify -c backups -p silent --tone success -t "Sauvegarde NAS" \
 
 journalctl -u restic --since today | tail -20 | notify -c backups -t "Log restic" -m -
 
+notify -c maison -p urgent -t "Portail ouvert" \
+       --confirm-action "Fermer=http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2"
+
 notify -p urgent --tone error --sender nas --avatar 💾 \
        -t "Disque plein" -m "/srv à **97 %**" --dedupe-key "disk-full-$(date +%F)"
 ```
@@ -238,6 +375,9 @@ notify -p urgent --tone error --sender nas --avatar 💾 \
 | `--url` | `click_url`, et lien du titre de l'embed |
 | `--dedupe-key` | `dedupe_key` |
 | `--thread` | `thread_key` |
+| `--action LIBELLÉ=URL` | bouton `http` (POST), répétable, 3 boutons au plus |
+| `--confirm-action LIBELLÉ=URL` | bouton `http` avec confirmation |
+| `--link LIBELLÉ=URL` | bouton `view`, qui ouvre l'URL |
 | `-d`, `--description` | description de l'embed |
 | `--color` | couleur de l'embed : `green red orange yellow blue purple grey` ou `#RRGGBB` |
 | `--field NOM=VALEUR` | champ de l'embed, répétable ; suffixe `:inline` pour les mettre côte à côte |

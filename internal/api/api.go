@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/actions"
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/media"
@@ -41,6 +42,7 @@ type Handler struct {
 	media     *media.Fetcher
 	push      *Push
 	version   string // build version, given to the client
+	actions   *actions.Runner
 }
 
 // New returns the client API handler.
@@ -66,6 +68,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/search/senders", h.handleSenders)
 	route("DELETE /api/v1/messages/{id}", h.handleDeleteMessage)
 	route("PUT /api/v1/messages/{id}/resolved", h.handleResolveMessage)
+	route("POST /api/v1/messages/{id}/actions/{index}", h.handleRunAction)
 	route("PUT /api/v1/channels/{id}/read", h.handleMarkRead)
 	route("POST /api/v1/read-all", h.handleReadAll)
 	route("GET /api/v1/events", h.handleEvents)

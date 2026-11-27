@@ -121,6 +121,7 @@ def build(
     timestamp=False,
     dedupe_key=None,
     thread_key=None,
+    actions=(),
 ):
     """Returns the JSON body of POST /api/v1/messages."""
     if priority and priority not in PRIORITIES:
@@ -130,6 +131,9 @@ def build(
     for u in (url, image, thumbnail):
         if u and not URL_RE.match(u):
             raise UsageError(f'"{u}" is not an http(s) URL (local images are not supported yet)')
+    if len(actions) > 3:
+        raise UsageError("3 buttons at most (--action, --confirm-action, --link)")
+    buttons = [parse_action(kind, spec) for kind, spec in actions]
     embed = any([description, color, fields, image, thumbnail, author, footer, timestamp])
     if not (title or message or embed):
         raise UsageError("nothing to send: give a title, a message or a description")
@@ -157,7 +161,26 @@ def build(
         body["embeds"] = [{k: v for k, v in e.items() if v}]
     else:
         body["title"] = title
+    if buttons:
+        body["actions"] = buttons
     return {k: v for k, v in body.items() if v}
+
+
+def parse_action(kind, spec):
+    """A button: kind http, confirm or view; spec LABEL=URL."""
+    label, sep, target = spec.partition("=")
+    if not sep:
+        raise UsageError(f'button "{spec}" must be LABEL=URL')
+    if not label:
+        raise UsageError(f'button "{spec}" needs a label')
+    if not URL_RE.match(target):
+        raise UsageError(f'"{target}" is not an http(s) URL')
+    b = {"label": label, "url": target}
+    if kind == "view":
+        b["type"] = "view"
+    elif kind == "confirm":
+        b["confirm"] = True
+    return b
 
 
 def post(base, token, body, delays=RETRY_DELAYS):
@@ -249,6 +272,11 @@ def main(argv=None):
     p.add_argument("--timestamp", action="store_true", help="show the current time in the embed")
     p.add_argument("--dedupe-key", help="send once: the same key is ignored afterwards")
     p.add_argument("--thread", help="link to the earlier messages with this key in the channel (an alert, then its resolution)")
+    p.add_argument("--action", dest="actions", action="append", default=[], type=lambda s: ("http", s), metavar="LABEL=URL",
+                   help="button that has heraut POST to URL (its host must be in HERAUT_ACTION_HOSTS); 3 at most")
+    p.add_argument("--confirm-action", dest="actions", action="append", type=lambda s: ("confirm", s), metavar="LABEL=URL",
+                   help="the same, asking before it runs")
+    p.add_argument("--link", dest="actions", action="append", type=lambda s: ("view", s), metavar="LABEL=URL", help="button that opens URL")
     p.add_argument("-q", "--quiet", action="store_true", help="print nothing on success")
     args = p.parse_args(argv)
 
@@ -277,6 +305,7 @@ def main(argv=None):
             timestamp=args.timestamp,
             dedupe_key=args.dedupe_key,
             thread_key=args.thread,
+            actions=args.actions,
         )
         base, token = load_config()
     except UsageError as e:

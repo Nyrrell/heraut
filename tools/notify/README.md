@@ -50,7 +50,10 @@ résout l'alerte de son `--thread`. `--sender NOM --avatar 💾` affiche un exp�
 son avatar (emoji, une ou deux lettres, ou URL d'image) : pratique pour
 distinguer deux tâches qui écrivent dans le même salon. `--thread CLÉ` lie
 le message aux précédents de même clé dans le salon : une alerte, puis son
-retour à la normale, qui la remplace avec sa notification. `notify --help`
+retour à la normale, qui la remplace avec sa notification. `--action "LIBELLÉ=URL"` ajoute un bouton qui fait appeler l'URL
+(POST) par le serveur Héraut, `--confirm-action` le même avec
+confirmation, `--link` un bouton qui ouvre un lien ; trois au plus (voir
+[Boutons](../../docs/envoyer-des-messages.md#boutons)). `notify --help`
 liste toutes les options. Une des options `--description`,
 `--color`, `--field`, `--image`, `--thumbnail`, `--author`, `--footer` ou
 `--timestamp` produit un message riche (embed).

@@ -189,6 +189,19 @@ class NotifyTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 1)
                 self.assertIn("unreachable", r.stderr)
 
+    def test_actions(self):
+        for tool in TOOLS:
+            with self.subTest(tool=tool):
+                self.reset()
+                r = self.run_tool(tool, "-t", "Portail ouvert", "--action", "Fermer=http://ha.lan:8123/api/webhook/a=b",
+                                  "--confirm-action", "Ouvrir=http://ha.lan:8123/x", "--link", "Caméra=https://cam.lan/")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(self.sent()["actions"], [
+                    {"label": "Fermer", "url": "http://ha.lan:8123/api/webhook/a=b"},
+                    {"label": "Ouvrir", "url": "http://ha.lan:8123/x", "confirm": True},
+                    {"label": "Caméra", "url": "https://cam.lan/", "type": "view"},
+                ])
+
     def test_usage_errors(self):
         cases = [
             ([], "nothing to send"),
@@ -197,6 +210,9 @@ class NotifyTest(unittest.TestCase):
             (["--color", "pink", "x"], "color"),
             (["--field", "novalue", "x"], "NAME=VALUE"),
             (["--image", "/tmp/graph.png", "x"], "not an http(s) URL"),
+            (["--action", "Fermer", "x"], "LABEL=URL"),
+            (["--action", "Fermer=ftp://x", "x"], "not an http(s) URL"),
+            (["--link", "a=https://a.org", "--link", "b=https://a.org", "--link", "c=https://a.org", "--link", "d=https://a.org", "x"], "3 buttons"),
         ]
         for tool in TOOLS:
             with self.subTest(tool=tool):

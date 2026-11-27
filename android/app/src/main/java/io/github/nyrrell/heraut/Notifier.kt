@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import org.json.JSONObject
 
 /**
@@ -25,6 +26,7 @@ class Notifier(private val context: Context) {
         const val SERVICE_ID = 1
         const val STATE_ID = 2
         private const val TAG_MESSAGE = "msg"
+        private const val TAG_ACTION = "act"
         private const val TAG_SUMMARY = "sum"
     }
 
@@ -52,7 +54,10 @@ class Notifier(private val context: Context) {
 
     private fun open(path: String, requestCode: Int): PendingIntent {
         // Opens the message in the app (MainActivity's WebView).
-        val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_PATH, path)
+        // A distinct action per path: PendingIntents that differ only by
+        // their extras would be the same one, overwritten.
+        val intent = Intent(context, MainActivity::class.java).setAction("open:$path")
+            .putExtra(MainActivity.EXTRA_PATH, path)
         return PendingIntent.getActivity(
             context, requestCode, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -82,7 +87,7 @@ class Notifier(private val context: Context) {
             else -> CH_NORMAL
         }
 
-        val n = Notification.Builder(context, androidChannel)
+        val builder = Notification.Builder(context, androidChannel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(if (level == "urgent") R.color.danger else R.color.accent))
             .setContentTitle(title)
@@ -95,8 +100,13 @@ class Notifier(private val context: Context) {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setGroup(group)
             .setContentIntent(open(url, mid.toInt()))
-            .build()
-        nm.notify(TAG_MESSAGE, mid.toInt(), n)
+        p.optJSONArray("ac")?.let { ac ->
+            for (k in 0 until minOf(ac.length(), 3)) {
+                val a = ac.optJSONObject(k) ?: continue
+                builder.addAction(action(a, mid, url, k))
+            }
+        }
+        nm.notify(TAG_MESSAGE, mid.toInt(), builder.build())
 
         // Group summary: Android shows the channel's messages under it.
         val channelPath = url.substringBefore("/m/")
@@ -115,6 +125,56 @@ class Notifier(private val context: Context) {
             .build()
         nm.notify(TAG_SUMMARY, cid.toInt(), summary)
     }
+
+    /**
+     * A button of the notification: a view one opens its link; one to
+     * confirm opens the message in the app (it is confirmed there); an http
+     * one runs from the notification (ActionReceiver).
+     */
+    private fun action(a: JSONObject, mid: Long, url: String, k: Int): Notification.Action {
+        val label = a.optString("l")
+        val index = a.optInt("i")
+        val requestCode = (mid * 4 + k).toInt()
+        val pi = when {
+            a.optString("ty") == "view" -> PendingIntent.getActivity(
+                context, requestCode, Intent(Intent.ACTION_VIEW, Uri.parse(a.optString("u"))),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            a.optBoolean("c") -> open(url, requestCode)
+            else -> PendingIntent.getBroadcast(
+                context, requestCode,
+                Intent(context, ActionReceiver::class.java).setAction("run:$mid/$index")
+                    .putExtra(ActionReceiver.EXTRA_MID, mid)
+                    .putExtra(ActionReceiver.EXTRA_INDEX, index)
+                    .putExtra(ActionReceiver.EXTRA_LABEL, label)
+                    .putExtra(ActionReceiver.EXTRA_URL, url),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+        return Notification.Action.Builder(null, label, pi).build()
+    }
+
+    /**
+     * A button of a notification failed: says why, and opens the message
+     * (to try again there). Its success needs nothing: the server's
+     * "dismiss" removes the notification.
+     */
+    fun actionFailed(mid: Long, label: String, reason: String, url: String) {
+        nm.notify(
+            TAG_ACTION, mid.toInt(),
+            Notification.Builder(context, CH_NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(context.getColor(R.color.danger))
+                .setContentTitle("$label : échec")
+                .setContentText(reason)
+                .setAutoCancel(true)
+                .setContentIntent(open(url, -(mid * 4 + 3).toInt()))
+                .build(),
+        )
+    }
+
+    /** Removes the failure of an earlier try of a button. */
+    fun clearActionFailure(mid: Long) = nm.cancel(TAG_ACTION, mid.toInt())
 
     /**
      * Removes notifications made obsolete elsewhere: {"cid", "up_to"} when a

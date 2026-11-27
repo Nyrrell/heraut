@@ -11,6 +11,7 @@ import type {
   DeviceInfo,
   Message,
   MessagePage,
+  MessageAction,
   Mode,
   PayloadMode,
   ReadState,
@@ -91,6 +92,8 @@ export const api = {
   // force moves the marker back too ("mark as unread").
   resolveMessage: (id: number, resolved: boolean) =>
     request<{ message: Message }>("PUT", `/api/v1/messages/${id}/resolved`, { resolved }),
+  runAction: (id: number, index: number) =>
+    request<{ action: MessageAction }>("POST", `/api/v1/messages/${id}/actions/${index}`),
   home: () => request<HomeData>("GET", "/api/v1/home"),
   expectations: () => request<{ expectations: Expectation[] }>("GET", "/api/v1/expectations"),
   // every: an interval, "none" (never watched), or "" with grace "" (learned).
