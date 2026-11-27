@@ -164,6 +164,10 @@ blocs de code et tableaux qui défilent de côté gardent leur geste.
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond.
 
+Après une mise à jour du serveur, une page déjà ouverte (onglet, app)
+garde l'ancienne interface : un bandeau « Nouvelle version d'Héraut »
+propose alors de **Recharger**. ✕ le masque jusqu'à la version suivante.
+
 ## Rechercher
 
 La **loupe**, en haut de la barre latérale ou d'un salon, ouvre la
@@ -298,6 +302,23 @@ activité et leur façon de recevoir les notifications.
   rien, tout de suite. Pratique pour un téléphone perdu.
 
 C'est aussi là que se télécharge et s'appaire l'app Android.
+
+## Apparence
+
+**Réglages → Apparence** règle l'interface de cet appareil, tout de suite
+et sans rien changer aux autres :
+
+- **Messages teintés** : collés les uns aux autres, espacés (par défaut)
+  ou en cartes arrondies ;
+- **Densité** : compacte, normale ou aérée, l'espace autour du texte de
+  chaque message ;
+- **Taille du texte**, de toute l'interface : petit, normal ou grand ;
+- **Couleurs des tonalités** (succès, info, avertissement, erreur et
+  urgent), pour les messages et les pastilles de l'accueil et de
+  l'aperçu.
+
+Un aperçu montre l'effet au fur et à mesure. Ces choix sont gardés par
+le navigateur (ou l'app) ; **Tout remettre par défaut** les efface.
 
 ## Notifications
 

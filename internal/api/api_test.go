@@ -304,6 +304,10 @@ func (e *env) openStream(header map[string]string, query string) *stream {
 			}
 		}
 	}()
+	// Every connection starts with the server's version.
+	if ev := s.next(); ev.typ != "hello" || ev.id != "" || !strings.Contains(ev.data, `"version"`) {
+		e.t.Fatalf("first event = %+v", ev)
+	}
 	return s
 }
 

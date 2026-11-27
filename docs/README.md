@@ -7,7 +7,7 @@ salons et te notifie sur tes appareils.
 |---|---|
 | [Envoyer des messages](envoyer-des-messages.md) | Tokens, API `POST /api/v1/messages`, tous les champs, messages liés, boutons (exemple Home Assistant), réponses et erreurs, outil `notify`, outils tiers par webhook Discord |
 | [Formater un message](formatage.md) | Markdown, embeds, couleurs, images, dates, tonalité, expéditeur et avatar |
-| [Utiliser Héraut](utiliser-heraut.md) | L'accueil (salons silencieux, problèmes, non-lus), lire et rechercher les messages, salons et catégories, tokens, appareils, notifications, PWA et app Android |
+| [Utiliser Héraut](utiliser-heraut.md) | L'accueil (salons silencieux, problèmes, non-lus), lire et rechercher les messages, salons et catégories, tokens, appareils, apparence, notifications, PWA et app Android |
 
 L'installation et la configuration du serveur sont décrites dans le
 [README du dépôt](../README.md).

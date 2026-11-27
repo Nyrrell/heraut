@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -20,7 +21,8 @@ import (
 // events, restored backup), the stream sends a resync_required event and
 // continues from the current position: the client reloads /bootstrap.
 // Closing the connection instead would make EventSource reconnect in a
-// loop with the same Last-Event-ID.
+// loop with the same Last-Event-ID. Each connection starts with a hello
+// event, {"version"}, without id.
 func (h *Handler) handleStream(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
 	ctx := r.Context()
@@ -57,6 +59,13 @@ func (h *Handler) handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The server's version, at each connection: after a redeployment, an
+	// open page sees it changed and offers to reload (no id: the position
+	// of the stream does not move).
+	hello, _ := json.Marshal(map[string]string{"version": h.version})
+	if _, err := fmt.Fprintf(w, "event: hello\ndata: %s\n\n", hello); err != nil {
+		return
+	}
 	ping := time.NewTicker(h.pingEvery)
 	defer ping.Stop()
 	for {

@@ -6,6 +6,7 @@
   import NotificationsTab from "./NotificationsTab.svelte";
   import TokensTab from "./TokensTab.svelte";
   import AppTab from "./AppTab.svelte";
+  import AppearanceTab from "./AppearanceTab.svelte";
   import { appSettings, appVersion } from "../lib/native";
 
   let { tab }: { tab: SettingsTab } = $props();
@@ -15,6 +16,7 @@
     { id: "tokens", label: "Tokens" },
     { id: "devices", label: "Appareils" },
     { id: "notifications", label: "Notifications" },
+    { id: "appearance", label: "Apparence" },
     // In the Android app only: its connection, version and unpairing.
     ...(appSettings ? [{ id: "app" as const, label: "App" }] : []),
   ];
@@ -58,6 +60,8 @@
         <DevicesTab />
       {:else if tab === "notifications"}
         <NotificationsTab />
+      {:else if tab === "appearance"}
+        <AppearanceTab />
       {:else if appSettings}
         <AppTab />
       {:else}

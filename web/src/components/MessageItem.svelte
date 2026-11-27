@@ -233,7 +233,8 @@
      line (not after a day or "new" separator, see ChannelView). */
   .message {
     position: relative;
-    padding: 0.6rem 1rem 0.65rem calc(1rem - 3px);
+    /* --density: Réglages → Apparence (compact, normal, aéré). */
+    padding: calc(0.6rem * var(--density, 1)) 1rem calc(0.65rem * var(--density, 1)) calc(1rem - 3px);
     border-left: 3px solid transparent;
     border-top: 1px solid var(--separator);
   }
@@ -255,8 +256,8 @@
     content: "";
     position: absolute;
     left: calc(1rem - 3px + 17px);
-    top: calc(0.7rem + 36px + 4px);
-    bottom: calc(0.65rem + 15px);
+    top: calc(0.6rem * var(--density, 1) + 0.1rem + 36px + 4px);
+    bottom: calc(0.65rem * var(--density, 1) + 15px);
     width: calc(19px + 0.75rem - 6px);
     border-left: 2px solid var(--thread-line);
     border-bottom: 2px solid var(--thread-line);
@@ -295,13 +296,22 @@
   }
   /* Tint: chosen by the sender (tone), red by default for urgent. A
      tinted message stands a little apart from its neighbours: a run of
-     them does not merge into one block of colour. */
+     them does not merge into one block of colour. Réglages → Apparence
+     can join them again, or make cards of them. */
   .message.toned {
     --tone: var(--danger);
     margin: 0.3rem 0;
     border-top-color: transparent;
     border-left-color: var(--tone);
     background: color-mix(in srgb, var(--tone) 7%, transparent);
+  }
+  :global(:root[data-tinted="flush"]) .message.toned {
+    margin: 0;
+    border-top-color: var(--separator);
+  }
+  :global(:root[data-tinted="cards"]) .message.toned {
+    margin: 0.3rem 0.5rem;
+    border-radius: 4px;
   }
   .message.toned:hover {
     background: color-mix(in srgb, var(--tone) 12%, transparent);

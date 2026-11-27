@@ -130,12 +130,61 @@
   {#if app.searchOpen}
     <Search />
   {/if}
+  {#if app.updateAvailable}
+    <div class="update" role="status">
+      Nouvelle version d'Héraut
+      <button class="reload" onclick={() => location.reload()}>Recharger</button>
+      <button class="dismiss" onclick={() => (app.updateAvailable = false)} aria-label="Plus tard" title="Plus tard"
+        >✕</button
+      >
+    </div>
+  {/if}
   {#if app.cached}
     <div class="cached" role="status">Hors ligne : affichage des derniers messages connus.</div>
   {/if}
 {/if}
 
 <style>
+  .update {
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100% - 32px);
+    padding: 6px 6px 6px 14px;
+    border-radius: var(--radius);
+    background: var(--bg-deep);
+    color: var(--text-strong);
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  }
+  .update button {
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .reload {
+    padding: 4px 12px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .dismiss {
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .dismiss:hover {
+    color: var(--text-strong);
+  }
   .cached {
     position: fixed;
     bottom: 12px;
