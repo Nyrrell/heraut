@@ -143,6 +143,11 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "bootstrap", err)
 		return
 	}
+	threadModes, err := h.store.ThreadModes(ctx)
+	if err != nil {
+		h.fail(w, "bootstrap", err)
+		return
+	}
 	if cats == nil {
 		cats = []store.Category{}
 	}
@@ -156,7 +161,9 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		"channels":   chans,
 		// The current device's overrides; other channels use default_mode.
 		"channel_settings": modesJSON(modes),
-		"version":          h.version,
+		// The threads quieted for every device (thread_mode.updated after).
+		"thread_modes": threadModes,
+		"version":      h.version,
 	})
 }
 

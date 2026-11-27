@@ -7,9 +7,12 @@
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { dayLabel, duration, sameDay } from "../lib/format";
-  import { outage } from "../lib/model";
+  import { outage, threadMode } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
-  import type { ChannelState, Message, ThreadMode } from "../lib/types";
+  import type { ChannelState, Message } from "../lib/types";
+  import { threadModeInfo, threadModeItems } from "../lib/threadmode";
+  import ContextMenu from "./ContextMenu.svelte";
+  import Icon from "./Icon.svelte";
   import MessageItem from "./MessageItem.svelte";
   import { swipe } from "../lib/swipe";
   import { cubicIn, cubicOut } from "svelte/easing";
@@ -36,29 +39,12 @@
   const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || "Fil");
 
   // The thread's notification mode, for every device ("": the channel's).
-  let mode = $state<ThreadMode["mode"] | "">("");
-  let modeKey = "";
-  $effect(() => {
-    const k = key;
-    if (!k || k === modeKey) return;
-    modeKey = k;
-    api
-      .threadModes()
-      .then((r) => {
-        if (key === k) mode = r.thread_modes.find((t) => t.channel_id === channel.id && t.thread_key === k)?.mode ?? "";
-      })
-      .catch(() => {});
-  });
-  async function setMode(e: Event): Promise<void> {
-    const before = mode;
-    const next = (e.currentTarget as HTMLSelectElement).value as ThreadMode["mode"] | "";
-    mode = next;
-    try {
-      await api.setThreadMode(channel.id, key, next);
-    } catch (err) {
-      mode = before;
-      error = app.failed(err);
-    }
+  const mode = $derived(threadMode(app.state, channel.id, key));
+  const info = $derived(threadModeInfo(mode));
+  let modeMenu = $state<{ x: number; y: number } | null>(null);
+  function openModeMenu(e: MouseEvent): void {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    modeMenu = { x: r.right - 200, y: r.bottom + 4 };
   }
 
   let seq = 0;
@@ -167,18 +153,16 @@
       {#if summary}<p>{summary}</p>{/if}
     </div>
     {#if key}
-      <select
+      <button
         class="mode"
-        class:quiet={mode !== ""}
-        value={mode}
-        onchange={setMode}
-        aria-label="Notifications du fil"
-        title="Notifications de ce fil, sur tous les appareils"
+        class:on={mode !== ""}
+        onclick={openModeMenu}
+        aria-haspopup="menu"
+        aria-label="Notifications du fil : {info.label.toLowerCase()}"
+        title="Notifications du fil, sur tous les appareils : {info.label.toLowerCase()}"
       >
-        <option value="">🔔 Comme le salon</option>
-        <option value="silent">🔕 Silencieux</option>
-        <option value="mute">🔇 Muet</option>
-      </select>
+        <Icon name={info.icon} size={18} />
+      </button>
     {/if}
     <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)">✕</button>
   </header>
@@ -201,6 +185,14 @@
     {/if}
   </div>
 </aside>
+
+{#if modeMenu}
+  <ContextMenu
+    {...modeMenu}
+    items={threadModeItems(mode, (m) => void app.setThreadMode(channel.id, key, m))}
+    close={() => (modeMenu = null)}
+  />
+{/if}
 
 <style>
   .thread-panel {
@@ -243,14 +235,17 @@
     text-overflow: ellipsis;
   }
   .mode {
-    flex: none;
-    width: auto;
-    max-width: 11rem;
-    padding: 0.2rem 0.4rem;
-    font-size: 0.8rem;
+    display: grid;
+    place-items: center;
+    padding: 0.35rem;
+    border-radius: 4px;
     color: var(--text-muted);
   }
-  .mode.quiet {
+  .mode:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+  }
+  .mode.on {
     color: var(--text);
   }
   .close {

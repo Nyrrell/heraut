@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendNewer, applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, setWindow, threads, totalUnread, type State } from "./model";
+import { appendNewer, applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, setWindow, threadMode, threads, totalUnread, type State } from "./model";
 import type { Bootstrap, ChannelState, Message } from "./types";
 
 function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
@@ -85,6 +85,18 @@ describe("model", () => {
     expect(s.settings).toEqual({});
     applyEvent(s, 15, { type: "settings.updated", data: { device_id: 7, channel_modes: { "2": "mute" } } });
     expect(effectiveMode(s, s.channels.find((c) => c.id === 2)!)).toBe("mute");
+  });
+
+  it("follows the threads' modes", () => {
+    const s = boot();
+    expect(threadMode(s, 2, "nas")).toBe("");
+    applyEvent(s, 11, { type: "thread_mode.updated", data: { channel_id: 2, thread_key: "nas", mode: "mute" } });
+    expect(threadMode(s, 2, "nas")).toBe("mute");
+    expect(threadMode(s, 3, "nas")).toBe("");
+    expect(threadMode(s, 2, undefined)).toBe("");
+    applyEvent(s, 12, { type: "thread_mode.updated", data: { channel_id: 2, thread_key: "nas", mode: "" } });
+    expect(threadMode(s, 2, "nas")).toBe("");
+    expect(s.threadModes).toEqual({});
   });
 
   it("applies updates and keeps the read state", () => {

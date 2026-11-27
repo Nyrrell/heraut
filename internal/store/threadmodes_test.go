@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -96,6 +97,16 @@ func TestThreadModes(t *testing.T) {
 		}
 	}
 
+	// Each change is an event, for the clients.
+	seq, _ := s.CurrentSeq(ctx)
+	if err := s.SetThreadMode(ctx, a.ID, "ups", ModeSilent); err != nil {
+		t.Fatal(err)
+	}
+	evs, _ := s.EventsSince(ctx, seq, 10)
+	if len(evs) != 1 || evs[0].Type != EventThreadMode || string(evs[0].Payload) != `{"channel_id":`+itoa(a.ID)+`,"thread_key":"ups","mode":"silent"}` {
+		t.Errorf("events = %+v", evs)
+	}
+
 	// Back to the channel's mode.
 	if err := s.SetThreadMode(ctx, a.ID, "ups", ""); err != nil {
 		t.Fatal(err)
@@ -104,6 +115,8 @@ func TestThreadModes(t *testing.T) {
 		t.Errorf("after reset: %q", mode)
 	}
 }
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 func TestQuieterMode(t *testing.T) {
 	for _, c := range [][3]string{

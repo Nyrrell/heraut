@@ -7,6 +7,9 @@
   import Embed from "./Embed.svelte";
   import MessageActions from "./MessageActions.svelte";
   import Icon from "./Icon.svelte";
+  import ContextMenu from "./ContextMenu.svelte";
+  import { threadMode } from "../lib/model";
+  import { threadModeInfo, threadModeItems } from "../lib/threadmode";
   import type { Snippet } from "svelte";
 
   // readonly hides the actions (demo page). footer goes under the
@@ -38,6 +41,17 @@
   }
 
   const priorityLabel = { urgent: "Urgent", silent: "Silencieux", normal: "" };
+
+  // The thread's notifications (for every device): set from the actions,
+  // shown on its latest message when quieted.
+  const tmode = $derived(threadMode(app.state, m.channel_id, m.thread_key));
+  const tinfo = $derived(threadModeInfo(tmode));
+  let modeMenu = $state<{ x: number; y: number; sheet: boolean } | null>(null);
+  function openModeMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    modeMenu = { x: r.left, y: r.bottom + 4, sheet: false };
+  }
+  const setMode = (mode: "" | "silent" | "mute") => void app.setThreadMode(m.channel_id, m.thread_key!, mode);
 
   // --- long press (touch) ---
   const LONG_PRESS = 500; // ms
@@ -136,6 +150,9 @@
       {/if}
       <span class="meta">
         {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
+        {#if tmode && !m.superseded_by}<span class="thread-mode" title={tinfo.hint} aria-label={tinfo.hint}
+            ><Icon name={tinfo.icon} size={13} /></span
+          >{/if}
         {#if resolvedAt}<span class="resolved" title="Marqué comme résolu {fullDate(resolvedAt)}"
             ><Icon name="check" size={12} />Résolu</span
           >{/if}
@@ -164,6 +181,18 @@
           <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>Supprimer ?</button>
           <button class="act" onclick={() => (confirming = false)}>Annuler</button>
         {:else}
+          {#if m.thread_key}
+            <button
+              class="act"
+              class:on={!!tmode}
+              onclick={openModeMenu}
+              title="Notifications du fil : {tinfo.label.toLowerCase()}"
+              aria-label="Notifications du fil : {tinfo.label.toLowerCase()}"
+              aria-haspopup="menu"
+            >
+              <Icon name={tinfo.icon} size={16} />
+            </button>
+          {/if}
           {#if problem}
             <button
               class="act"
@@ -207,6 +236,15 @@
           ><Icon name={resolvedAt ? "reopen" : "check"} />{resolvedAt ? "Rouvrir" : "Marquer comme résolu"}</button
         >
       {/if}
+      {#if m.thread_key}
+        <button
+          class="sheet-btn"
+          onclick={() => {
+            closeSheet();
+            modeMenu = { x: 0, y: 0, sheet: true };
+          }}><Icon name={tinfo.icon} />Notifications du fil<span class="sheet-value">{tinfo.label} ›</span></button
+        >
+      {/if}
       <button
         class="sheet-btn"
         onclick={() => {
@@ -224,6 +262,15 @@
     {/if}
     <button class="sheet-btn cancel" onclick={closeSheet}>Annuler</button>
   </div>
+{/if}
+
+{#if modeMenu}
+  <ContextMenu
+    {...modeMenu}
+    title="Notifications du fil, sur tous les appareils"
+    items={threadModeItems(tmode, setMode)}
+    close={() => (modeMenu = null)}
+  />
 {/if}
 
 <svelte:window onkeydown={(e) => sheet && e.key === "Escape" && closeSheet()} />
@@ -362,6 +409,11 @@
   /* The badges: the same box, centred on the line (an icon has no
      baseline to align on). */
   .priority,
+  .thread-mode {
+    align-self: center;
+    display: inline-flex;
+    color: var(--text-muted);
+  }
   .resolved {
     align-self: center;
     display: inline-flex;
@@ -430,6 +482,9 @@
     color: var(--text);
     text-decoration: none;
   }
+  .act.on {
+    color: var(--text);
+  }
   .act.danger:hover {
     color: var(--danger);
   }
@@ -488,6 +543,11 @@
     color: var(--text-strong);
     font-size: 1rem;
     text-align: left;
+  }
+  .sheet-value {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.9rem;
   }
   .sheet-btn:active {
     background: var(--bg-hover);

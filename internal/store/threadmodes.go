@@ -7,11 +7,15 @@ import (
 	"fmt"
 )
 
+// EventThreadMode is emitted when a thread's mode changes (mode "": back
+// to its channel's), so that every client shows it at once.
+const EventThreadMode = "thread_mode.updated"
+
 // ThreadMode is the notification mode of a thread, for every device.
 type ThreadMode struct {
 	ChannelID int64  `json:"channel_id"`
 	ThreadKey string `json:"thread_key"`
-	Mode      string `json:"mode"` // silent | mute
+	Mode      string `json:"mode"` // silent | mute ("" in an event: reset)
 }
 
 // QuieterMode is the quieter of two modes (mute, then silent, then
@@ -58,14 +62,22 @@ func (s *Store) SetThreadMode(ctx context.Context, channelID int64, threadKey, m
 	if _, err := s.ChannelByID(ctx, channelID); err != nil {
 		return err
 	}
-	if mode == "" {
-		_, err := s.db.ExecContext(ctx, "DELETE FROM thread_modes WHERE channel_id = ? AND thread_key = ?", channelID, threadKey)
+	return s.inEventTx(ctx, func(tx *sql.Tx) error {
+		var err error
+		if mode == "" {
+			_, err = tx.ExecContext(ctx, "DELETE FROM thread_modes WHERE channel_id = ? AND thread_key = ?", channelID, threadKey)
+		} else {
+			_, err = tx.ExecContext(ctx, `
+				INSERT INTO thread_modes (channel_id, thread_key, mode) VALUES (?, ?, ?)
+				ON CONFLICT (channel_id, thread_key) DO UPDATE SET mode = excluded.mode`, channelID, threadKey, mode)
+		}
+		if err != nil {
+			return err
+		}
+		_, err = appendEvent(ctx, tx, s.nowMs(), EventThreadMode,
+			ThreadMode{ChannelID: channelID, ThreadKey: threadKey, Mode: mode})
 		return err
-	}
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO thread_modes (channel_id, thread_key, mode) VALUES (?, ?, ?)
-		ON CONFLICT (channel_id, thread_key) DO UPDATE SET mode = excluded.mode`, channelID, threadKey, mode)
-	return err
+	})
 }
 
 // threadMode is the mode of a thread, "" when it has none.

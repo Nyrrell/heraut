@@ -198,6 +198,7 @@ export interface Bootstrap {
   categories: Category[];
   channels: ChannelState[];
   channel_settings: Record<string, Mode>;
+  thread_modes?: ThreadMode[]; // missing before v0.6.11
   version?: string; // the server's build version (missing before v0.4.1)
 }
 
@@ -226,7 +227,8 @@ export type HerautEvent =
   | { type: "category.created"; data: { category: Category } }
   | { type: "category.updated"; data: { category: Category } }
   | { type: "category.deleted"; data: { category_id: number } }
-  | { type: "settings.updated"; data: { device_id: number; channel_modes: Record<string, Mode> } };
+  | { type: "settings.updated"; data: { device_id: number; channel_modes: Record<string, Mode> } }
+  | { type: "thread_mode.updated"; data: { channel_id: number; thread_key: string; mode: ThreadMode["mode"] | "" } };
 
 export type EventType = HerautEvent["type"];
 
@@ -244,6 +246,7 @@ export const EVENT_TYPES: EventType[] = [
   "category.updated",
   "category.deleted",
   "settings.updated",
+  "thread_mode.updated",
 ];
 
 // One day of a channel's history (GET /channels/{id}/timeline).

@@ -2,7 +2,7 @@
 // plain object so they can be tested without a browser; the app wraps the
 // object in Svelte's $state.
 
-import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState } from "./types";
+import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState, ThreadMode } from "./types";
 
 export interface ChannelMessages {
   messages: Message[]; // ascending ids
@@ -19,12 +19,14 @@ export interface State {
   categories: Category[];
   channels: ChannelState[];
   settings: Record<string, Mode>; // this device's overrides, by channel id
+  // The threads quieted for every device, by threadModeKey.
+  threadModes: Record<string, ThreadMode["mode"]>;
   // Loaded channels only; others are fetched when opened.
   messages: Record<number, ChannelMessages>;
 }
 
 export function emptyState(): State {
-  return { seq: 0, device: null, categories: [], channels: [], settings: {}, messages: {} };
+  return { seq: 0, device: null, categories: [], channels: [], settings: {}, threadModes: {}, messages: {} };
 }
 
 // load replaces everything with a bootstrap (first load or resync).
@@ -34,7 +36,22 @@ export function load(state: State, b: Bootstrap): void {
   state.categories = b.categories;
   state.channels = b.channels;
   state.settings = b.channel_settings;
+  state.threadModes = {};
+  for (const t of b.thread_modes ?? []) state.threadModes[threadModeKey(t.channel_id, t.thread_key)] = t.mode;
   state.messages = {};
+}
+
+export const threadModeKey = (channelId: number, threadKey: string) => `${channelId}:${threadKey}`;
+
+// threadMode is the mode of a thread, "" when it follows its channel.
+export function threadMode(state: State, channelId: number, threadKey: string | undefined): ThreadMode["mode"] | "" {
+  return threadKey ? (state.threadModes[threadModeKey(channelId, threadKey)] ?? "") : "";
+}
+
+export function setThreadMode(state: State, channelId: number, threadKey: string, mode: ThreadMode["mode"] | ""): void {
+  const k = threadModeKey(channelId, threadKey);
+  if (mode) state.threadModes[k] = mode;
+  else delete state.threadModes[k];
 }
 
 export function channelById(state: State, id: number): ChannelState | undefined {
@@ -206,6 +223,9 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
       return "ok";
     case "settings.updated":
       if (state.device && ev.data.device_id === state.device.id) state.settings = { ...ev.data.channel_modes };
+      return "ok";
+    case "thread_mode.updated":
+      setThreadMode(state, ev.data.channel_id, ev.data.thread_key, ev.data.mode);
       return "ok";
   }
   return "ok";

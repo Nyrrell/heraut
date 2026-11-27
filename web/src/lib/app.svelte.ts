@@ -7,7 +7,7 @@ import { bridge, inApp } from "./native";
 import * as offline from "./offline";
 import * as push from "./push";
 import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
-import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message, type MessageAction } from "./types";
+import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message, type MessageAction, type ThreadMode } from "./types";
 import { actionKey } from "./actions";
 
 export type Phase = "loading" | "login" | "ready" | "error";
@@ -454,6 +454,19 @@ class App {
   }
 
   // Marks a problem as resolved by hand, or reopens it.
+  // setThreadMode quiets a thread for every device ("": back to its
+  // channel's). The others learn it through thread_mode.updated.
+  async setThreadMode(channelId: number, threadKey: string, mode: ThreadMode["mode"] | ""): Promise<void> {
+    const before = model.threadMode(this.state, channelId, threadKey);
+    model.setThreadMode(this.state, channelId, threadKey, mode);
+    try {
+      await api.setThreadMode(channelId, threadKey, mode);
+    } catch (e) {
+      model.setThreadMode(this.state, channelId, threadKey, before);
+      if (e instanceof Unauthorized) this.#fail(e);
+    }
+  }
+
   async resolve(id: number, resolved: boolean): Promise<void> {
     try {
       const { message } = await api.resolveMessage(id, resolved);

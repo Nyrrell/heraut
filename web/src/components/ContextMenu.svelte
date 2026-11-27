@@ -6,6 +6,8 @@
     danger?: boolean;
     // Shown greyed, with the reason as a tooltip.
     disabled?: string | false;
+    // A choice among others: the current one shows a check.
+    checked?: boolean;
     action: () => void;
   }
 </script>
@@ -101,7 +103,8 @@
   {#if sheet && title}<p class="title">{title}</p>{/if}
   {#each items as item (item.label)}
     <button
-      role="menuitem"
+      role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={item.checked}
       class:danger={item.danger}
       disabled={!!item.disabled}
       title={item.disabled || undefined}
@@ -109,6 +112,7 @@
     >
       {#if item.icon}<Icon name={item.icon} size={sheet ? 20 : 16} />{:else}<span class="no-icon"></span>{/if}
       {item.label}
+      {#if item.checked}<span class="checked"><Icon name="check" size={sheet ? 18 : 14} /></span>{/if}
     </button>
   {/each}
 </div>
@@ -156,6 +160,11 @@
   button:disabled {
     opacity: 0.45;
     cursor: default;
+  }
+  .checked {
+    display: flex;
+    margin-left: auto;
+    padding-left: 1rem;
   }
   .no-icon {
     width: 16px;

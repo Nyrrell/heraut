@@ -123,6 +123,9 @@ téléphone :
 
 - **ouvrir le lien** du message, s'il en a un (`click_url`) ;
 - **copier le texte** ;
+- **notifications du fil**, sur un message qui appartient à un fil :
+  Défaut, Silencieux ou Muet, pour tous les appareils (voir
+  [Le mode d'un fil](#le-mode-dun-fil)) ;
 - **marquer comme résolu**, sur un message urgent, d'erreur ou
   d'avertissement : il garde sa place et sa couleur, avec la mention
   « Résolu », et l'accueil le range parmi les incidents résolus. Un
@@ -352,17 +355,29 @@ Croisé avec la [priorité](envoyer-des-messages.md#priorité) du message :
 ### Le mode d'un fil
 
 Un [fil](#lire-les-messages) peut être rendu **silencieux** ou **muet** à
-part, depuis le menu en haut du fil : une sauvegarde qui échoue toutes les
-nuits pour une raison connue ne réveille plus personne, sans faire taire
-le reste du salon. Ce réglage vaut pour **tous les appareils**, et il ne
-fait que calmer : le plus discret du mode du salon et du mode du fil
-s'applique (un fil silencieux dans un salon muet reste muet). Comme pour
-un salon, un message urgent passe un fil silencieux, pas un fil muet. Les
-messages du fil comptent toujours dans les non-lus.
+part : une sauvegarde qui échoue toutes les nuits pour une raison connue
+ne réveille plus personne, sans faire taire le reste du salon. La cloche
+des actions d'un message du fil (au survol sur ordinateur, par un appui
+long sur téléphone, ou en haut du fil ouvert) propose **Défaut**,
+**Silencieux** ou **Muet**.
+
+Le réglage vise les **messages à venir** du fil : ceux qui arriveront avec
+la même clé (`thread_key`, ou celle que lit `thread_from`, voir
+[messages liés](envoyer-des-messages.md#messages-liés)). C'est pourquoi la
+cloche n'apparaît que sur les messages envoyés avec une clé : un message
+isolé n'a pas de suite à reconnaître. Pour faire taire ces messages-là,
+règle le salon, ou fais envoyer une clé par le script ou l'outil.
+
+Ce réglage vaut pour **tous les appareils**, et il ne fait que calmer : le
+plus discret du mode du salon et du mode du fil s'applique (un fil
+silencieux dans un salon muet reste muet). Comme pour un salon, un
+message urgent passe un fil silencieux, pas un fil muet. Les messages du
+fil comptent toujours dans les non-lus. Le dernier message d'un fil
+silencieux ou muet porte une petite cloche grise à côté de son heure.
 
 Les fils réglés ainsi sont listés dans **Réglages → Salons**, à la
-modification du salon (**Notifications des fils**), avec **Comme le
-salon** pour les rendre à son mode.
+modification du salon (**Notifications des fils**), avec **Remettre par
+défaut** pour les rendre à son mode.
 
 Aucune notification n'est affichée tant qu'Héraut est ouvert à l'écran sur
 cet appareil : les messages y arrivent en direct.

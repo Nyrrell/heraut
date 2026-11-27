@@ -15,6 +15,13 @@
     // Mark as unread: a speech bubble with a dot.
     unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     plus: "M12 5v14M5 12h14",
+    // A thread's notifications: default, silent (a bell with a minus),
+    // muted (a struck bell).
+    bell: "M10.3 21a2 2 0 0 0 3.4 0M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3",
+    bellMinus:
+      "M10.3 21a2 2 0 0 0 3.4 0M15 8h6M16.2 3.8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7 9.4 9.4 0 0 1-2-3.3",
+    bellOff:
+      "M10.3 21a2 2 0 0 0 3.4 0M17 17H4a1 1 0 0 1-.7-1.7C4.6 14 6 12.5 6 8a6 6 0 0 1 .3-1.7M2 2l20 20M8.7 3A6 6 0 0 1 18 8c0 2.7.8 4.7 1.7 6",
     // Resolved: a check; reopen: a turning arrow.
     check: "M20 6 9 17l-5-5",
     reopen: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
