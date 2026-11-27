@@ -293,9 +293,13 @@
     font-weight: 700;
     font-size: 0.95rem;
   }
-  /* Tint: chosen by the sender (tone), red by default for urgent. */
+  /* Tint: chosen by the sender (tone), red by default for urgent. A
+     tinted message stands a little apart from its neighbours: a run of
+     them does not merge into one block of colour. */
   .message.toned {
     --tone: var(--danger);
+    margin: 0.3rem 0;
+    border-top-color: transparent;
     border-left-color: var(--tone);
     background: color-mix(in srgb, var(--tone) 7%, transparent);
   }
