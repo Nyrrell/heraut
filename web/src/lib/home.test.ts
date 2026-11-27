@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quietText, rhythmLabel, since, summary } from "./home";
+import { declaredLabel, graceLabel, quietText, rhythmLabel, since, summary } from "./home";
 import type { Message } from "./types";
 
 describe("home", () => {
@@ -14,6 +14,22 @@ describe("home", () => {
     expect(rhythmLabel({ every_ms: 3 * 24 * h })).toBe("tous les 3 jours");
     expect(rhythmLabel({ every_months: 1 })).toBe("chaque mois");
     expect(rhythmLabel({ every_months: 3 })).toBe("tous les 3 mois");
+  });
+
+  it("names declared rhythms", () => {
+    expect(declaredLabel("1mo")).toBe("chaque mois");
+    expect(declaredLabel("3mo")).toBe("tous les 3 mois");
+    expect(declaredLabel("1d")).toBe("chaque jour");
+    expect(declaredLabel("90m")).toBe("toutes les 1 h 30");
+    expect(declaredLabel("61m")).toBe("toutes les heures");
+    expect(declaredLabel("150m")).toBe("toutes les 2 h 30");
+    expect(declaredLabel("12h")).toBe("toutes les 12 h");
+    expect(declaredLabel("30m")).toBe("toutes les 30 min");
+    expect(declaredLabel("2w")).toBe("toutes les 2 semaines");
+    expect(declaredLabel("bof")).toBe("bof");
+    expect(graceLabel("2d")).toBe("2 j");
+    expect(graceLabel("90m")).toBe("90 min");
+    expect(graceLabel("1w")).toBe("1 sem.");
   });
 
   it("says how long it has been quiet", () => {
