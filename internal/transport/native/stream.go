@@ -235,6 +235,6 @@ func (h *Handler) notify(ctx context.Context, deviceID int64, e store.Event) (st
 	if err != nil {
 		return "", nil, err
 	}
-	b, err := delivery.BuildPayload(m, ch, level, unread, store.PayloadContent)
+	b, err := delivery.BuildNativePayload(m, ch, level, unread)
 	return "notify", b, err
 }

@@ -133,7 +133,7 @@ def build(
             raise UsageError(f'"{u}" is not an http(s) URL (local images are not supported yet)')
     if len(actions) > 3:
         raise UsageError("3 buttons at most (--action, --confirm-action, --link)")
-    buttons = [parse_action(kind, spec) for kind, spec in actions]
+    buttons = [button(a) for a in actions]
     embed = any([description, color, fields, image, thumbnail, author, footer, timestamp])
     if not (title or message or embed):
         raise UsageError("nothing to send: give a title, a message or a description")
@@ -164,6 +164,22 @@ def build(
     if buttons:
         body["actions"] = buttons
     return {k: v for k, v in body.items() if v}
+
+
+def button(a):
+    """A button, as given to build(): a dict as in the API ({"label",
+    "url", "confirm"...}), "LABEL=URL" (an http action), or a pair (kind,
+    "LABEL=URL") with kind http, confirm or view (the command line)."""
+    if isinstance(a, dict):
+        if not isinstance(a.get("label"), str) or not a["label"]:
+            raise UsageError(f"button {a!r} needs a label")
+        if not isinstance(a.get("url"), str) or not URL_RE.match(a["url"]):
+            raise UsageError(f"button {a!r} needs an http(s) url")
+        return dict(a)
+    if isinstance(a, str):
+        return parse_action("http", a)
+    kind, spec = a
+    return parse_action(kind, spec)
 
 
 def parse_action(kind, spec):

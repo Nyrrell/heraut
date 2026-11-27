@@ -32,8 +32,9 @@ type Payload struct {
 	// Replaces: the messages this one superseded (same thread), whose
 	// notifications the device removes. Ids only, sent in signal mode too.
 	Replaces []int64 `json:"rp,omitempty"`
-	// Actions: the message's buttons, for the notification (the Android
-	// app): index, label, and whether it asks first (then the app opens).
+	// Actions: the message's buttons, for the notification of the Android
+	// app (BuildNativePayload): index, label, and whether it asks first
+	// (then the app opens). Not in Web Push: browsers do not show them.
 	Actions []PayloadAction `json:"ac,omitempty"`
 }
 
@@ -51,18 +52,29 @@ func MessageURL(slug string, id int64) string { return fmt.Sprintf("/c/%s/m/%d",
 
 // BuildPayload makes the push payload of a message.
 func BuildPayload(m store.Message, ch store.Channel, level Level, unread int, mode string) ([]byte, error) {
+	return json.Marshal(payload(m, ch, level, unread, mode))
+}
+
+// BuildNativePayload is BuildPayload for the Android app, which shows the
+// buttons not yet done on the notification.
+func BuildNativePayload(m store.Message, ch store.Channel, level Level, unread int) ([]byte, error) {
+	p := payload(m, ch, level, unread, store.PayloadContent)
+	for i, a := range m.Actions {
+		if a.DoneAt == nil {
+			p.Actions = append(p.Actions, PayloadAction{Index: i, Label: a.Label, Type: a.Type, URL: a.URL, Confirm: a.Confirm})
+		}
+	}
+	return json.Marshal(p)
+}
+
+func payload(m store.Message, ch store.Channel, level Level, unread int, mode string) Payload {
 	p := Payload{V: 1, Message: m.ID, Channel: ch.ID, Level: level, Replaces: m.Replaces}
 	if mode != store.PayloadSignal {
 		title, body := summary(m)
 		p.Name, p.Title, p.Body = ch.Name, title, truncate(body, BodyMax)
 		p.URL, p.Unread, p.TS = MessageURL(ch.Slug, m.ID), unread, m.CreatedAtMs
-		for i, a := range m.Actions {
-			if a.DoneAt == nil {
-				p.Actions = append(p.Actions, PayloadAction{Index: i, Label: a.Label, Type: a.Type, URL: a.URL, Confirm: a.Confirm})
-			}
-		}
 	}
-	return json.Marshal(p)
+	return p
 }
 
 // summary picks a title and a text for the notification: the message's

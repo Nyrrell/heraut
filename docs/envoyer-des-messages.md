@@ -401,6 +401,17 @@ import notify
 notify.send(title="Sauvegarde terminée", message="Durée : **3 min**", tone="success")
 ```
 
+Les boutons s'écrivent comme dans l'API, ou `"LIBELLÉ=URL"` pour un
+bouton `http` simple :
+
+```python
+notify.send(title="Portail ouvert", priority="urgent", actions=[
+    {"label": "Fermer", "url": "http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2", "confirm": True},
+    "Allumer l'éclairage=http://homeassistant.lan:8123/api/webhook/heraut-eclairage-2m9q7",
+    {"label": "Caméra", "type": "view", "url": "https://homeassistant.example.org/dashboard-cameras"},
+])
+```
+
 ## Outils tiers : le webhook Discord
 
 Beaucoup d'outils savent envoyer leurs alertes à un webhook Discord :

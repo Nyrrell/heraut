@@ -202,6 +202,23 @@ class NotifyTest(unittest.TestCase):
                     {"label": "Caméra", "url": "https://cam.lan/", "type": "view"},
                 ])
 
+    def test_python_buttons(self):
+        sys.path.insert(0, HERE)
+        import notify
+
+        body = notify.build(title="Portail", actions=[
+            {"label": "Fermer", "url": "http://ha.lan:8123/api/webhook/x", "confirm": True},
+            "Allumer=http://ha.lan:8123/y",
+            ("view", "Caméra=https://cam.lan/"),
+        ])
+        self.assertEqual(body["actions"], [
+            {"label": "Fermer", "url": "http://ha.lan:8123/api/webhook/x", "confirm": True},
+            {"label": "Allumer", "url": "http://ha.lan:8123/y"},
+            {"label": "Caméra", "url": "https://cam.lan/", "type": "view"},
+        ])
+        with self.assertRaises(notify.UsageError):
+            notify.build(title="x", actions=[{"label": "Sans URL"}])
+
     def test_usage_errors(self):
         cases = [
             ([], "nothing to send"),
