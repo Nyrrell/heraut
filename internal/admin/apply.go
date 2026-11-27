@@ -17,6 +17,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/nyrrell/heraut/internal/ingest"
+	"github.com/nyrrell/heraut/internal/rhythm"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -35,6 +36,9 @@ import (
 //	    color: "#e74c3c"
 //	    mode: normal            # normal, silent or mute
 //	    retention_days: 30
+//	    expect_every: 1d        # the home page's quiet channels; or none
+//	    grace: 6h
+//	    threads: {restic-check: 1mo, nas: {every: 1d, grace: 12h}}
 //	tokens:
 //	  - name: gatus
 //	    kind: discord           # native (default) or discord
@@ -79,6 +83,12 @@ type applyChannel struct {
 	Mode           string `yaml:"mode"`
 	RetentionDays  *int   `yaml:"retention_days"`
 	RetentionCount *int   `yaml:"retention_count"`
+	// The rhythm watched for the home page's quiet channels: an interval
+	// (1d, 1mo), "none", or left out (learned); grace replaces the margin.
+	ExpectEvery string `yaml:"expect_every"`
+	Grace       string `yaml:"grace"`
+	// The same per thread (thread_key): "30d", or {every: 1mo, grace: 3d}.
+	Threads map[string]threadExpect `yaml:"threads"`
 }
 
 type applyToken struct {
@@ -124,6 +134,20 @@ func parseApplyFile(r io.Reader) (applyFile, error) {
 	for _, c := range f.Channels {
 		if c.Slug == "" {
 			return applyFile{}, errors.New("file: a channel has no slug")
+		}
+		if err := rhythm.Valid(c.ExpectEvery, c.Grace); err != nil {
+			return applyFile{}, fmt.Errorf("file: channel %q: %w", c.Slug, err)
+		}
+		for key, t := range c.Threads {
+			if key == "" || len(key) > 128 {
+				return applyFile{}, fmt.Errorf("file: channel %q: thread keys are 1 to 128 characters", c.Slug)
+			}
+			if t.Every == "" {
+				return applyFile{}, fmt.Errorf("file: channel %q: thread %q: every is required", c.Slug, key)
+			}
+			if err := rhythm.Valid(t.Every, t.Grace); err != nil {
+				return applyFile{}, fmt.Errorf("file: channel %q: thread %q: %w", c.Slug, key, err)
+			}
 		}
 		if err := dup("channel", c.Slug); err != nil {
 			return applyFile{}, err
@@ -426,6 +450,9 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 			if err := a.st.SetChannelApplied(ctx, ch.ID, appliedOf(w, nc)); err != nil {
 				return nil, err
 			}
+			if err := a.rhythms(ctx, ch.ID, w); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		ch := have[j]
@@ -462,8 +489,60 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 				return nil, err
 			}
 		}
+		if err := a.rhythms(ctx, ch.ID, w); err != nil {
+			return nil, err
+		}
 	}
 	return ids, nil
+}
+
+// threadExpect is a thread's rhythm in the file: "30d", or a mapping.
+type threadExpect struct {
+	Every string `yaml:"every"`
+	Grace string `yaml:"grace"`
+}
+
+func (t *threadExpect) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		return n.Decode(&t.Every)
+	}
+	type plain threadExpect
+	var p plain
+	if err := n.Decode(&p); err != nil {
+		return err
+	}
+	*t = threadExpect(p)
+	return nil
+}
+
+// rhythms applies a channel's declared rhythms (its own and its threads').
+func (a *applier) rhythms(ctx context.Context, id int64, w applyChannel) error {
+	declared := map[string]rhythm.Expect{}
+	if w.ExpectEvery != "" || w.Grace != "" {
+		declared[""] = rhythm.Expect{Every: w.ExpectEvery, Grace: w.Grace}
+	}
+	for key, t := range w.Threads {
+		declared[key] = rhythm.Expect{Every: t.Every, Grace: t.Grace}
+	}
+	changed, err := a.st.ApplyExpectations(ctx, id, declared)
+	if err != nil {
+		return fmt.Errorf("channel %q: %w", w.Slug, err)
+	}
+	for _, key := range changed {
+		name := w.Slug
+		if key != "" {
+			name += " › " + key
+		}
+		detail := "learned again"
+		if e, ok := declared[key]; ok {
+			detail = "every " + e.Every
+			if e.Grace != "" {
+				detail += ", grace " + e.Grace
+			}
+		}
+		a.report("~", "rhythm", name, detail)
+	}
+	return nil
 }
 
 // channelApplied is what a file gives a channel, kept to tell later what
@@ -755,6 +834,10 @@ func (a *applier) leftChannels(ctx context.Context, want []applyChannel) error {
 			continue
 		}
 		if err := a.st.SetManaged(ctx, store.ManagedChannel, ch.ID, false); err != nil {
+			return err
+		}
+		// Its rhythms stay, as set by hand from now on.
+		if err := a.st.ReleaseExpectations(ctx, ch.ID); err != nil {
 			return err
 		}
 		a.stats.released++

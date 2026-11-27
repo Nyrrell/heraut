@@ -1,13 +1,17 @@
 <script lang="ts">
   // Create or edit a channel. save() returns an error sentence, or null.
   import { hexColor, MODE_HINTS, MODE_LABELS, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
-  import type { Category, ChannelFields, Mode } from "../lib/types";
+  import type { Category, ChannelFields, Expectation, Mode } from "../lib/types";
+  import { api, errorText } from "../lib/api";
+  import { home } from "../lib/home.svelte";
+  import { onMount } from "svelte";
 
   let {
     initial,
     categories,
     creating = false,
     managed = false,
+    channelId,
     save,
     cancel,
   }: {
@@ -16,6 +20,9 @@
     creating?: boolean;
     // Declared in a file: everything can change but the slug.
     managed?: boolean;
+    // An existing channel: its rhythm (the home page's quiet channels) is
+    // edited here too.
+    channelId?: number;
     save: (f: ChannelFields) => Promise<string | null>;
     cancel: () => void;
   } = $props();
@@ -38,6 +45,49 @@
   let busy = $state(false);
 
   const uid = Math.random().toString(36).slice(2, 8);
+
+  // The rhythm: learned ("auto"), declared, or never watched; and the
+  // threads' own (set by "Ignorer" on the home page or by the file).
+  let rhythmLoaded = $state(false);
+  let rhythmKind = $state<"auto" | "every" | "none">("auto");
+  let every = $state("");
+  let grace = $state("");
+  let rhythmStart = { every: "", grace: "" };
+  let threadRhythms = $state<Expectation[]>([]);
+  const DURATION = /^\s*[1-9][0-9]{0,4}(m|h|d|w|mo)\s*$/;
+  onMount(async () => {
+    if (channelId === undefined) return;
+    try {
+      const list = (await api.expectations()).expectations.filter((e) => e.channel_id === channelId);
+      const own = list.find((e) => e.thread_key === "");
+      if (own) {
+        rhythmKind = own.every === "none" ? "none" : own.every ? "every" : "auto";
+        every = own.every === "none" ? "" : own.every;
+        grace = own.grace;
+        rhythmStart = { every: own.every, grace: own.grace };
+      }
+      threadRhythms = list.filter((e) => e.thread_key !== "" && (e.every || e.grace));
+      rhythmLoaded = true;
+    } catch {
+      // Without it, the rest of the form still works.
+    }
+  });
+  function rhythmValue(): { every: string; grace: string } | string {
+    if (rhythmKind === "none") return { every: "none", grace: "" };
+    if (rhythmKind === "every" && !DURATION.test(every)) return "Le rythme attendu s'écrit comme 90m, 12h, 1d, 1w ou 1mo.";
+    if (grace.trim() && (!DURATION.test(grace) || grace.trim().endsWith("mo")))
+      return "La marge s'écrit comme 90m, 12h, 1d ou 1w.";
+    return { every: rhythmKind === "every" ? every.trim() : "", grace: grace.trim() };
+  }
+  async function forgetThread(e: Expectation) {
+    try {
+      await api.setExpectation(e.channel_id, e.thread_key, "", "");
+      threadRhythms = threadRhythms.filter((t) => t !== e);
+      home.refresh(0);
+    } catch (err) {
+      error = errorText(err);
+    }
+  }
 
   // While creating, the slug follows the name until it is edited.
   $effect(() => {
@@ -73,7 +123,27 @@
       error = f;
       return;
     }
+    let rhythm: { every: string; grace: string } | null = null;
+    if (rhythmLoaded && channelId !== undefined) {
+      const r = rhythmValue();
+      if (typeof r === "string") {
+        error = r;
+        return;
+      }
+      if (r.every !== rhythmStart.every || r.grace !== rhythmStart.grace) rhythm = r;
+    }
     busy = true;
+    if (rhythm && channelId !== undefined) {
+      try {
+        await api.setExpectation(channelId, "", rhythm.every, rhythm.grace);
+        rhythmStart = rhythm;
+        home.refresh(0);
+      } catch (err) {
+        error = errorText(err);
+        busy = false;
+        return;
+      }
+    }
     error = await save(f);
     busy = false;
   }
@@ -131,7 +201,49 @@
       </div>
       <small>Vide = illimité. Les plus anciens sont supprimés toutes les heures.</small>
     </div>
+    {#if rhythmLoaded}
+      <div class="field">
+        <span>Silence</span>
+        <div class="row">
+          <select bind:value={rhythmKind} aria-label="Surveillance du silence">
+            <option value="auto">Rythme appris</option>
+            <option value="every">Attendu tous les…</option>
+            <option value="none">Jamais signalé</option>
+          </select>
+          {#if rhythmKind === "every"}
+            <input class="mono short" bind:value={every} placeholder="1d" aria-label="Intervalle attendu" />
+          {/if}
+          {#if rhythmKind !== "none"}
+            <label class="inline">marge <input class="mono short" bind:value={grace} placeholder="auto" /></label>
+          {/if}
+        </div>
+        <small>
+          {#if rhythmKind === "none"}
+            Ce salon n'apparaît jamais dans les salons silencieux de l'accueil.
+          {:else if rhythmKind === "every"}
+            90m, 12h, 1d, 1w, 1mo. Signalé à l'accueil après l'intervalle plus la marge (la moitié, un jour au plus).
+          {:else}
+            D'après l'historique, s'il est régulier. Marge : la moitié de l'intervalle, un jour au plus.
+          {/if}
+        </small>
+      </div>
+    {/if}
   </div>
+  {#if threadRhythms.length > 0}
+    <div class="field">
+      <span>Rythme des fils</span>
+      <ul class="threads">
+        {#each threadRhythms as t (t.thread_key)}
+          <li>
+            <span class="mono">{t.thread_key}</span>
+            <span class="muted">{t.every === "none" ? "jamais signalé" : `tous les ${t.every}`}{t.grace ? `, marge ${t.grace}` : ""}</span>
+            {#if t.managed}<small class="muted">(fichier)</small>{/if}
+            <button class="btn ghost small" type="button" onclick={() => forgetThread(t)}>Rythme appris</button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
 
   {#if slugChanged}
     <p class="form-warn">
@@ -171,7 +283,28 @@
     gap: 0.35rem;
     font-size: 0.9rem;
   }
-  .inline input {
+  .inline input,
+  .short {
     width: 5.5rem;
+  }
+  .threads {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .threads li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .threads .btn {
+    margin-left: auto;
+  }
+  .muted {
+    color: var(--text-muted);
   }
 </style>

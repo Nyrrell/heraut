@@ -22,8 +22,9 @@ describe("format", () => {
 
 describe("router", () => {
   it("parses channel routes", () => {
-    const none = { channel: null, message: null, thread: null, settings: null };
+    const none = { channel: null, message: null, thread: null, settings: null, home: false };
     expect(parseRoute("/")).toEqual(none);
+    expect(parseRoute("/accueil")).toEqual({ ...none, home: true });
     expect(parseRoute("/c/backups")).toEqual({ ...none, channel: "backups" });
     expect(parseRoute("/c/backups/m/1234")).toEqual({ ...none, channel: "backups", message: 1234 });
     expect(parseRoute("/c/backups/t/1234")).toEqual({ ...none, channel: "backups", thread: 1234 });

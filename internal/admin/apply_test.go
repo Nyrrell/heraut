@@ -295,6 +295,9 @@ func TestApplyRejects(t *testing.T) {
 		{"channels:\n  - slug: a\n    name: A\n    category: nope\n", `category "nope" not found`},
 		{"channels:\n  - slug: a\n    name: A\n  - slug: a\n    name: B\n", "declared twice"},
 		{"channels:\n  - slug: Bad Slug\n    name: A\n", "slug"},
+		{"channels:\n  - slug: a\n    name: A\n    expect_every: 1y\n", "expect_every"},
+		{"channels:\n  - slug: a\n    name: A\n    threads:\n      t: {grace: 1d}\n", "every is required"},
+		{"channels:\n  - slug: a\n    name: A\n    expect_every: none\n    grace: 1d\n", "grace"},
 	} {
 		c.env.Stdin = strings.NewReader(tc.yaml)
 		c.fails(1, tc.err, "apply", "-")
@@ -355,5 +358,56 @@ tokens:
 	out := c.apply(fmt.Sprintf("categories:\n  - name: Infra\nchannels:\n  - slug: alertes\n    name: Alertes\n    category: Infra\ntokens:\n  - name: gatus\n    channel: alertes\n    secret_sha256: %x\n", tokens.Hash("g")))
 	if !strings.Contains(out, "3 created") {
 		t.Errorf("apply after forced deletes:\n%s", out)
+	}
+}
+
+func TestApplyRhythms(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	file := "channels:\n  - slug: rapports\n    name: Rapports\n    expect_every: 1d\n    threads:\n" +
+		"      restic-check: 1mo\n      sauvegardes: {every: 1d, grace: 6h}\n"
+	out := c.apply(file)
+	for _, want := range []string{"~ rhythm rapports: every 1d", "~ rhythm rapports › restic-check: every 1mo",
+		"~ rhythm rapports › sauvegardes: every 1d, grace 6h"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("apply: no %q in\n%s", want, out)
+		}
+	}
+	list := func() string {
+		st := c.store()
+		defer st.Close()
+		es, err := st.Expectations(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b strings.Builder
+		for _, e := range es {
+			fmt.Fprintf(&b, "[%s %s %s %v]", e.ThreadKey, e.Every, e.Grace, e.Managed)
+		}
+		return b.String()
+	}
+	if got, want := list(), "[ 1d  true][restic-check 1mo  true][sauvegardes 1d 6h true]"; got != want {
+		t.Fatalf("expectations %s; want %s", got, want)
+	}
+	// "Ignorer" in the app holds while the file does not change it.
+	st := c.store()
+	ch, _ := st.ChannelBySlug(ctx, "rapports")
+	if err := st.SetExpectation(ctx, ch.ID, "restic-check", "none", ""); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	if out := c.apply(file); strings.Contains(out, "rhythm") {
+		t.Errorf("unchanged file changed rhythms:\n%s", out)
+	}
+	if got := list(); !strings.Contains(got, "[restic-check none  true]") {
+		t.Errorf("app's choice lost: %s", got)
+	}
+	// The file changes it: it follows the file; a thread dropped is learned again.
+	out = c.apply("channels:\n  - slug: rapports\n    name: Rapports\n    expect_every: 1d\n    threads:\n      restic-check: 2mo\n")
+	if !strings.Contains(out, "~ rhythm rapports › sauvegardes: learned again") {
+		t.Errorf("apply 3:\n%s", out)
+	}
+	if got, want := list(), "[ 1d  true][restic-check 2mo  true]"; got != want {
+		t.Errorf("after apply 3 %s; want %s", got, want)
 	}
 }

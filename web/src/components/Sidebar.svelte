@@ -2,7 +2,9 @@
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, totalUnread } from "../lib/model";
   import { cssColor } from "../lib/format";
-  import { channelPath, settingsPath } from "../lib/router";
+  import { channelPath, HOME_PATH, settingsPath } from "../lib/router";
+  import { home } from "../lib/home.svelte";
+  import { channelById } from "../lib/model";
   import type { Category, ChannelState } from "../lib/types";
   import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
@@ -319,6 +321,21 @@
     app.goSettings("channels");
   }
 
+  // The home page's summary, at the top of the list on a phone.
+  const summary = $derived.by(() => {
+    const d = home.data;
+    const known = (id: number) => !!channelById(app.state, id);
+    return {
+      problems: d ? d.problems.filter((p) => !p.resolved && known(p.message.channel_id)).length : 0,
+      quiet: d ? d.quiet.filter((q) => known(q.channel_id)).length : 0,
+    };
+  });
+  function goHome(e: MouseEvent, path: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.navigate(path);
+  }
+
   const linkLabel = { live: "Temps réel connecté", connecting: "Connexion…", offline: "Hors ligne, nouvel essai bientôt" };
 </script>
 
@@ -336,7 +353,9 @@
   }}
 >
   <header>
-    <span class="brand"><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</span>
+    <a class="brand" href="/" onclick={(e) => goHome(e, "/")} title="Accueil"
+      ><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</a
+    >
     <span class="link {app.link}" title={linkLabel[app.link]}><span class="sr-only">{linkLabel[app.link]}</span></span>
     <button class="tool search" onclick={() => (app.searchOpen = true)} title="Rechercher (Ctrl+K)" aria-label="Rechercher">
       <Icon name="search" />
@@ -360,6 +379,30 @@
     oncontextmenu={(e) => openMenu(e, emptyMenu)}
   >
     {#if arrangeError}<p class="arrange-error" role="alert">{arrangeError}</p>{/if}
+    <a class="summary" href={HOME_PATH} onclick={(e) => goHome(e, HOME_PATH)}>
+      <span class="summary-body">
+        <span class="summary-title">Aperçu</span>
+        <span class="chips">
+          {#if summary.problems > 0}
+            <span class="chip danger"
+              ><span class="chip-dot"></span>{summary.problems} problème{summary.problems > 1 ? "s" : ""}</span
+            >
+          {/if}
+          {#if summary.quiet > 0}
+            <span class="chip warn"><span class="chip-dot"></span>{summary.quiet} silencieux</span>
+          {/if}
+          {#if unread > 0}
+            <span class="chip">{unread} non lu{unread > 1 ? "s" : ""}</span>
+          {/if}
+          {#if summary.problems === 0 && summary.quiet === 0 && unread === 0}
+            <span class="chip calm">Tout va bien</span>
+          {/if}
+        </span>
+      </span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+        ><path d="M9 6l6 6-6 6" /></svg
+      >
+    </a>
     {#each shown as g (g.category?.id ?? 0)}
       {#if g.category}
         {@const id = g.category.id}
@@ -517,6 +560,84 @@
     gap: 0.5rem;
     font-weight: 700;
     color: var(--text-strong);
+  }
+  .brand:hover {
+    text-decoration: none;
+  }
+  /* The home page's summary: on a phone only (a computer shows the page). */
+  .summary {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 10px;
+    padding: 10px 12px 10px 14px;
+    min-height: 64px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+  .summary:hover {
+    text-decoration: none;
+  }
+  .summary-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .summary-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .chip.danger {
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: color-mix(in srgb, var(--danger) 45%, var(--text-strong));
+  }
+  .chip.warn {
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    color: color-mix(in srgb, var(--warn) 55%, var(--text-strong));
+  }
+  .chip.calm {
+    background: none;
+    padding-left: 0;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .chip.danger .chip-dot {
+    background: var(--danger);
+  }
+  .chip.warn .chip-dot {
+    background: var(--warn);
+  }
+  @media (max-width: 760px) {
+    .summary {
+      display: flex;
+    }
   }
   .brand img {
     border-radius: 5px;

@@ -1,4 +1,6 @@
-// Client routes: "/" (no channel selected), "/c/<slug>", a message
+// Client routes: "/" (no channel selected: the home page on a computer,
+// the channel list on a phone), "/accueil" (the home page, also on a
+// phone), "/c/<slug>", a message
 // "/c/<slug>/m/<id>" (stable deep link, used by notifications), a thread
 // "/c/<slug>/t/<id>" (the thread of that message, beside the channel) and
 // the settings, "/settings" and "/settings/<tab>".
@@ -11,10 +13,14 @@ export type Route = {
   message: number | null;
   thread: number | null;
   settings: SettingsTab | null;
+  home: boolean;
 };
 
+export const HOME_PATH = "/accueil";
+
 export function parseRoute(path: string): Route {
-  const none: Route = { channel: null, message: null, thread: null, settings: null };
+  const none: Route = { channel: null, message: null, thread: null, settings: null, home: false };
+  if (/^\/accueil\/?$/.test(path)) return { ...none, home: true };
   const m = /^\/c\/([a-z0-9][a-z0-9-]{0,63})(?:\/([mt])\/([1-9][0-9]{0,15}))?\/?$/.exec(path);
   if (m) {
     const id = m[3] ? Number(m[3]) : null;

@@ -104,6 +104,7 @@
       initial={channelFields(ch)}
       {categories}
       managed={ch.managed}
+      channelId={ch.id}
       save={(f) => call(() => api.updateChannel(ch.id, f))}
       cancel={close}
     />

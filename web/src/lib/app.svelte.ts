@@ -1,5 +1,6 @@
 // The application: state, session, real-time stream and navigation.
 
+import { home, HOME_EVENTS } from "./home.svelte";
 import { api, ApiError, errorText, Unauthorized } from "./api";
 import * as model from "./model";
 import { bridge, inApp } from "./native";
@@ -69,6 +70,7 @@ class App {
 
   // #ready runs once the session is known to be valid.
   #ready(): void {
+    home.start();
     if (inApp) return; // the app shows the notifications itself
     this.#presence ??= push.trackPresence();
     void push.ensure().catch(() => undefined);
@@ -204,6 +206,7 @@ class App {
       if (ev.type === "channel.pruned") this.removed = { channel: ev.data.channel_id, upTo: ev.data.up_to_id };
     }
     if (model.applyEvent(this.state, seq, ev) === "refresh") void this.#refreshChannels();
+    if (HOME_EVENTS.has(ev.type)) home.refresh();
     // The open channel was merged into another: show that one.
     if (ev.type === "channel.deleted" && ev.data.merged_into !== undefined && shown?.id === ev.data.channel_id) {
       const into = model.channelById(this.state, ev.data.merged_into);

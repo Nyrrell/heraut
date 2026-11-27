@@ -18,6 +18,8 @@ chaque appareil.
   Google.
 - **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
   appareil (normal, silencieux, muet).
+- **Accueil** : les salons et tâches qui se sont tus (un rapport de
+  sauvegarde qui ne vient plus), les problèmes du jour et les non-lus.
 - **Recherche** plein texte dans tous les salons, insensible aux accents,
   avec filtres (tonalité, priorité, expéditeur, période).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
@@ -156,6 +158,14 @@ channels:
     color: "#e74c3c"
     mode: normal              # normal, silent ou mute
     retention_days: 30
+    expect_every: none        # jamais signalé silencieux (alertes au hasard)
+  - slug: rapports
+    name: Rapports
+    expect_every: 1d          # rythme attendu : 90m, 12h, 1d, 1w, 1mo
+    grace: 6h                 # marge avant de le signaler
+    threads:                  # par fil (thread_key)
+      restic-check: 1mo
+      sauvegarde-nas: {every: 1d, grace: 12h}
 tokens:
   - name: gatus
     kind: discord             # native (par défaut) ou discord
@@ -185,6 +195,14 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
   catégorie n'est prise du fichier que s'il l'écrit, et suit la même
   règle ; sinon, l'ordre vient de l'application (un nouvel élément prend
   son rang dans le fichier).
+- `expect_every`, `grace` et `threads` règlent quand l'accueil signale un
+  salon, ou un fil, comme silencieux (voir [le rythme d'un
+  salon](docs/utiliser-heraut.md#le-rythme-dun-salon)) : un intervalle,
+  `none` pour ne jamais le signaler, ou rien pour l'apprendre de
+  l'historique. `grace` remplace la marge par défaut (la moitié de
+  l'intervalle, un jour au plus), avec ou sans `expect_every`. Ils suivent
+  la règle ci-dessus : « Ignorer » dans l'application tient tant que le
+  fichier ne change pas ce rythme (`~ rhythm …` signale ce qui change).
 - Seul le hash du secret est dans le fichier ; le secret va à l'outil qui
   envoie. Changer le hash change le secret.
 - Les éléments sont reconnus par nom de catégorie, slug de salon et nom de

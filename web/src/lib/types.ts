@@ -233,3 +233,40 @@ export interface TimelineDay {
   count: number;
   first_id: number;
 }
+
+// The home page (GET /home): quiet channels and threads, problems of the
+// last day (one per thread, resolved or not), unread previews.
+export interface Quiet {
+  channel_id: number;
+  thread_key?: string;
+  label?: string; // the thread's latest title
+  last_at: number;
+  every_ms?: number;
+  every_months?: number;
+  declared: boolean;
+}
+export interface Problem {
+  message: Message;
+  resolved: boolean;
+  resolved_at?: number;
+  outage_ms?: number;
+}
+export interface UnreadGroup {
+  channel_id: number;
+  unread: number;
+  messages: Message[]; // the latest few, newest first
+}
+export interface HomeData {
+  quiet: Quiet[];
+  problems: Problem[];
+  unread: UnreadGroup[];
+}
+
+// A declared rhythm (thread_key "": the channel itself).
+export interface Expectation {
+  channel_id: number;
+  thread_key: string;
+  every: string; // "1d", "1mo", "none", "" (learned)
+  grace: string;
+  managed: boolean;
+}

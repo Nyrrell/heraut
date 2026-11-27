@@ -159,6 +159,7 @@
             initial={channelFields(ch)}
             {categories}
             managed={ch.managed}
+            channelId={ch.id}
             save={(f) => updateChannel(ch.id, f)}
             cancel={() => (editing = null)}
           />

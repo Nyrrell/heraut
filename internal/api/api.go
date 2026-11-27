@@ -72,6 +72,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/devices/{id}/channel-settings", h.handleGetChannelSettings)
 	route("PUT /api/v1/devices/{id}/channel-settings", h.handlePutChannelSettings)
 	h.registerManage(route)
+	h.registerHome(route)
 	h.registerPush(route)
 	// Session or signature: checked by the handler.
 	mux.HandleFunc("GET /api/v1/blobs/{sha}", h.handleBlob)

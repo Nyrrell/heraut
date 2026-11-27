@@ -18,6 +18,56 @@ heraut admin login-link
 L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
 [App Android](#app-android)).
 
+## L'accueil
+
+L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
+qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; sur
+téléphone, la carte **Aperçu**, en tête de la liste des salons, y mène
+(adresse `/accueil`). Il se met à jour en direct. Trois parties :
+
+- **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
+  d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude
+  (« rien depuis 3 j · d'habitude chaque jour »). Un rapport de sauvegarde
+  qui s'arrête de venir se voit ici. **Ignorer** ne surveille plus ce salon
+  ou ce fil (voir [Le rythme d'un salon](#le-rythme-dun-salon)).
+- **Problèmes récents** : les messages urgents, d'erreur ou
+  d'avertissement des dernières 24 heures, un par fil. Ceux dont le fil
+  s'est rétabli depuis se replient en une ligne, « 2 incidents résolus »,
+  qui se déplie (avec la durée de la panne).
+- **À lire** : les salons qui ont des non-lus (hors salons muets), avec
+  leurs trois derniers messages, le plus récent de chaque fil. Un clic
+  ouvre le message ; **Marquer comme lu** vide le salon sans l'ouvrir.
+
+### Le rythme d'un salon
+
+Héraut apprend le rythme d'un salon et de chacun de ses fils à partir de
+leur historique, une fois qu'ils ont envoyé au moins six fois. Seules les
+séries régulières sont surveillées : un salon d'alertes, qui envoie au
+hasard, n'est jamais signalé. Plusieurs messages à quelques minutes
+d'écart comptent pour un seul passage.
+
+Un salon devient silencieux après l'intervalle habituel plus une marge :
+la moitié de l'intervalle, un jour au plus (1 h 30 pour un rythme horaire,
+36 h pour un quotidien, 8 jours pour un hebdomadaire, un mois et un jour
+pour un mensuel). Un passage manqué se voit donc dans la journée.
+
+Dans le formulaire d'un salon, le réglage **Silence** le change :
+
+- **Rythme appris** : le comportement par défaut ; la **marge** peut y être
+  fixée, pour une tâche qui varie (`6h`, `2d`) ;
+- **Attendu tous les…** : un rythme déclaré, en minutes, heures, jours,
+  semaines ou mois (`90m`, `12h`, `1d`, `1w`, `1mo`, un mois du calendrier),
+  utile pour une tâche mensuelle, qui mettrait des mois à être apprise ;
+- **Jamais signalé** : ce que fait **Ignorer** sur l'accueil. Les fils du
+  salon ne sont plus surveillés non plus, sauf ceux qui ont leur propre
+  rythme.
+
+Sous le formulaire, **Rythme des fils** liste les fils ignorés ou réglés
+(par l'accueil ou par le fichier) ; **Rythme appris** les remet par
+défaut. Le rythme se déclare aussi dans le fichier appliqué par
+l'administrateur (`expect_every`, `grace` et `threads`, voir le
+[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)).
+
 ## Lire les messages
 
 À gauche, la barre latérale liste les salons, rangés par catégorie :
@@ -139,6 +189,7 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 | Catégorie | Groupe de la barre latérale |
 | Notifications par défaut | Mode du salon sur les appareils qui ne l'ont pas changé (voir [Notifications](#notifications)) |
 | Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
+| Silence | Quand l'[accueil](#laccueil) signale le salon comme silencieux, voir [Le rythme d'un salon](#le-rythme-dun-salon) |
 
 La rétention s'applique toutes les heures. Les catégories se créent, se
 modifient (nom et icône, un emoji facultatif) et se suppriment sous la
@@ -201,7 +252,8 @@ fichier appliqué par l'administrateur (`heraut admin apply`, voir le
   latérale comme les autres, sauf son slug, qui le relie au fichier. Ce
   qui est changé ici reste, tant que le fichier ne change pas le même
   réglage ; s'il le change, c'est la valeur du fichier qui s'applique. Il
-  ne se supprime qu'en le retirant du fichier.
+  ne se supprime qu'en le retirant du fichier. Son rythme (réglage
+  **Silence**, ou **Ignorer** sur l'accueil) suit la même règle.
 - Une **catégorie** se range et change d'icône ici comme les autres,
   sauf son nom, qui se modifie dans le fichier. Son icône et son ordre
   restent ceux choisis ici, tant que le fichier ne les change pas.

@@ -16,6 +16,8 @@ import type {
   ReadState,
   Token,
   TimelineDay,
+  HomeData,
+  Expectation,
   TokenFields,
   Transport,
 } from "./types";
@@ -87,6 +89,11 @@ export const api = {
   senders: () => request<{ senders: string[] }>("GET", "/api/v1/search/senders"),
 
   // force moves the marker back too ("mark as unread").
+  home: () => request<HomeData>("GET", "/api/v1/home"),
+  expectations: () => request<{ expectations: Expectation[] }>("GET", "/api/v1/expectations"),
+  // every: an interval, "none" (never watched), or "" with grace "" (learned).
+  setExpectation: (channelId: number, threadKey: string, every: string, grace = "") =>
+    request<void>("PUT", "/api/v1/expectations", { channel_id: channelId, thread_key: threadKey, every, grace }),
   // Messages per day of a channel, in this browser's days (date scroller).
   timeline: (channelId: number) =>
     request<{ days: TimelineDay[] }>(

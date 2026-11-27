@@ -9,6 +9,7 @@
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
   import MessageItem from "./components/MessageItem.svelte";
+  import Home from "./components/Home.svelte";
   import { swipe } from "./lib/swipe";
   import { channelPath, parseRoute } from "./lib/router";
   import { cssColor } from "./lib/format";
@@ -48,7 +49,13 @@
   });
 
   $effect(() => {
-    const name = current ? current.name + " · Héraut" : app.route.settings ? "Réglages · Héraut" : "Héraut";
+    const name = current
+      ? current.name + " · Héraut"
+      : app.route.settings
+        ? "Réglages · Héraut"
+        : app.route.home
+          ? "Accueil · Héraut"
+          : "Héraut";
     document.title = unread > 0 ? `(${unread}) ${name}` : name;
   });
 </script>
@@ -80,12 +87,12 @@
     </div>
   </div>
 {:else}
-  <div class="layout" class:has-channel={!!current || !!app.route.settings} class:peek={app.peek}>
+  <div class="layout" class:has-channel={!!current || !!app.route.settings || app.route.home} class:peek={app.peek}>
     <Sidebar />
     <main
       use:swipe={{
         dir: 1,
-        enabled: () => (!!current || !!app.route.settings) && !app.route.thread,
+        enabled: () => (!!current || !!app.route.settings || app.route.home) && !app.route.thread,
         onStart: () => (app.peek = true),
         onCommit: () => app.go(null),
         onEnd: () => (app.peek = false),
@@ -110,13 +117,12 @@
             {#each lastMessages as item (item.message.id)}<MessageItem message={item.message} />{/each}
           </div>
         </div>
+      {:else if app.state.channels.length > 0}
+        <!-- "/" on a computer, "/accueil" everywhere. -->
+        <Home />
       {:else}
         <div class="center empty">
-          <p class="muted">
-            {app.state.channels.length === 0
-              ? "Aucun salon. Crée-en un dans les réglages."
-              : "Choisis un salon."}
-          </p>
+          <p class="muted">Aucun salon. Crée-en un dans les réglages.</p>
         </div>
       {/if}
     </main>

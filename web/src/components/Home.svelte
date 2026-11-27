@@ -1,0 +1,491 @@
+<script lang="ts">
+  // The home page: what went quiet, what went wrong in the last day, and
+  // what is left to read. On a computer it is what opens; on a phone the
+  // summary card at the top of the channel list leads to it.
+  import { api } from "../lib/api";
+  import { app } from "../lib/app.svelte";
+  import { duration } from "../lib/format";
+  import { home } from "../lib/home.svelte";
+  import { quietText, severity, summary } from "../lib/home";
+  import { channelById, effectiveMode } from "../lib/model";
+  import { channelPath } from "../lib/router";
+  import type { ChannelState, Message, Quiet } from "../lib/types";
+
+  const data = $derived(home.data);
+  const chan = (id: number) => channelById(app.state, id);
+
+  const quiet = $derived((data?.quiet ?? []).filter((q) => chan(q.channel_id)));
+  const open = $derived((data?.problems ?? []).filter((p) => !p.resolved && chan(p.message.channel_id)));
+  const resolved = $derived((data?.problems ?? []).filter((p) => p.resolved && chan(p.message.channel_id)));
+  // Unread: as in the list, muted channels left out.
+  const unread = $derived(
+    (data?.unread ?? []).filter((g) => {
+      const ch = chan(g.channel_id);
+      return ch && ch.unread > 0 && effectiveMode(app.state, ch) !== "mute";
+    }),
+  );
+  const unreadTotal = $derived(unread.reduce((n, g) => n + (chan(g.channel_id)?.unread ?? 0), 0));
+  let showResolved = $state(false);
+
+  // A short time for the previews: 06:22, hier 22:16, 24 nov.
+  function when(ms: number): string {
+    const d = new Date(ms);
+    const now = new Date();
+    const hm = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return hm;
+    const y = new Date(now);
+    y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return "hier " + hm;
+    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  }
+
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  function messagePath(m: Message): string {
+    const ch = chan(m.channel_id);
+    return ch ? `/c/${ch.slug}/m/${m.id}` : "/";
+  }
+  function follow(e: MouseEvent, path: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.navigate(path);
+  }
+
+  let ignoreError = $state("");
+  async function ignore(q: Quiet) {
+    try {
+      await api.setExpectation(q.channel_id, q.thread_key ?? "", "none");
+      home.refresh(0);
+    } catch (e) {
+      ignoreError = app.failed(e);
+      setTimeout(() => (ignoreError = ""), 5000);
+    }
+  }
+  function readAll(ch: ChannelState) {
+    void app.markRead(ch);
+  }
+</script>
+
+<div class="home">
+  <header>
+    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+        ><path d="M15 6l-6 6 6 6" /></svg
+      >
+    </button>
+    <h1>Accueil</h1>
+    <span class="date">{today}</span>
+  </header>
+
+  <div class="content">
+    {#if !data}
+      <p class="muted">Chargement…</p>
+    {:else}
+      <div class="top">
+        <section>
+          <h2>Salons silencieux</h2>
+          {#if ignoreError}<p class="form-error" role="alert">{ignoreError}</p>{/if}
+          {#if quiet.length === 0}
+            <p class="calm">Rien en retard : tout arrive à son rythme.</p>
+          {:else}
+            <ul class="card">
+              {#each quiet as q (q.channel_id + "/" + (q.thread_key ?? ""))}
+                {@const ch = chan(q.channel_id)!}
+                <li class="row">
+                  <span class="dot warn" aria-hidden="true"></span>
+                  <a class="main" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
+                    <span class="title">
+                      <span class="ch-icon">{ch.icon || "#"}</span>{ch.name}{#if q.thread_key}<span class="sep">›</span
+                        >{q.label || q.thread_key}{/if}
+                    </span>
+                    <span class="meta">{quietText(q)}</span>
+                  </a>
+                  <button
+                    class="link-btn"
+                    onclick={() => ignore(q)}
+                    title="Ne plus surveiller {q.thread_key ? 'ce fil' : 'ce salon'} (se rétablit dans les réglages du salon)"
+                    >Ignorer</button
+                  >
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </section>
+
+        <section>
+          <h2>Problèmes récents <span class="sub">24 h</span></h2>
+          {#if open.length === 0}
+            <p class="calm">Rien en cours.</p>
+          {:else}
+            <ul class="card">
+              {#each open as p (p.message.id)}
+                {@const ch = chan(p.message.channel_id)!}
+                {@const sev = severity(p)}
+                <li class="row">
+                  <span class="dot {sev.level}" aria-hidden="true"></span>
+                  <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
+                    <span class="title">{summary(p.message)}</span>
+                    <span class="meta">{ch.icon || "#"} {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if resolved.length > 0}
+            <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
+              <span class="check" aria-hidden="true">✓</span>
+              {resolved.length} incident{resolved.length > 1 ? "s" : ""} résolu{resolved.length > 1 ? "s" : ""}
+              <svg class="chevron" class:open={showResolved} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+            {#if showResolved}
+              <ul class="card resolved">
+                {#each resolved as p (p.message.id)}
+                  {@const ch = chan(p.message.channel_id)!}
+                  <li class="row">
+                    <span class="dot ok" aria-hidden="true"></span>
+                    <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
+                      <span class="title">{summary(p.message)}</span>
+                      <span class="meta"
+                        >{ch.icon || "#"} {ch.name} · {when(p.message.created_at)}{p.outage_ms != null
+                          ? ` · rétabli après ${duration(p.outage_ms)}`
+                          : " · résolu"}</span
+                      >
+                    </a>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          {/if}
+        </section>
+      </div>
+
+      <section>
+        <h2>
+          À lire
+          {#if unreadTotal > 0}<span class="sub">{unreadTotal} message{unreadTotal > 1 ? "s" : ""}</span>{/if}
+          {#if unread.length > 1}
+            <button class="link-btn right" onclick={() => app.readAll()}>Tout marquer comme lu</button>
+          {/if}
+        </h2>
+        {#if unread.length === 0}
+          <p class="calm">Tout est lu.</p>
+        {:else}
+          <div class="groups">
+            {#each unread as g (g.channel_id)}
+              {@const ch = chan(g.channel_id)!}
+              <div class="card group">
+                <div class="group-head">
+                  <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
+                    <span class="ch-icon">{ch.icon || "#"}</span><strong>{ch.name}</strong>
+                  </a>
+                  <span class="badge">{ch.unread}</span>
+                  <button class="link-btn right" onclick={() => readAll(ch)}>Marquer comme lu</button>
+                </div>
+                <ul>
+                  {#each g.messages as m (m.id)}
+                    <li>
+                      <a class="msg" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
+                        <time datetime={new Date(m.created_at).toISOString()}>{when(m.created_at)}</time>
+                        <span class="title">{summary(m)}</span>
+                        {#if m.priority === "urgent"}<span class="pill danger">Urgent</span>{/if}
+                      </a>
+                    </li>
+                  {/each}
+                </ul>
+                {#if ch.unread > g.messages.length}
+                  <a class="more" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}
+                    >Ouvrir le salon ({ch.unread - g.messages.length} autre{ch.unread - g.messages.length > 1 ? "s" : ""}) →</a
+                  >
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </section>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .home {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 48px;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--bg-deep);
+    flex: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-strong);
+  }
+  .date {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .back {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
+  }
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    max-width: 1200px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+  }
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    color: var(--text-strong);
+  }
+  .sub {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .calm {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius);
+    background: var(--bg-side);
+    color: var(--text-muted);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .card {
+    border-radius: var(--radius);
+    background: var(--bg-side);
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+  }
+  .row + .row {
+    border-top: 1px solid var(--separator);
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+  }
+  .main:hover {
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .main:hover .title {
+      text-decoration: underline;
+    }
+  }
+  .title {
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .title {
+    font-weight: 600;
+  }
+  .meta {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .sep {
+    margin: 0 0.35rem;
+    color: var(--text-faint);
+  }
+  .ch-icon {
+    margin-right: 0.35rem;
+  }
+  .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .dot.danger {
+    background: var(--danger);
+  }
+  .dot.warn {
+    background: var(--warn);
+  }
+  .dot.ok {
+    background: var(--ok);
+  }
+  .link-btn {
+    flex: none;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .link-btn:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+  .right {
+    margin-left: auto;
+  }
+  .resolved-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .resolved-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+  .check {
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .chevron {
+    transform: rotate(-90deg);
+    transition: transform 150ms ease-out;
+  }
+  .chevron.open {
+    transform: none;
+  }
+  .resolved {
+    margin-top: 0.25rem;
+    opacity: 0.85;
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  .group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--separator);
+  }
+  .group-head a {
+    color: var(--text-strong);
+  }
+  .badge {
+    min-width: 1.25rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+  .msg {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    color: inherit;
+  }
+  li + li .msg {
+    border-top: 1px solid var(--separator);
+  }
+  .msg:hover {
+    background: var(--bg-hover);
+    text-decoration: none;
+  }
+  .msg time {
+    flex: none;
+    min-width: 4.5rem;
+    white-space: nowrap;
+    color: var(--text-faint);
+    font-size: 0.75rem;
+  }
+  .msg .title {
+    flex: 1;
+    min-width: 0;
+  }
+  .pill {
+    flex: none;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .pill.danger {
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: var(--danger);
+  }
+  .more {
+    display: block;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--separator);
+    font-size: 0.85rem;
+  }
+  .muted {
+    color: var(--text-muted);
+  }
+  @media (max-width: 760px) {
+    header {
+      padding: 0 1rem 0 0.25rem;
+    }
+    .back {
+      display: grid;
+    }
+    .date {
+      margin-left: auto;
+    }
+    .content {
+      padding: 1rem 0.75rem;
+      gap: 1.25rem;
+    }
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    .groups {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .row {
+      min-height: 44px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
+    }
+  }
+</style>

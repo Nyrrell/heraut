@@ -1,0 +1,116 @@
+package store
+
+import (
+	"context"
+	"testing"
+	"time"
+)
+
+func TestHome(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	start := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+	clock := start
+	s.now = func() time.Time { return clock }
+	rc, _ := s.CreateChannel(ctx, NewChannel{Slug: "rapports", Name: "Rapports"})
+	reports := rc.ID
+	ac, _ := s.CreateChannel(ctx, NewChannel{Slug: "alertes", Name: "Alertes"})
+	alerts := ac.ID
+	send := func(ch int64, nm NewMessage) Message {
+		t.Helper()
+		nm.ChannelID = ch
+		if nm.Priority == "" {
+			nm.Priority = PriorityNormal
+		}
+		c, err := s.CreateMessage(ctx, nm)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message
+	}
+	// Ten nightly backup reports, then nothing; a monthly check once.
+	send(reports, NewMessage{Title: "Test de restauration", ThreadKey: "restic-check"})
+	for range 10 {
+		send(reports, NewMessage{Title: "Sauvegarde OK", ThreadKey: "sauvegardes"})
+		clock = clock.Add(24 * time.Hour)
+	}
+	// Alerts at random: no rhythm. One resolved, one still open.
+	for _, h := range []int{1, 5, 30, 31, 90, 200} {
+		clock = start.Add(time.Duration(h) * time.Hour)
+		send(alerts, NewMessage{Title: "bruit"})
+	}
+	clock = start.Add(10*24*time.Hour + 2*time.Hour)
+	send(alerts, NewMessage{Title: "Sonde KO", Tone: "error", ThreadKey: "gatus"})
+	clock = clock.Add(2 * time.Minute)
+	send(alerts, NewMessage{Title: "Sonde OK", Tone: "success", ThreadKey: "gatus"})
+	disk := send(alerts, NewMessage{Title: "Disque 94 %", Priority: "urgent"})
+
+	// Day 11 + 13 h: the nightly report is 1.5 days late; the channel too
+	// (its own rhythm, daily); the monthly check has no history to judge.
+	now := start.Add(11*24*time.Hour + 13*time.Hour)
+	quiet, err := s.QuietSeries(ctx, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]Quiet{}
+	for _, q := range quiet {
+		got[q.ThreadKey] = q
+	}
+	if q, ok := got["sauvegardes"]; !ok || q.Label != "Sauvegarde OK" || q.EveryMs != 24*3600*1000 || q.Declared {
+		t.Errorf("nightly thread: %+v (all: %+v)", q, quiet)
+	}
+	if _, ok := got["restic-check"]; ok {
+		t.Error("monthly thread judged without history")
+	}
+	for _, q := range quiet {
+		if q.ChannelID == alerts {
+			t.Errorf("alert channel judged quiet: %+v", q)
+		}
+	}
+	// Declared monthly: quiet a month and a day later.
+	if err := s.SetExpectation(ctx, reports, "restic-check", "1mo", ""); err != nil {
+		t.Fatal(err)
+	}
+	quiet, _ = s.QuietSeries(ctx, start.AddDate(0, 1, 1).Add(time.Hour))
+	found := false
+	for _, q := range quiet {
+		if q.ThreadKey == "restic-check" && q.Declared && q.Months == 1 {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("declared monthly not quiet: %+v", quiet)
+	}
+	// Ignored: never.
+	if err := s.SetExpectation(ctx, reports, "sauvegardes", "none", ""); err != nil {
+		t.Fatal(err)
+	}
+	quiet, _ = s.QuietSeries(ctx, now)
+	for _, q := range quiet {
+		if q.ThreadKey == "sauvegardes" {
+			t.Error("ignored thread judged")
+		}
+	}
+
+	problems, err := s.Problems(ctx, start.Add(10*24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 2 || problems[0].Message.ID != disk.ID || problems[0].Resolved ||
+		problems[1].Message.Title != "Sonde KO" || !problems[1].Resolved || problems[1].OutageMs == nil {
+		t.Errorf("problems: %+v", problems)
+	}
+
+	unread, err := s.UnreadPreviews(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unread) != 2 || unread[0].ChannelID != alerts || unread[0].Unread != 9 || len(unread[0].Messages) != 3 ||
+		unread[0].Messages[0].ID != disk.ID {
+		t.Errorf("unread: %+v", unread)
+	}
+	// Superseded thread messages are left out of the preview.
+	if unread[1].ChannelID != reports || len(unread[1].Messages) != 2 {
+		t.Errorf("reports preview: %d messages", len(unread[1].Messages))
+	}
+}

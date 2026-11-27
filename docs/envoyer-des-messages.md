@@ -137,6 +137,10 @@ le nouveau message **remplace** les précédents de même clé dans le salon.
   navigateur : seule celle du nouveau reste.
 - La clé est propre au salon, pas au token : deux scripts peuvent
   alimenter le même fil.
+- Chaque fil a son propre rythme sur l'[accueil](utiliser-heraut.md#laccueil) :
+  dans un salon de rapports, un `thread_key` par tâche (`restic-check`,
+  `sauvegarde-nas`) fait signaler celle qui ne passe plus, même si les
+  autres continuent d'écrire.
 
 ```sh
 notify --thread disk-nas --tone error -p urgent -t "Disque plein" -m "/srv à 97 %"
