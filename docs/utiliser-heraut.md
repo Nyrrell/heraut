@@ -314,8 +314,10 @@ et sans rien changer aux autres :
   chaque message ;
 - **Taille du texte**, de toute l'interface : petit, normal ou grand ;
 - **Couleurs des tonalités** (succès, info, avertissement, erreur et
-  urgent), pour les messages et les pastilles de l'accueil et de
-  l'aperçu.
+  urgent) : la teinte des messages, leurs badges « Urgent » et
+  « Résolu », les pastilles de l'accueil et de l'aperçu, et les filtres
+  de la recherche. Le reste de l'interface (boutons, compteurs de non-lus,
+  état de la connexion) garde ses couleurs.
 
 Un aperçu montre l'effet au fur et à mesure. Ces choix sont gardés par
 le navigateur (ou l'app) ; **Tout remettre par défaut** les efface.

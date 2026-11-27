@@ -124,7 +124,7 @@
         </li>
       {/each}
     </ul>
-    <small>Pour les messages, et les pastilles de l'accueil et de l'aperçu.</small>
+    <small>Messages, pastilles de l'accueil et de l'aperçu, filtres de la recherche. Le reste de l'interface garde ses couleurs.</small>
   </div>
 
   <div class="field">

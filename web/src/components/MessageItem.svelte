@@ -299,7 +299,7 @@
      them does not merge into one block of colour. Réglages → Apparence
      can join them again, or make cards of them. */
   .message.toned {
-    --tone: var(--danger);
+    --tone: var(--tone-error);
     margin: 0.3rem 0;
     border-top-color: transparent;
     border-left-color: var(--tone);
@@ -317,16 +317,16 @@
     background: color-mix(in srgb, var(--tone) 12%, transparent);
   }
   .message[data-tone="success"] {
-    --tone: var(--ok);
+    --tone: var(--tone-success);
   }
   .message[data-tone="info"] {
-    --tone: var(--info);
+    --tone: var(--tone-info);
   }
   .message[data-tone="warning"] {
-    --tone: var(--warn);
+    --tone: var(--tone-warning);
   }
   .message[data-tone="error"] {
-    --tone: var(--danger);
+    --tone: var(--tone-error);
   }
   .message.silent {
     opacity: 0.85;
@@ -379,7 +379,7 @@
     color: var(--text-muted);
   }
   .urgent .priority {
-    background: var(--danger);
+    background: var(--tone-error);
     color: #fff;
   }
   time {
@@ -390,8 +390,8 @@
     gap: 0.2rem;
     padding: 0 0.4rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ok) 18%, transparent);
-    color: var(--ok);
+    background: color-mix(in srgb, var(--tone-success) 18%, transparent);
+    color: var(--tone-success);
     font-size: 0.7rem;
     font-weight: 700;
   }

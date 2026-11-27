@@ -20,6 +20,12 @@
   --warn: #f0b232;
   --ok: #23a55a;
   --info: #3b9cf6;
+  /* The tones of messages (and the home page's and overview's dots): the
+     colours above by default, chosen in Réglages → Apparence. */
+  --tone-success: var(--ok);
+  --tone-info: var(--info);
+  --tone-warning: var(--warn);
+  --tone-error: var(--danger);
   --unread-line: #f23f43;
   --radius: 8px;
   --side-width: 260px;

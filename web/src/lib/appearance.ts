@@ -17,12 +17,13 @@ export interface Appearance {
 
 export const DEFAULT_APPEARANCE: Appearance = { tinted: "spaced", density: "normal", text: "normal", tones: {} };
 
-// The CSS variable of each tone (app.css), and its default colour.
+// The CSS variable of each tone (app.css), and its default colour. Only
+// what shows a tone uses them: the rest of the interface keeps its colours.
 export const TONE_VARS: Record<ToneName, { variable: string; color: string; label: string }> = {
-  success: { variable: "--ok", color: "#23a55a", label: "Succès" },
-  info: { variable: "--info", color: "#3b9cf6", label: "Info" },
-  warning: { variable: "--warn", color: "#f0b232", label: "Avertissement" },
-  error: { variable: "--danger", color: "#f23f43", label: "Erreur et urgent" },
+  success: { variable: "--tone-success", color: "#23a55a", label: "Succès" },
+  info: { variable: "--tone-info", color: "#3b9cf6", label: "Info" },
+  warning: { variable: "--tone-warning", color: "#f0b232", label: "Avertissement" },
+  error: { variable: "--tone-error", color: "#f23f43", label: "Erreur et urgent" },
 };
 
 const TEXT_SCALE: Record<TextSize, string> = { small: "93.75%", normal: "100%", large: "112.5%" };

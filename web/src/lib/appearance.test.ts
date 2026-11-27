@@ -14,6 +14,6 @@ describe("appearance", () => {
   it("maps to CSS", () => {
     const { data, vars } = cssFor({ tinted: "flush", density: "compact", text: "small", tones: { success: "#00ff00" } });
     expect(data).toEqual({ tinted: "flush" });
-    expect(vars).toEqual({ "--text-scale": "93.75%", "--density": "0.55", "--ok": "#00ff00" });
+    expect(vars).toEqual({ "--text-scale": "93.75%", "--density": "0.55", "--tone-success": "#00ff00" });
   });
 });

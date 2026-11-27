@@ -350,16 +350,16 @@
     border-radius: 50%;
   }
   .dot.danger {
-    background: var(--danger);
+    background: var(--tone-error);
   }
   .dot.warn {
-    background: var(--warn);
+    background: var(--tone-warning);
   }
   .dot.quiet {
     background: var(--info);
   }
   .dot.ok {
-    background: var(--ok);
+    background: var(--tone-success);
   }
   .link-btn {
     flex: none;
@@ -388,7 +388,7 @@
     color: var(--text);
   }
   .check {
-    color: var(--ok);
+    color: var(--tone-success);
     font-weight: 700;
   }
   .chevron {
@@ -462,8 +462,8 @@
     font-weight: 600;
   }
   .pill.danger {
-    background: color-mix(in srgb, var(--danger) 18%, transparent);
-    color: var(--danger);
+    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
+    color: var(--tone-error);
   }
   .more {
     display: block;

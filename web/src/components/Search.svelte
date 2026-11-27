@@ -369,16 +369,16 @@
     color: var(--text-strong);
   }
   .chip.tone-error.on {
-    border-color: var(--danger);
+    border-color: var(--tone-error);
   }
   .chip.tone-warning.on {
-    border-color: var(--warn);
+    border-color: var(--tone-warning);
   }
   .chip.tone-success.on {
-    border-color: var(--ok);
+    border-color: var(--tone-success);
   }
   .chip.tone-info.on {
-    border-color: var(--info);
+    border-color: var(--tone-info);
   }
   .row input[type="text"],
   .row select {
@@ -408,16 +408,16 @@
     background: var(--bg-hover);
   }
   .hit[data-tone="error"] {
-    border-left-color: var(--danger);
+    border-left-color: var(--tone-error);
   }
   .hit[data-tone="warning"] {
-    border-left-color: var(--warn);
+    border-left-color: var(--tone-warning);
   }
   .hit[data-tone="success"] {
-    border-left-color: var(--ok);
+    border-left-color: var(--tone-success);
   }
   .hit[data-tone="info"] {
-    border-left-color: var(--info);
+    border-left-color: var(--tone-info);
   }
   .meta {
     font-size: 0.78rem;

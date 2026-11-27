@@ -658,12 +658,12 @@
     font-weight: 600;
   }
   .chip.danger {
-    background: color-mix(in srgb, var(--danger) 18%, transparent);
-    color: color-mix(in srgb, var(--danger) 45%, var(--text-strong));
+    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
+    color: color-mix(in srgb, var(--tone-error) 45%, var(--text-strong));
   }
   .chip.warn {
-    background: color-mix(in srgb, var(--warn) 16%, transparent);
-    color: color-mix(in srgb, var(--warn) 55%, var(--text-strong));
+    background: color-mix(in srgb, var(--tone-warning) 16%, transparent);
+    color: color-mix(in srgb, var(--tone-warning) 55%, var(--text-strong));
   }
   /* A channel gone quiet is news, not an alert: a neutral blue. */
   .chip.quiet {
@@ -686,10 +686,10 @@
     background: currentColor;
   }
   .chip.danger .chip-dot {
-    background: var(--danger);
+    background: var(--tone-error);
   }
   .chip.warn .chip-dot {
-    background: var(--warn);
+    background: var(--tone-warning);
   }
   .brand img {
     border-radius: 5px;
