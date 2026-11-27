@@ -254,11 +254,12 @@
   .content {
     flex: 1;
     overflow-y: auto;
-    padding: 1.5rem;
+    /* Centred, 1400px wide at most; the padding does it so that the
+       scrollbar stays at the edge of the window. */
+    padding: 1.5rem max(1.5rem, calc((100% - 1400px) / 2));
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
-    max-width: 1200px;
     width: 100%;
     box-sizing: border-box;
   }
