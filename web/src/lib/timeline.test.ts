@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayAt, layout, PAD, yAt } from "./timeline";
+import { dayAt, layout, PAD, pointAt, yAt } from "./timeline";
 
 const day = (date: string, count: number, first_id = 1) => ({ date, count, first_id });
 const now = new Date(2026, 10, 27);
@@ -26,5 +26,9 @@ describe("timeline", () => {
     expect(dayAt(l, 220, 500)).toBe(1);
     expect(yAt(l, 220, 1, 0)).toBe(60);
     expect(yAt(l, 220, 1, 1)).toBe(210);
+    expect(pointAt(l, 220, 60)).toEqual({ day: 1, fraction: 0 });
+    expect(pointAt(l, 220, 135)).toEqual({ day: 1, fraction: 0.5 });
+    expect(pointAt(l, 220, 35)).toEqual({ day: 0, fraction: 0.5 });
+    expect(pointAt(l, 220, 500)).toEqual({ day: 1, fraction: 1 });
   });
 });

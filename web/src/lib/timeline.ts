@@ -82,6 +82,16 @@ export function dayAt(l: Layout, height: number, y: number): number {
   return i;
 }
 
+// pointAt is the inverse of yAt: the day under y, and how far into it (0-1).
+export function pointAt(l: Layout, height: number, y: number): { day: number; fraction: number } {
+  const day = dayAt(l, height, y);
+  if (!l.total) return { day, fraction: 0 };
+  const usable = Math.max(1, height - 2 * PAD);
+  const at = ((y - PAD) / usable) * l.total;
+  const count = (l.cum[day + 1] ?? l.total) - l.cum[day];
+  return { day, fraction: count ? Math.min(1, Math.max(0, (at - l.cum[day]) / count)) : 0 };
+}
+
 // yAt places a point of the history: day i, and a fraction of it (0-1).
 export function yAt(l: Layout, height: number, i: number, fraction: number): number {
   if (!l.total) return PAD;

@@ -8,7 +8,7 @@
   import type { Category, ChannelState } from "../lib/types";
   import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
-  import { swipe } from "../lib/swipe";
+  import { PHONE, swipe } from "../lib/swipe";
   import { arrange, categoryIds, move, sameOrder, unchanged } from "../lib/arrange";
   import { api } from "../lib/api";
   import type { Group } from "../lib/model";
@@ -330,6 +330,15 @@
       quiet: d ? d.quiet.filter((q) => known(q.channel_id)).length : 0,
     };
   });
+  // The home page is on screen: "/accueil", or "/" on a computer.
+  let wide = $state(!matchMedia(PHONE).matches);
+  $effect(() => {
+    const mq = matchMedia(PHONE);
+    const on = () => (wide = !mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  });
+  const homeShown = $derived(app.route.home || (wide && !app.route.channel && !app.route.settings));
   function goHome(e: MouseEvent, path: string) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -379,7 +388,13 @@
     oncontextmenu={(e) => openMenu(e, emptyMenu)}
   >
     {#if arrangeError}<p class="arrange-error" role="alert">{arrangeError}</p>{/if}
-    <a class="summary" href={HOME_PATH} onclick={(e) => goHome(e, HOME_PATH)}>
+    <a
+      class="summary"
+      class:current={homeShown}
+      href={HOME_PATH}
+      onclick={(e) => goHome(e, HOME_PATH)}
+      aria-current={homeShown ? "page" : undefined}
+    >
       <span class="summary-body">
         <span class="summary-title">Aperçu</span>
         <span class="chips">
@@ -564,9 +579,9 @@
   .brand:hover {
     text-decoration: none;
   }
-  /* The home page's summary: on a phone only (a computer shows the page). */
+  /* The home page's summary, at the top of the list. */
   .summary {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 12px;
     margin: 4px 0 10px;
@@ -578,6 +593,31 @@
   }
   .summary:hover {
     text-decoration: none;
+    background: var(--bg-hover);
+  }
+  .summary.current {
+    background: var(--bg-active);
+  }
+  /* Smaller with a mouse. */
+  @media (min-width: 761px) {
+    .summary {
+      min-height: 0;
+      gap: 8px;
+      margin: 2px 0 8px;
+      padding: 8px 8px 8px 10px;
+      border-radius: 8px;
+    }
+    .summary-body {
+      gap: 5px;
+    }
+    .chip {
+      padding: 1px 8px;
+      font-size: 0.78rem;
+    }
+    .summary svg {
+      width: 16px;
+      height: 16px;
+    }
   }
   .summary-body {
     flex: 1;
@@ -603,7 +643,7 @@
     gap: 6px;
     padding: 3px 10px;
     border-radius: 999px;
-    background: var(--bg-active);
+    background: color-mix(in srgb, var(--text-strong) 12%, transparent);
     color: var(--text-strong);
     font-size: 0.875rem;
     font-weight: 600;
@@ -633,11 +673,6 @@
   }
   .chip.warn .chip-dot {
     background: var(--warn);
-  }
-  @media (max-width: 760px) {
-    .summary {
-      display: flex;
-    }
   }
   .brand img {
     border-radius: 5px;
@@ -745,7 +780,8 @@
     letter-spacing: 0.07em;
     color: var(--text-faint);
   }
-  .channels > .category:first-child {
+  .channels > .category:first-child,
+  .channels > .summary + .category {
     margin-top: 0.25rem;
     border-top-color: transparent;
   }

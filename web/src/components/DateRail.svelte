@@ -1,12 +1,14 @@
 <script lang="ts">
   // The date scroller of a channel, à la Immich: its whole history along a
   // rail (each day as tall as its share of the messages), with the months
-  // or days. Pointing shows a date; a click or a drag goes to that day.
+  // or days. Pointing shows a date; a click goes to that day, and while
+  // the button (or the handle) is held the channel follows, like a
+  // scrollbar.
   // On a computer it stays beside the messages. On touch, a handle shows
   // while the channel scrolls; dragging it shows the dates.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
-  import { dayAt, layout, localDate, yAt } from "../lib/timeline";
+  import { dayAt, layout, localDate, pointAt, yAt } from "../lib/timeline";
   import type { TimelineDay } from "../lib/types";
 
   let {
@@ -21,8 +23,8 @@
     version: string;
     scroller: HTMLElement | undefined;
     atBottom: boolean;
-    // To the first message of a day, or to the latest ones (null).
-    jump: (firstId: number | null) => void;
+    // To the first message from an id on, or to the latest ones (null).
+    jump: (id: number | null) => Promise<void>;
   } = $props();
 
   let days = $state<TimelineDay[]>([]);
@@ -117,30 +119,60 @@
     const r = rail!.getBoundingClientRect();
     return Math.max(0, Math.min(r.height, e.clientY - r.top));
   }
+  // The message at y: within a day, by its share of the day's ids.
+  function target(y: number): number | null | undefined {
+    if (y >= height - END) return null; // the very end: the latest messages
+    const { day, fraction } = pointAt(lay, height, y);
+    const d = days[day];
+    if (!d) return undefined;
+    const next = days[day + 1]?.first_id;
+    return next === undefined ? d.first_id : d.first_id + Math.floor(fraction * (next - d.first_id));
+  }
+
+  // Following the pointer: one jump at a time, then to where it is by then.
+  let busy = false;
+  let wanted: number | null | undefined;
+  let done: number | null | undefined;
+  async function follow(id: number | null | undefined) {
+    if (id === undefined) return;
+    wanted = id;
+    if (busy) return;
+    busy = true;
+    try {
+      while (wanted !== done) {
+        const t = wanted;
+        await jump(t ?? null);
+        done = t;
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     dragging = true;
+    done = undefined;
     pointer = yOf(e);
+    void follow(target(pointer));
   }
   function move(e: PointerEvent) {
     if (touch && !dragging) return;
     pointer = yOf(e);
+    if (dragging) void follow(target(pointer));
   }
   function up(e: PointerEvent) {
     if (!dragging) return;
     dragging = false;
     const y = yOf(e);
-    const i = dayAt(lay, height, y);
     if (touch) {
       pointer = null;
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => (active = false), 1500);
     }
-    // The very end of the rail: the latest messages.
-    if (y >= height - END) jump(null);
-    else if (days[i]) jump(days[i].first_id);
+    void follow(target(y));
   }
   function leave() {
     if (!dragging) pointer = null;
@@ -226,7 +258,7 @@
   }
   .rail.shown:not(.touch) {
     width: 58px;
-    cursor: pointer;
+    cursor: grab;
     border-left: 1px solid var(--separator);
   }
   .marks {
@@ -250,15 +282,22 @@
     background: var(--text-faint);
     opacity: 0.7;
   }
+  .rail.dragging:not(.touch) {
+    cursor: grabbing;
+  }
+  /* Where the channel is: a thumb, as on a scrollbar. */
   .current {
     position: absolute;
-    left: 6px;
-    right: 6px;
-    height: 2px;
-    border-radius: 1px;
+    left: 4px;
+    right: 4px;
+    height: 4px;
+    border-radius: 2px;
     background: var(--accent);
     transform: translateY(-50%);
     transition: top 120ms ease-out;
+  }
+  .rail.dragging .current {
+    transition: none;
   }
   .hover-line {
     position: absolute;

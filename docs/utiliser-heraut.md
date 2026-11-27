@@ -21,9 +21,10 @@ L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
 ## L'accueil
 
 L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
-qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; sur
-téléphone, la carte **Aperçu**, en tête de la liste des salons, y mène
-(adresse `/accueil`). Il se met à jour en direct. Trois parties :
+qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
+la carte **Aperçu**, en tête de la liste des salons, y mène (adresse
+`/accueil`) : elle compte les problèmes, les salons silencieux et les
+non-lus. Il se met à jour en direct. Trois parties :
 
 - **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
   d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude
@@ -97,12 +98,13 @@ chaque jour y occupe une hauteur à la mesure de son nombre de messages,
 avec les mois (ou les jours, sur moins de trois mois) et un point par jour.
 
 - Sur ordinateur, il remplace la barre de défilement, à droite du salon ;
-  un trait indique où tu en es. Au survol, une bulle donne la date et le
-  nombre de messages ; un clic, ou un glisser puis relâcher, mène au début
-  de ce jour. Tout en bas, il ramène aux derniers messages.
+  un curseur indique où tu en es. Au survol, une bulle donne la date et le
+  nombre de messages ; un clic mène à ce moment de l'historique, et bouton
+  maintenu, le salon suit la souris, comme avec une barre de défilement.
+  Tout en bas, il ramène aux derniers messages.
 - Sur téléphone, une poignée apparaît pendant le défilement, sur le bord
-  droit : fais-la glisser pour voir les dates, relâche pour aller au jour
-  choisi.
+  droit : fais-la glisser, le salon suit le doigt et les dates
+  s'affichent.
 
 Actions sur un message, au survol sur ordinateur ou par un appui long sur
 téléphone :

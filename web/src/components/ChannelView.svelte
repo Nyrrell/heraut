@@ -250,7 +250,7 @@
       version="{channel.last_message_id}:{cm?.messages.length ?? 0}"
       {scroller}
       atBottom={atBottom && !cm?.newer}
-      jump={(id) => void jumpTo(id)}
+      jump={jumpTo}
     />
     </div>
 
