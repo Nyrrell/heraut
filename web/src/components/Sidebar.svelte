@@ -15,7 +15,26 @@
 
   const list = $derived(groups(app.state));
   const unread = $derived(totalUnread(app.state));
-  let collapsed = $state<Record<number, boolean>>({});
+  // Folded categories, remembered on this device (unavailable storage, as
+  // in a private window: folded for this tab only).
+  const FOLDED = "heraut.folded";
+  let collapsed = $state<Record<number, boolean>>(readFolded());
+  function readFolded(): Record<number, boolean> {
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
+      return Array.isArray(ids) ? Object.fromEntries(ids.filter(Number.isInteger).map((id) => [id, true])) : {};
+    } catch {
+      return {};
+    }
+  }
+  $effect(() => {
+    const ids = Object.keys(collapsed).filter((id) => collapsed[Number(id)]).map(Number);
+    try {
+      localStorage.setItem(FOLDED, JSON.stringify(ids));
+    } catch {
+      // not remembered
+    }
+  });
   let confirmLogout = $state(false);
 
   function select(e: MouseEvent, ch: ChannelState) {

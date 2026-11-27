@@ -158,7 +158,7 @@ se place, avec ses salons, avant la catégorie au-dessus de laquelle tu la
 lâches (ou en dernier, sous la dernière). Un clic sur le titre, sans
 glisser, replie la catégorie : le chevron, juste après son nom, pointe
 alors vers la droite, et seuls restent visibles le salon ouvert et ceux qui ont des
-non-lus.
+non-lus (hors salons muets). Le repli est retenu sur l'appareil.
 
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur
 (`heraut admin channel merge`, voir le [README](../README.md#administration)) :
