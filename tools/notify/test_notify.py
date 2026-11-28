@@ -97,6 +97,14 @@ class NotifyTest(unittest.TestCase):
                     {"channel": "backups", "priority": "silent", "tone": "success", "sender": "restic", "avatar": "💾", "title": "Sauvegarde", "content": tricky, "click_url": "https://nas.lan"},
                 )
 
+    def test_tone_none(self):
+        for tool in TOOLS:
+            with self.subTest(tool=tool):
+                self.reset()
+                r = self.run_tool(tool, "--tone", "none", "x")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(self.sent().get("tone"), "none")
+
     def test_without_home(self):
         # systemd services without User=, smartd or NUT hooks, cron: HOME
         # may be unset; the environment is then enough.

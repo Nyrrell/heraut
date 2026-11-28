@@ -78,7 +78,7 @@ ou un embed.
 | `content` | texte | Corps du message, en [Markdown](formatage.md#markdown) | 20 000 caractères |
 | `embeds` | liste | Blocs riches façon Discord, voir [Embeds](formatage.md#embeds) | 10 embeds |
 | `priority` | `silent`, `normal`, `urgent` | Force de la notification, voir plus bas | `normal` par défaut |
-| `tone` | `success`, `info`, `warning`, `error`, `auto` | Teinte du message dans la liste ; `auto`, voir [Messages liés](#messages-liés) | aucune par défaut |
+| `tone` | `success`, `info`, `warning`, `error`, `auto`, `none` | Teinte du message dans la liste ; `auto`, voir [Messages liés](#messages-liés) ; `none` : aucune teinte, pas même celle par défaut du token | aucune par défaut |
 | `sender` | texte | Nom de l'expéditeur, affiché au-dessus du message | 80 caractères |
 | `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, ou une URL d'image | |
 | `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
@@ -444,12 +444,14 @@ grise, sombre ou violette n'en donne pas.
 | `?priority=silent\|normal\|urgent` | Priorité du message |
 | `?tone=success\|info\|warning\|error` | Tonalité, à la place de celle de la couleur |
 | `?tone=auto` | `success` pour le message qui résout l'alerte de son fil, voir [Messages liés](#messages-liés) ; pour les outils dont le retour à la normale n'a pas de couleur |
+| `?tone=none` | Aucune teinte : ni la couleur de l'embed ni le défaut du token ne s'appliquent (l'embed garde sa couleur) |
 | `?thread=CLÉ` | [Fil](#messages-liés) à clé fixe |
 | `?thread_from=…` | Fil dont la clé est lue dans le message, voir ci-dessous |
 | `?wait=true` | Répond `200` avec le message créé, au lieu de `204` |
 
 Ordre de priorité de la tonalité : `?tone=`, puis la couleur de l'embed,
-puis la valeur par défaut du token. Pour la priorité : `?priority=`, puis
+puis la valeur par défaut du token ; `?tone=none` coupe court à cet ordre.
+Pour la priorité : `?priority=`, puis
 le token.
 
 ### Lier l'alerte et son retour à la normale

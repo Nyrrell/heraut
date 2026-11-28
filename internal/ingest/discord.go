@@ -43,7 +43,8 @@ func writeDiscordError(w http.ResponseWriter, e *apiError) {
 // Heraut extensions in the query string: ?channel=slug, ?priority=, ?tone=.
 // Without ?tone=, the first embed's color gives it (ToneOfColor).
 // ?tone=auto gives success to a message that resolves the alert of its
-// thread, and otherwise leaves the color or the token decide.
+// thread, and otherwise leaves the color or the token decide; ?tone=none
+// gives no tone (the embed keeps its color).
 // ?thread=KEY links the message to the earlier ones with that key;
 // ?thread_from= takes the key from the message itself (DeriveThreadKey).
 // Without ?wait=true the answer is 204, as with Discord.

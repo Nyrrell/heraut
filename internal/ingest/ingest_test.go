@@ -182,6 +182,7 @@ func TestNative(t *testing.T) {
 		{"minimal", e.native.Plain, `{"content":"hello"}`, 201, "", ""},
 		{"title only", e.native.Plain, `{"title":"Sauvegarde OK"}`, 201, "", ""},
 		{"tone", e.native.Plain, `{"title":"OK","tone":"success"}`, 201, "", ""},
+		{"no tone", e.native.Plain, `{"title":"OK","tone":"none"}`, 201, "", ""},
 		{"sender and emoji avatar", e.native.Plain, `{"title":"OK","sender":"restic","avatar":"💾"}`, 201, "", ""},
 		{"zwj emoji avatar", e.native.Plain, `{"title":"OK","avatar":"🧑‍💻"}`, 201, "", ""},
 		{"letters avatar", e.native.Plain, `{"title":"OK","avatar":"DB"}`, 201, "", ""},

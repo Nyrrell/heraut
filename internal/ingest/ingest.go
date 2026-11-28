@@ -196,7 +196,7 @@ func decodeJSON(r *http.Request, v any) *apiError {
 type submission struct {
 	channel  string // slug requested by the sender; empty for the token's default
 	priority string
-	tone     string // "" or a store.Tone*
+	tone     string // "", a store.Tone*, ToneAuto or ToneNone
 	// colorTone (Discord format): the tone read from the first embed's
 	// color, used when no tone is given; the token's default comes last.
 	colorTone     string
@@ -227,6 +227,10 @@ type submission struct {
 // ToneAuto asks for the tone success when the message resolves an alert of
 // its thread (see accept).
 const ToneAuto = "auto"
+
+// ToneNone asks for no tone: neither the embed's color nor the token's
+// default applies.
+const ToneNone = "none"
 
 // recoveryText is the text tone=auto reads.
 func (sub *submission) recoveryText() string {
@@ -292,7 +296,8 @@ func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submiss
 }
 
 // applyDefaults fills what the message leaves out with the token's
-// defaults. Tone: the message's, else the color's, else the token's.
+// defaults. Tone: the message's, else the color's, else the token's;
+// ToneNone leaves it empty.
 func (sub *submission) applyDefaults(d store.TokenDefaults) {
 	if strings.TrimSpace(sub.authorName) == "" {
 		sub.authorName = d.Sender
@@ -303,8 +308,11 @@ func (sub *submission) applyDefaults(d store.TokenDefaults) {
 	if sub.priority == "" {
 		sub.priority = d.Priority
 	}
-	if sub.tone == "" {
+	switch sub.tone {
+	case "":
 		sub.tone = cmp.Or(sub.colorTone, d.Tone)
+	case ToneNone:
+		sub.tone = ""
 	}
 }
 
@@ -355,7 +363,7 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 		return store.NewMessage{}, invalid("priority", "must be silent, normal or urgent")
 	}
 	if !store.ValidTone(sub.tone) {
-		return store.NewMessage{}, invalid("tone", "must be success, info, warning, error or auto")
+		return store.NewMessage{}, invalid("tone", "must be success, info, warning, error, auto or none")
 	}
 	for _, err := range []*validationError{
 		checkLen("title", sub.title, maxTitle),

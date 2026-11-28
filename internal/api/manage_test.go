@@ -252,7 +252,8 @@ func TestRegenerateToken(t *testing.T) {
 
 // TestTokenDefaults: a token's sender, avatar, priority and tone apply to
 // the messages that do not set them; for the Discord format, the embed
-// color comes before the token's tone, and ?tone= before both.
+// color comes before the token's tone, and ?tone= before both; ?tone=none
+// gives no tone at all.
 func TestTokenDefaults(t *testing.T) {
 	e := newEnv(t)
 	res := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"gatus","kind":"discord","default_channel_id":%d,
@@ -292,12 +293,38 @@ func TestTokenDefaults(t *testing.T) {
 	if m = last(); m["tone"] != "warning" || m["priority"] != "silent" {
 		t.Errorf("?tone= = %v", m)
 	}
+	send("&tone=none", `{"embeds":[{"title":"x","color":15158332}]}`)
+	m = last()
+	if embeds, _ := m["embeds"].([]any); m["tone"] != nil || len(embeds) != 1 || embeds[0].(map[string]any)["color"] != float64(15158332) {
+		t.Errorf("?tone=none with a color = %v", m)
+	}
+	send("&tone=none", `{"content":"no color"}`)
+	if m = last(); m["tone"] != nil {
+		t.Errorf("?tone=none without a color = %v", m)
+	}
 
 	path := fmt.Sprintf("/api/v1/tokens/%v", tok["id"])
 	e.call("PATCH", path, `{"default_avatar":"not an avatar"}`, 400)
 	e.call("PATCH", path, `{"default_priority":"loud"}`, 400)
 	if up := e.call("PATCH", path, `{"default_sender":""}`, 200)["token"].(map[string]any); up["default_sender"] != "" || up["default_tone"] != "info" {
 		t.Errorf("patched = %v", up)
+	}
+}
+
+// TestNativeToneNone: "tone": "none" in the native API leaves the message
+// without a tone, even when the token has a default one.
+func TestNativeToneNone(t *testing.T) {
+	e := newEnv(t)
+	nt := e.call("POST", "/api/v1/tokens", fmt.Sprintf(`{"name":"cron","default_channel_id":%d,"default_tone":"info"}`, e.a.ID), 201)["secret"].(string)
+	auth := map[string]string{"Authorization": "Bearer " + nt}
+	for _, body := range []string{`{"content":"x","tone":"none"}`, `{"content":"y"}`} {
+		if st, b := e.ingest("/api/v1/messages", body, auth); st != http.StatusCreated {
+			t.Fatalf("send: %d %s", st, b)
+		}
+	}
+	msgs := e.call("GET", fmt.Sprintf("/api/v1/channels/%d/messages", e.a.ID), "", 200)["messages"].([]any)
+	if none, def := msgs[0].(map[string]any), msgs[1].(map[string]any); none["tone"] != nil || def["tone"] != "info" {
+		t.Errorf("tones: %v / %v", none["tone"], def["tone"])
 	}
 }
 

@@ -34,7 +34,7 @@ COLORS = {
     "gray": "#95a5a6",
 }
 PRIORITIES = ("silent", "normal", "urgent")
-TONES = ("success", "info", "warning", "error", "auto")
+TONES = ("success", "info", "warning", "error", "auto", "none")
 # Delays before the 3 retries (seconds): about a minute in all, enough for
 # the nightly backup stop of the server.
 RETRY_DELAYS = (5, 15, 40)
@@ -127,7 +127,7 @@ def build(
     if priority and priority not in PRIORITIES:
         raise UsageError(f'priority must be silent, normal or urgent, not "{priority}"')
     if tone and tone not in TONES:
-        raise UsageError(f'tone must be success, info, warning, error or auto, not "{tone}"')
+        raise UsageError(f'tone must be success, info, warning, error, auto or none, not "{tone}"')
     for u in (url, image, thumbnail):
         if u and not URL_RE.match(u):
             raise UsageError(f'"{u}" is not an http(s) URL (local images are not supported yet)')

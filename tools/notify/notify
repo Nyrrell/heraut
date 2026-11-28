@@ -16,7 +16,8 @@ usage: notify [options] [MESSAGE]
   -c, --channel SLUG        channel (default: the token's channel)
   -p, --priority LEVEL      silent | normal | urgent (default: normal)
       --tone TONE           tint of the message: success info warning error,
-                            or auto (success if it resolves the --thread alert)
+                            auto (success if it resolves the --thread alert)
+                            or none (no tint, not even the token's default)
       --sender NAME         who sends it, shown with an avatar
       --avatar AVATAR       sender's avatar: an emoji, 1-2 letters or an
                             http(s) image URL
@@ -152,8 +153,8 @@ case $priority in
 *) die 2 "priority must be silent, normal or urgent, not \"$priority\"" ;;
 esac
 case $tone in
-"" | success | info | warning | error | auto) ;;
-*) die 2 "tone must be success, info, warning, error or auto, not \"$tone\"" ;;
+"" | success | info | warning | error | auto | none) ;;
+*) die 2 "tone must be success, info, warning, error, auto or none, not \"$tone\"" ;;
 esac
 case $color in
 "") ;;

@@ -153,6 +153,10 @@ ou jaune pour `warning`, vert pour `success`, bleu pour `info`.
 `tone` à `auto` donne `success` au message qui résout l'alerte de son
 [fil](envoyer-des-messages.md#messages-liés) (« below threshold »,
 « is up », « rétabli »…), et laisse sinon la couleur ou le token décider.
+`tone` à `none` enregistre le message sans tonalité : ni la couleur de
+l'embed (qui reste affichée sur l'embed) ni le défaut du token ne
+s'appliquent. Un message `urgent` reste alors teinté en rouge (voir
+plus bas).
 
 Un message `urgent` sans tonalité est teinté en rouge. La tonalité ne
 change rien à la notification : c'est le rôle de la

@@ -46,7 +46,8 @@ notify.py --channel alerts --priority urgent --title "Disque plein" \
 
 `--tone success|info|warning|error` teinte le message (bordure et fond),
 comme un message urgent ; `--tone auto` donne `success` au message qui
-résout l'alerte de son `--thread`. `--sender NOM --avatar 💾` affiche un expéditeur avec
+résout l'alerte de son `--thread`, `--tone none` n'en met aucune (pas même
+celle par défaut du token). `--sender NOM --avatar 💾` affiche un expéditeur avec
 son avatar (emoji, une ou deux lettres, ou URL d'image) : pratique pour
 distinguer deux tâches qui écrivent dans le même salon. `--thread CLÉ` lie
 le message aux précédents de même clé dans le salon : une alerte, puis son
