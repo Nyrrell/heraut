@@ -47,7 +47,11 @@ avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met
 Héraut apprend le rythme d'un salon et de chacun de ses fils à partir de
 leur historique, une fois qu'ils ont envoyé au moins six fois. Seules les
 séries régulières sont surveillées : un salon d'alertes, qui envoie au
-hasard, n'est jamais signalé. Plusieurs messages à quelques minutes
+hasard, n'est jamais signalé, pas plus qu'une série faite surtout de
+problèmes (plus de la moitié de ses derniers messages `urgent`, `error` ou
+`warning`) : une erreur qui revenait toutes les heures et cesse une fois
+corrigée n'est pas un silence. Un rythme déclaré reste surveillé.
+Plusieurs messages à quelques minutes
 d'écart comptent pour un seul passage. Un intervalle appris entre 27 et
 32 jours compte pour un mois du calendrier.
 

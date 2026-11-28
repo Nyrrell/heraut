@@ -4,7 +4,8 @@
 //
 // The usual interval is declared (expect_every in the applied file, or the
 // settings) or learned from the history, but only for a regular series:
-// alert channels, which have no rhythm, are never judged.
+// alert channels, which have no rhythm, are never judged, and neither is
+// a series made mostly of problems (an error repeated every hour).
 package rhythm
 
 import (
@@ -173,8 +174,11 @@ func Learn(times []time.Time) (Every, bool) {
 
 // Judge says whether a series (its message times, oldest first) is quiet
 // at now, given its declaration. A series without any message is only
-// when declared, counting from the declaration.
-func Judge(times []time.Time, exp Expect, now time.Time) (Status, bool) {
+// when declared, counting from the declaration. problems is how many of
+// the messages are problems (urgent, error, warning): when they are most
+// of them, the rhythm is not learned, since an alert that stops repeating
+// is good news.
+func Judge(times []time.Time, problems int, exp Expect, now time.Time) (Status, bool) {
 	declared := exp.Every != ""
 	never := len(times) == 0
 	if exp.Every == None || never && (!declared || exp.Since.IsZero()) {
@@ -191,6 +195,9 @@ func Judge(times []time.Time, exp Expect, now time.Time) (Status, bool) {
 			return Status{}, false
 		}
 	} else {
+		if 2*problems > len(times) {
+			return Status{}, false
+		}
 		var ok bool
 		if every, ok = Learn(times); !ok {
 			return Status{}, false

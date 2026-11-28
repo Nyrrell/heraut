@@ -175,3 +175,47 @@ func TestHome(t *testing.T) {
 		t.Errorf("reports preview: %d messages", len(unread[1].Messages))
 	}
 }
+
+// TestQuietProblems: an error repeated every hour, then fixed, is not a
+// quiet series; the same rhythm made of reports is.
+func TestQuietProblems(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	clock := start
+	s.now = func() time.Time { return clock }
+	var reports int64
+	for _, c := range []struct {
+		slug string
+		nm   NewMessage
+	}{
+		{"erreurs", NewMessage{Title: "Connexion refusée", Tone: ToneError}},
+		{"urgences", NewMessage{Title: "Disque plein", Priority: PriorityUrgent}},
+		{"rapports", NewMessage{Title: "Tâche faite"}},
+	} {
+		ch, err := s.CreateChannel(ctx, NewChannel{Slug: c.slug, Name: c.slug})
+		if err != nil {
+			t.Fatal(err)
+		}
+		reports = ch.ID // the last one
+		clock = start
+		for range 12 {
+			nm := c.nm
+			nm.ChannelID = ch.ID
+			if nm.Priority == "" {
+				nm.Priority = PriorityNormal
+			}
+			if _, err := s.CreateMessage(ctx, nm); err != nil {
+				t.Fatal(err)
+			}
+			clock = clock.Add(time.Hour)
+		}
+	}
+	quiet, err := s.QuietSeries(ctx, start.Add(24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(quiet) != 1 || quiet[0].ChannelID != reports || quiet[0].EveryMs != 3600*1000 {
+		t.Errorf("quiet = %+v; want only the reports", quiet)
+	}
+}

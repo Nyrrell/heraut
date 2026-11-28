@@ -24,6 +24,9 @@ type Quiet struct {
 	Never bool `json:"never,omitempty"`
 }
 
+// problemSQL tells a problem: an urgent, error or warning message.
+const problemSQL = `(priority = 'urgent' OR tone IN ('error', 'warning'))`
+
 // seriesLength is how many of the latest messages of a series are read.
 const seriesLength = 60
 
@@ -47,16 +50,19 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 	}
 
 	// The latest messages of each channel, then of each thread.
+	// problems: how many of them are problems, as on the home page.
 	series := map[key][]time.Time{}
+	problems := map[key]int{}
 	var order []key
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT channel_id, '', created_at FROM (
-			SELECT channel_id, created_at, ROW_NUMBER() OVER (PARTITION BY channel_id ORDER BY id DESC) AS n
+		SELECT channel_id, '', created_at, problem FROM (
+			SELECT channel_id, created_at, COALESCE(`+problemSQL+`, 0) AS problem,
+				ROW_NUMBER() OVER (PARTITION BY channel_id ORDER BY id DESC) AS n
 			FROM messages)
 		WHERE n <= ?
 		UNION ALL
-		SELECT channel_id, thread_key, created_at FROM (
-			SELECT channel_id, thread_key, created_at,
+		SELECT channel_id, thread_key, created_at, problem FROM (
+			SELECT channel_id, thread_key, created_at, COALESCE(`+problemSQL+`, 0) AS problem,
 				ROW_NUMBER() OVER (PARTITION BY channel_id, thread_key ORDER BY id DESC) AS n
 			FROM messages WHERE thread_key IS NOT NULL)
 		WHERE n <= ?
@@ -68,13 +74,17 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 	for rows.Next() {
 		var k key
 		var at int64
-		if err := rows.Scan(&k.channel, &k.thread, &at); err != nil {
+		var problem bool
+		if err := rows.Scan(&k.channel, &k.thread, &at, &problem); err != nil {
 			return nil, err
 		}
 		if _, ok := series[k]; !ok {
 			order = append(order, k)
 		}
 		series[k] = append(series[k], time.UnixMilli(at))
+		if problem {
+			problems[k]++
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -95,7 +105,7 @@ func (s *Store) QuietSeries(ctx context.Context, now time.Time) ([]Quiet, error)
 		if k.thread != "" && exp.Every == "" && exps[key{k.channel, ""}].Every == rhythm.None {
 			continue
 		}
-		st, quiet := rhythm.Judge(series[k], exp, now)
+		st, quiet := rhythm.Judge(series[k], problems[k], exp, now)
 		if !quiet {
 			continue
 		}
@@ -132,7 +142,7 @@ const maxProblems = 50
 // Problems lists the problems since a time, newest first, one per thread.
 func (s *Store) Problems(ctx context.Context, since time.Time) ([]Problem, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+` FROM messages
-		WHERE created_at >= ? AND (priority = 'urgent' OR tone IN ('error', 'warning'))
+		WHERE created_at >= ? AND `+problemSQL+`
 		ORDER BY id DESC LIMIT 500`, since.UnixMilli())
 	if err != nil {
 		return nil, err

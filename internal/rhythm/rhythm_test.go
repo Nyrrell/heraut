@@ -102,21 +102,26 @@ func TestJudge(t *testing.T) {
 		exp   Expect
 		now   time.Time
 		quiet bool
+		// problems among times (urgent, error, warning)
+		problems int
 	}{
-		{"learned, on time", daily, Expect{}, last.Add(35 * time.Hour), false},
-		{"learned, late", daily, Expect{}, last.Add(37 * time.Hour), true},
-		{"none", daily, Expect{Every: None}, last.Add(100 * day), false},
-		{"declared monthly, within the margin", daily[:1], Expect{Every: "1mo"}, daily[0].AddDate(0, 1, 0).Add(23 * time.Hour), false},
-		{"declared monthly, late", daily[:1], Expect{Every: "1mo"}, daily[0].AddDate(0, 1, 0).Add(25 * time.Hour), true},
-		{"grace", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(3 * day), false},
-		{"grace passed", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(4*day + time.Minute), true},
-		{"empty", nil, Expect{Every: "1d"}, base, false},
-		{"never received, on time", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(23 * time.Hour), false},
-		{"never received, late", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(25 * time.Hour), true},
-		{"never received, learned", nil, Expect{Since: base}, base.AddDate(1, 0, 0), false},
+		{"learned, on time", daily, Expect{}, last.Add(35 * time.Hour), false, 0},
+		{"learned, late", daily, Expect{}, last.Add(37 * time.Hour), true, 0},
+		{"learned, half problems", daily, Expect{}, last.Add(37 * time.Hour), true, 5},
+		{"learned, mostly problems", daily, Expect{}, last.Add(37 * time.Hour), false, 6},
+		{"declared, mostly problems", daily, Expect{Every: "1d"}, last.Add(37 * time.Hour), true, 10},
+		{"none", daily, Expect{Every: None}, last.Add(100 * day), false, 0},
+		{"declared monthly, within the margin", daily[:1], Expect{Every: "1mo"}, daily[0].AddDate(0, 1, 0).Add(23 * time.Hour), false, 0},
+		{"declared monthly, late", daily[:1], Expect{Every: "1mo"}, daily[0].AddDate(0, 1, 0).Add(25 * time.Hour), true, 0},
+		{"grace", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(3 * day), false, 0},
+		{"grace passed", daily, Expect{Every: "1d", Grace: "3d"}, last.Add(4*day + time.Minute), true, 0},
+		{"empty", nil, Expect{Every: "1d"}, base, false, 0},
+		{"never received, on time", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(23 * time.Hour), false, 0},
+		{"never received, late", nil, Expect{Every: "1mo", Since: base}, base.AddDate(0, 1, 0).Add(25 * time.Hour), true, 0},
+		{"never received, learned", nil, Expect{Since: base}, base.AddDate(1, 0, 0), false, 0},
 	}
 	for _, c := range cases {
-		st, quiet := Judge(c.times, c.exp, c.now)
+		st, quiet := Judge(c.times, c.problems, c.exp, c.now)
 		if quiet != c.quiet {
 			t.Errorf("%s: quiet = %v; want %v", c.name, quiet, c.quiet)
 		}
