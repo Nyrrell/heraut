@@ -113,14 +113,17 @@ func init() {
 }
 
 // announcesRecovery tells whether a text says that things are back to
-// normal: a recovery word, and no alert word.
+// normal: a recovery word, and no alert word. "en ligne" (« de nouveau en
+// ligne ») is a recovery, "hors ligne" an alert: the word alone is neither.
 func announcesRecovery(text string) bool {
 	recovered := false
+	prev := ""
 	for _, w := range words(text) {
-		if alertWords[w] {
+		if alertWords[w] || (w == "ligne" && prev == "hors") {
 			return false
 		}
-		recovered = recovered || recoveryWords[w]
+		recovered = recovered || recoveryWords[w] || (w == "ligne" && prev == "en")
+		prev = w
 	}
 	return recovered
 }

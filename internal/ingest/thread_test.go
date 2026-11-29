@@ -53,6 +53,9 @@ func TestAnnouncesRecovery(t *testing.T) {
 		"An alert for **core/nas** has been resolved after passing":   true,
 		"An alert for **core/nas** has been triggered due to failing": false,
 		"Serveur web rétabli":                                         true,
+		"Jellyfin : de nouveau en ligne":                              true,
+		"Jellyfin : hors ligne":                                       false,
+		"Jellyfin hors ligne, puis de nouveau en ligne":               false,
 		"Disk usage on nas":                                           false,
 		"Back up failed":                                              false,
 	} {

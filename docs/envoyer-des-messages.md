@@ -133,8 +133,9 @@ le nouveau message **remplace** les précédents de même clé dans le salon.
   webhook Discord, un embed vert suffit.
 - `tone` à `auto` laisse Héraut décider : le message prend la tonalité
   `success` s'il remplace un message du fil **et** annonce un retour à
-  la normale (*up*, *resolved*, *recovered*, *below*, *rétabli*…, sans
-  mot d'alerte comme *down*, *above*, *exceeded*). Sinon, tout se passe
+  la normale (*up*, *resolved*, *recovered*, *below*, *rétabli*, *en
+  ligne*…, sans mot d'alerte comme *down*, *above*, *exceeded*, *hors
+  ligne*). Sinon, tout se passe
   comme sans tonalité : couleur de l'embed, puis valeur du token. Une
   alerte répétée reste donc une alerte.
 - La notification de l'ancien disparaît, dans l'app Android comme dans le
