@@ -526,8 +526,9 @@
           >
             <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
             <span class="name">{ch.name}</span>
-            {#if mode === "silent"}<span class="mode" title="Notifications silencieuses">🔕</span>{/if}
-            {#if mode === "mute"}<span class="mode" title="Muet">✕</span>{/if}
+            <!-- The same icons as a thread's modes. -->
+            {#if mode === "silent"}<span class="mode" title="Notifications silencieuses"><Icon name="bellMinus" size={14} /></span>{/if}
+            {#if mode === "mute"}<span class="mode" title="Muet"><Icon name="bellOff" size={14} /></span>{/if}
             {#if ch.unread > 0 && mode !== "mute"}
               <span class="badge {ch.unread_level ?? ''}" aria-label="{ch.unread} non lus{levelLabel(ch.unread_level)}"
                 >{ch.unread > 99 ? "99+" : ch.unread}</span
@@ -1041,7 +1042,8 @@
     white-space: nowrap;
   }
   .mode {
-    font-size: 0.75rem;
+    flex: none;
+    color: var(--text-faint);
   }
   .badge {
     /* Odd: the 9 px digits get as much room above as below. */

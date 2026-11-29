@@ -92,8 +92,9 @@ l'administrateur (`expect_every`, `grace` et `threads`, voir le
   message urgent. Seuls comptent les problèmes encore en cours, comme sur
   l'accueil : un fil rétabli depuis ou un problème marqué résolu laisse le
   badge gris. Les cartes « À lire » de l'accueil suivent la même règle ;
-- 🔕 signale un salon en notifications silencieuses sur cet appareil, ✕ un
-  salon muet ;
+- une cloche avec un « − » signale un salon en notifications silencieuses
+  sur cet appareil, une cloche barrée un salon muet (les mêmes icônes que
+  pour les fils) ;
 - la **loupe**, en haut, ouvre la [recherche](#rechercher) ;
 - **Tout marquer comme lu**, en haut, remet tous les compteurs à zéro ;
 - en bas, le nom de l'appareil et l'accès aux **Réglages**, qui affichent en
