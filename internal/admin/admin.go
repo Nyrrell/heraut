@@ -44,20 +44,22 @@ const usage = `usage: heraut admin <command>
                       [--priority silent|normal|urgent] [--tone success|info|warning|error]
                       (defaults of the token's messages)
   token list
-  token revoke <prefix> [--force]
+  token revoke <prefix>
   token delete <prefix> [--force]     (revoked tokens only)
 
   Items declared in a file applied with "apply" are changed through the
-  file: deleting or revoking them is refused unless --force. After a forced
-  change, the next apply recreates what is still declared, and stops on a
-  revoked token still in the file until it is deleted or renamed there.
+  file: deleting them is refused unless --force, and the next apply
+  recreates what is still declared. A declared token can be revoked (a
+  leaked secret): the next apply keeps it revoked, until the file gives it
+  a new secret_sha256, which brings it back.
 
   apply <file|-> [--dry-run] [--prune]
                     declare categories, channels and tokens in a YAML file
-                    (- reads stdin); declared categories and tokens become
-                    read-only in the web client; declared channels stay
-                    editable but for their slug, and a field changed in the
-                    app stays until the file changes it; --prune deletes
+                    (- reads stdin); declared tokens become read-only in
+                    the web client, but for revoking; declared channels and
+                    categories stay editable but for their slug or name,
+                    and a field changed in the app stays until the file
+                    changes it; --prune deletes
                     the managed items no longer in the file, instead of
                     releasing them
   secret [--kind native|discord]

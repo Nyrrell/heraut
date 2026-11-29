@@ -294,7 +294,10 @@ fichier appliqué par l'administrateur (`heraut admin apply`, voir le
 - Une **catégorie** se range et change d'icône ici comme les autres,
   sauf son nom, qui se modifie dans le fichier. Son icône et son ordre
   restent ceux choisis ici, tant que le fichier ne les change pas.
-- Un **token** est en lecture seule : il se modifie dans le fichier.
+- Un **token** est en lecture seule : il se modifie dans le fichier. Il
+  se **révoque** quand même ici, en urgence (un secret qui a fuité) : il
+  reste révoqué jusqu'à ce que le fichier lui donne un nouveau secret, qui
+  le réactive. Révoqué, il ne se supprime qu'en le retirant du fichier.
 
 Les réglages de notification par appareil restent libres.
 

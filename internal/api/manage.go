@@ -37,7 +37,9 @@ func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/tokens", h.handleTokens)
 	route("POST /api/v1/tokens", h.handleCreateToken)
 	route("PATCH /api/v1/tokens/{id}", h.unmanaged(store.ManagedToken, h.handleUpdateToken))
-	route("POST /api/v1/tokens/{id}/revoke", h.unmanaged(store.ManagedToken, h.handleRevokeToken))
+	// A declared token can still be revoked at once (a leaked secret): the
+	// next apply keeps it revoked until the file gives it a new secret.
+	route("POST /api/v1/tokens/{id}/revoke", h.handleRevokeToken)
 	route("POST /api/v1/tokens/{id}/regenerate", h.unmanaged(store.ManagedToken, h.handleRegenerateToken))
 	route("DELETE /api/v1/tokens/{id}", h.unmanaged(store.ManagedToken, h.handleDeleteToken))
 }

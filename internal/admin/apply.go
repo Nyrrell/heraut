@@ -50,7 +50,8 @@ import (
 //
 // The file is authoritative for what it declares: every field left out
 // takes its default, and the declared tokens become read-only in the web
-// client. Declared channels stay editable but for
+// client, but for revoking (the next apply keeps a revoked token so until
+// the file gives it a new secret). Declared channels stay editable but for
 // their slug, declared categories but for their name: apply changes a
 // field only when the file changed it since the last apply (or on the
 // first), so that what was changed in the app stays until the file says
@@ -702,15 +703,24 @@ func (a *applier) tokens(ctx context.Context, want []applyToken, chans map[strin
 			}
 			continue
 		}
-		if t.Revoked() {
-			return fmt.Errorf("token %q (prefix %s) is revoked: delete it, or give the new token another name", name, t.Prefix)
-		}
-
-		var diff []string
 		stored, err := a.st.TokenSecretHash(ctx, t.ID)
 		if err != nil {
 			return err
 		}
+		if t.Revoked() {
+			if !t.Managed {
+				return fmt.Errorf("token %q (prefix %s) is revoked: delete it, or give the new token another name", name, t.Prefix)
+			}
+			// Revoked by hand (a leaked secret): it stays so until the file
+			// gives it a new secret, never with the old one.
+			if bytes.Equal(stored, hash) {
+				a.stats.unchanged++
+				a.report("!", "token", name, "revoked; a new secret_sha256 in the file brings it back")
+				continue
+			}
+		}
+
+		var diff []string
 		prefix := cmpOr(w.Prefix, t.Prefix)
 		if !bytes.Equal(stored, hash) || t.Kind != w.Kind || t.WebhookID != w.WebhookID || t.Prefix != prefix {
 			if _, err := a.st.SetTokenSecret(ctx, t.ID, store.NewSecret{
@@ -718,7 +728,11 @@ func (a *applier) tokens(ctx context.Context, want []applyToken, chans map[strin
 			}); err != nil {
 				return fmt.Errorf("token %q: %w", name, err)
 			}
-			diff = append(diff, "secret")
+			if t.Revoked() {
+				diff = append(diff, "new secret, active again")
+			} else {
+				diff = append(diff, "secret")
+			}
 		}
 		rate := cmpOr(w.Rate, 60)
 		if t.Name != name || t.DefaultChannelID != def || !eqAllow(t.Allowed, allowed) || t.RatePerMin != rate || t.Defaults != defaults {

@@ -98,7 +98,8 @@ func (s *Store) SetManaged(ctx context.Context, kind string, id int64, managed b
 }
 
 // SetTokenSecret replaces the secret of a token with one given by its hash
-// (rotated in the file), and its kind and webhook id with it.
+// (rotated in the file), and its kind and webhook id with it. A revoked
+// token is active again, with its new secret.
 func (s *Store) SetTokenSecret(ctx context.Context, id int64, ns NewSecret) (IngestToken, error) {
 	nt := NewToken{Name: "x", Kind: ns.Kind, Prefix: ns.Prefix, SecretHash: ns.SecretHash, WebhookID: ns.WebhookID}
 	if err := nt.validate(); err != nil {
@@ -107,7 +108,7 @@ func (s *Store) SetTokenSecret(ctx context.Context, id int64, ns NewSecret) (Ing
 	var t IngestToken
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			"UPDATE ingest_tokens SET kind = ?, prefix = ?, secret_hash = ?, webhook_id = ? WHERE id = ?",
+			"UPDATE ingest_tokens SET kind = ?, prefix = ?, secret_hash = ?, webhook_id = ?, revoked_at = NULL WHERE id = ?",
 			ns.Kind, ns.Prefix, ns.SecretHash, nullString(ns.WebhookID), id)
 		if isUniqueViolation(err) {
 			return fmt.Errorf("token prefix, secret or webhook id: %w", ErrConflict)

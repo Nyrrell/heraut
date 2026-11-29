@@ -29,6 +29,8 @@
     edit: "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z",
     // A category: a folder.
     folder: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z",
+    // Fold / unfold: a chevron pointing down (turned when folded).
+    chevron: "m6 9 6 6 6-6",
     // Search: magnifying glass.
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;

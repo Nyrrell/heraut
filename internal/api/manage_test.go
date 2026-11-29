@@ -441,12 +441,15 @@ func TestManagedReadOnly(t *testing.T) {
 	if err := e.st.SetManaged(ctx, store.ManagedToken, id, true); err != nil {
 		t.Fatal(err)
 	}
-	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 409)
 	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/regenerate", id), `{}`, 409)
+	e.call("PATCH", fmt.Sprintf("/api/v1/tokens/%d", id), `{"name":"m"}`, 409)
+	// Revoking stays possible (a leaked secret); deleting does not.
+	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 200)
+	e.call("DELETE", fmt.Sprintf("/api/v1/tokens/%d", id), "", 409)
 	if err := e.st.SetManaged(ctx, store.ManagedToken, id, false); err != nil {
 		t.Fatal(err)
 	}
-	e.call("POST", fmt.Sprintf("/api/v1/tokens/%d/revoke", id), "", 200)
+	e.call("DELETE", fmt.Sprintf("/api/v1/tokens/%d", id), "", 204)
 }
 
 // TestToneAuto: with ?tone=auto, the message that resolves an alert of its

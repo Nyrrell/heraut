@@ -9,6 +9,7 @@
   import type { Token, TokenFields } from "../lib/types";
   import SecretBox from "./SecretBox.svelte";
   import TokenForm from "./TokenForm.svelte";
+  import Icon from "../components/Icon.svelte";
 
   let tokens = $state<Token[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -186,27 +187,17 @@
             </div>
           </div>
           <div class="actions-row">
-            {#if t.managed}
-              <!-- read-only: declared in a file -->
-            {:else if confirming?.id === t.id && confirming.action === "regenerate"}
-              <span class="confirm">
-                Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
-                changent pas.
-              </span>
-              {#if t.kind === "gotify"}
-                <span class="confirm">Il devient un token Héraut : l'API Gotify n'existe plus.</span>
-              {:else if t.kind !== "native"}
-                <label class="check">
-                  <input type="checkbox" bind:checked={toNative} />
-                  En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)
-                </label>
-              {/if}
+            {#if confirming?.id === t.id && confirming.action === "regenerate"}
               <button class="btn danger small" onclick={() => regenerate(t)}>Régénérer</button>
               <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
             {:else if confirming?.id === t.id}
-              <span class="confirm">Le révoquer ? Les scripts qui l'utilisent seront refusés immédiatement.</span>
               <button class="btn danger small" onclick={() => run(t.id, "revoke")}>Révoquer</button>
               <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
+            {:else if t.managed}
+              <!-- declared in a file: only revoking is left here (a leaked secret) -->
+              <button class="btn ghost small" onclick={() => (confirming = { id: t.id, action: "revoke" })}>
+                Révoquer
+              </button>
             {:else}
               <button class="btn small" onclick={() => (editing = editing === t.id ? null : t.id)}>Modifier</button>
               <button
@@ -220,6 +211,30 @@
               </button>
             {/if}
           </div>
+          <!-- Below, on its own line: the buttons above stay where they were. -->
+          {#if confirming?.id === t.id && confirming.action === "regenerate"}
+            <div class="confirm-text">
+              <p class="confirm">
+                Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
+                changent pas.
+              </p>
+              {#if t.kind === "gotify"}
+                <p class="confirm">Il devient un token Héraut : l'API Gotify n'existe plus.</p>
+              {:else if t.kind !== "native"}
+                <label class="check">
+                  <input type="checkbox" bind:checked={toNative} />
+                  En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)
+                </label>
+              {/if}
+            </div>
+          {:else if confirming?.id === t.id}
+            <div class="confirm-text">
+              <p class="confirm">
+                Le révoquer ? Les scripts qui l'utilisent seront refusés immédiatement.
+                {#if t.managed}Il le restera jusqu'à ce que le fichier lui donne un nouveau secret.{/if}
+              </p>
+            </div>
+          {/if}
         </div>
         {#if editing === t.id}
           <TokenForm
@@ -235,7 +250,8 @@
 
   {#if revoked.length > 0}
     <button class="btn ghost small toggle" onclick={() => (showRevoked = !showRevoked)}>
-      {showRevoked ? "▾" : "▸"} Tokens révoqués ({revoked.length})
+      <span class="chevron" class:folded={!showRevoked}><Icon name="chevron" size={14} /></span>
+      Tokens révoqués ({revoked.length})
     </button>
     {#if showRevoked}
       <p class="hint-text">
@@ -248,14 +264,20 @@
               <div class="main">
                 <div class="name">
                   {t.name} <span class="tag">{KIND_LABELS[t.kind]}</span> <span class="tag bad">révoqué</span>
+                  {#if t.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply »">fichier</span>{/if}
                 </div>
                 <div class="meta">
                   → {channelName(t.default_channel_id)} · révoqué
                   <time title={fullDate(t.revoked_at!)}>{shortDate(t.revoked_at!)}</time>
                 </div>
+                {#if t.managed}
+                  <div class="meta">Un nouveau secret dans le fichier le réactive ; il se supprime en le retirant du fichier.</div>
+                {/if}
               </div>
               <div class="actions-row">
-                {#if confirming?.id === t.id}
+                {#if t.managed}
+                  <!-- declared in a file: deleted through the file -->
+                {:else if confirming?.id === t.id}
                   <button class="btn danger small" onclick={() => run(t.id, "delete")}>Supprimer définitivement</button>
                   <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
                 {:else}
@@ -328,7 +350,28 @@
     font-size: 0.85rem;
     color: var(--danger);
   }
+  .confirm-text {
+    flex-basis: 100%;
+  }
+  .confirm-text p {
+    margin: 0;
+  }
   .toggle {
     margin-top: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .chevron {
+    display: inline-flex;
+    transition: transform 150ms ease-out;
+  }
+  .chevron.folded {
+    transform: rotate(-90deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
+    }
   }
 </style>

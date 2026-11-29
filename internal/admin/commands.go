@@ -384,16 +384,13 @@ func tokenList(ctx context.Context, st *store.Store, args []string, _ Env, out i
 
 func tokenRevoke(ctx context.Context, st *store.Store, args []string, _ Env, out io.Writer) error {
 	fs := flag.NewFlagSet("token revoke", flag.ContinueOnError)
-	force := fs.Bool("force", false, "")
+	fs.Bool("force", false, "") // no longer needed: a declared token can be revoked
 	prefix, err := parse(fs, args, "prefix")
 	if err != nil {
 		return err
 	}
 	t, err := st.TokenByPrefix(ctx, prefix)
 	if err != nil {
-		return err
-	}
-	if err := declared(t.Managed, *force, "token", fmt.Sprintf("%q (%s)", t.Name, t.Prefix)); err != nil {
 		return err
 	}
 	if err := st.RevokeToken(ctx, t.ID); err != nil {

@@ -186,7 +186,8 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
 
 - Le fichier fait foi pour ce qu'il déclare : un champ absent prend sa
   valeur par défaut. Les tokens déclarés passent en lecture seule dans
-  l'application web.
+  l'application web, sauf **Révoquer** (un secret qui a fuité se coupe
+  tout de suite, sans attendre le fichier).
 - Les salons déclarés restent modifiables dans l'application, sauf leur
   slug ; les catégories déclarées aussi, sauf leur nom (icône et ordre
   restent libres). Un réglage changé dans l'application y reste tant que le fichier
@@ -214,12 +215,14 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
 - Un élément retiré du fichier redevient modifiable à la main ; avec
   `--prune`, il est supprimé (un salon avec ses messages). Les éléments
   jamais déclarés ne sont pas touchés.
-- Les commandes `category delete`, `channel delete`, `token revoke` et
-  `token delete` refusent aussi un élément déclaré, sauf avec `--force`
-  (pour révoquer en urgence un token qui a fuité, par exemple). Le
-  prochain `apply` recrée ce qui est encore déclaré ; un token révoqué
-  encore dans le fichier l'arrête, jusqu'à ce qu'il soit supprimé ou
-  renommé dans le fichier.
+- Les commandes `category delete`, `channel delete` et `token delete`
+  refusent aussi un élément déclaré, sauf avec `--force`. Le prochain
+  `apply` recrée ce qui est encore déclaré.
+- Un token déclaré se révoque comme un autre (`token revoke`, ou dans
+  l'application). Le prochain `apply` le laisse révoqué tant que le
+  fichier garde son secret (`! token …: revoked`) ; un nouveau
+  `secret_sha256` dans le fichier le réactive, avec son nom et son
+  historique. L'ancien secret reste refusé.
 - `apply` est d'abord essayé sur une copie de la base : un fichier en
   erreur ne change rien. `--dry-run` montre les changements sans les
   faire. Relancé sans changement, il ne fait rien.

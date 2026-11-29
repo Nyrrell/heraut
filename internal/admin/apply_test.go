@@ -344,11 +344,10 @@ tokens:
 	for _, line := range [][]string{
 		{"category", "delete", "Infra"},
 		{"channel", "delete", "alertes"},
-		{"token", "revoke", tok.Prefix},
 	} {
 		c.fails(1, "declared in a file", line...)
 	}
-	c.ok("token", "revoke", tok.Prefix, "--force")
+	c.ok("token", "revoke", tok.Prefix)
 	c.fails(1, "declared in a file", "token", "delete", tok.Prefix)
 	c.ok("token", "delete", tok.Prefix, "--force")
 	c.ok("channel", "delete", "alertes", "--force")
@@ -358,6 +357,48 @@ tokens:
 	out := c.apply(fmt.Sprintf("categories:\n  - name: Infra\nchannels:\n  - slug: alertes\n    name: Alertes\n    category: Infra\ntokens:\n  - name: gatus\n    channel: alertes\n    secret_sha256: %x\n", tokens.Hash("g")))
 	if !strings.Contains(out, "3 created") {
 		t.Errorf("apply after forced deletes:\n%s", out)
+	}
+}
+
+// TestApplyRevokedToken: a declared token revoked by hand stays revoked
+// while the file keeps its secret; a new secret brings it back.
+func TestApplyRevokedToken(t *testing.T) {
+	ctx := context.Background()
+	c := newCLI(t)
+	file := func(secret string) string {
+		return fmt.Sprintf("channels:\n  - slug: alertes\n    name: Alertes\ntokens:\n  - name: gatus\n    channel: alertes\n    secret_sha256: %x\n", tokens.Hash(secret))
+	}
+	c.apply(file("old"))
+	st := c.store()
+	tok, err := st.TokenBySecretHash(ctx, tokens.Hash("old"))
+	st.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.ok("token", "revoke", tok.Prefix)
+
+	out := c.apply(file("old"))
+	if !strings.Contains(out, "! token gatus: revoked") || !strings.Contains(out, "0 updated") {
+		t.Errorf("apply, same secret:\n%s", out)
+	}
+	st = c.store()
+	if got, _ := st.TokenBySecretHash(ctx, tokens.Hash("old")); !got.Revoked() {
+		t.Error("the old secret is active again")
+	}
+	st.Close()
+
+	out = c.apply(file("new"))
+	if !strings.Contains(out, "~ token gatus: new secret, active again") {
+		t.Errorf("apply, new secret:\n%s", out)
+	}
+	st = c.store()
+	defer st.Close()
+	got, err := st.TokenBySecretHash(ctx, tokens.Hash("new"))
+	if err != nil || got.ID != tok.ID || got.Revoked() || !got.Managed {
+		t.Errorf("after a new secret: %+v, %v", got, err)
+	}
+	if _, err := st.TokenBySecretHash(ctx, tokens.Hash("old")); err == nil {
+		t.Error("the old secret is still known")
 	}
 }
 
