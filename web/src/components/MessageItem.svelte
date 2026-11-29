@@ -340,6 +340,16 @@
     color: #fff;
     font-weight: 700;
     font-size: 0.95rem;
+    /* Centre the capitals, not the line box: it leaves more room under
+       the baseline than above the capitals, so they sat a bit low. */
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+  /* Without text-box (Firefox): the same shift, measured on Noto Sans. */
+  @supports not (text-box: trim-both cap alphabetic) {
+    .avatar .initial {
+      translate: 0 -0.03em;
+    }
   }
   /* Tint: chosen by the sender (tone), red by default for urgent. A
      tinted message stands a little apart from its neighbours: a run of
