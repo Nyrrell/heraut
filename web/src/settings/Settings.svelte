@@ -30,6 +30,7 @@
   }
 </script>
 
+<!-- The column is centred; the tabs line up with it. -->
 <div class="settings">
   <header>
     <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
@@ -77,6 +78,8 @@
 
 <style>
   .settings {
+    /* One width for every tab, the preview and its two panes included. */
+    --column: 1200px;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -117,7 +120,7 @@
   nav {
     display: flex;
     gap: 0.25rem;
-    padding: 0.5rem 1rem 0;
+    padding: 0.5rem max(1rem, calc((100% - var(--column)) / 2)) 0;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
     flex: none;
@@ -143,11 +146,8 @@
     padding: 1rem 1rem 3rem;
   }
   .content > :global(*) {
-    max-width: 860px;
-  }
-  /* The message preview needs room for its two panes. */
-  .content > :global(.wide) {
-    max-width: 1400px;
+    max-width: var(--column);
+    margin-inline: auto;
   }
   @media (max-width: 760px) {
     .back {

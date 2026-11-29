@@ -147,8 +147,7 @@
   }
 </script>
 
-<!-- wide: wider than the other settings tabs (see Settings.svelte) -->
-<section class="wide">
+<section>
   <h2>Aperçu d'un message</h2>
   <p class="hint-text">
     Colle un message tel qu'un script l'envoie pour voir comment Héraut l'affichera. Il est vérifié par le serveur
