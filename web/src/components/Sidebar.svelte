@@ -1042,15 +1042,29 @@
     font-size: 0.75rem;
   }
   .badge {
-    min-width: 1.25rem;
+    /* Odd: the 9 px digits get as much room above as below. */
+    --badge-h: 21px;
+    min-width: var(--badge-h);
     padding: 0 0.35rem;
     border-radius: 999px;
     background: var(--danger);
     color: #fff;
     font-size: 0.75rem;
     font-weight: 700;
-    line-height: 1.25rem;
+    line-height: var(--badge-h);
     text-align: center;
+  }
+  /* Centre the digits, not the line: it leaves more room under them than
+     above, so they sat a bit low. */
+  @supports (text-box: trim-both cap alphabetic) {
+    .badge {
+      /* Drawn as one piece: the digits keep their place in the disc
+         wherever the badge falls between two pixels. */
+      will-change: transform;
+      line-height: 1;
+      text-box: trim-both cap alphabetic;
+      padding-block: calc((var(--badge-h) - 1cap) / 2);
+    }
   }
   footer {
     position: relative;
@@ -1106,9 +1120,8 @@
       margin-left: 0.6rem;
     }
     .badge {
-      min-width: 22px;
+      --badge-h: 23px;
       font-size: 12px;
-      line-height: 22px;
     }
     header .brand {
       font-size: 17px;

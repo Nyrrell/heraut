@@ -2,6 +2,8 @@
   // The home page: what went quiet, what went wrong in the last day, and
   // what is left to read. On a computer it is what opens; on a phone the
   // summary card at the top of the channel list leads to it.
+  import IconGlyph from "./IconGlyph.svelte";
+  import Icon from "./Icon.svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { duration } from "../lib/format";
@@ -99,7 +101,7 @@
                   <span class="dot quiet" aria-hidden="true"></span>
                   <a class="main" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="title">
-                      <span class="ch-icon">{ch.icon || "#"}</span>{ch.name}{#if q.thread_key}<span class="sep">›</span
+                      <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}{#if q.thread_key}<span class="sep">›</span
                         >{q.label || q.thread_key}{/if}
                     </span>
                     <span class="meta">{quietText(q)}</span>
@@ -129,10 +131,10 @@
                   <span class="dot {sev.level}" aria-hidden="true"></span>
                   <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                     <span class="title">{summary(p.message)}</span>
-                    <span class="meta">{ch.icon || "#"} {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
+                    <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
                   </a>
-                  <button class="link-btn" onclick={() => resolve(p.message.id, true)} title="Marquer comme résolu"
-                    >Résolu</button
+                  <button class="btn small ok-outline resolve" onclick={() => resolve(p.message.id, true)} title="Marquer comme résolu"
+                    ><Icon name="check" size={14} />Marquer résolu</button
                   >
                 </li>
               {/each}
@@ -155,7 +157,7 @@
                     <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                       <span class="title">{summary(p.message)}</span>
                       <span class="meta"
-                        >{ch.icon || "#"} {ch.name} · {when(p.message.created_at)}{p.manual
+                        ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)}{p.manual
                           ? ` · résolu à la main${p.outage_ms != null ? ` après ${duration(p.outage_ms)}` : ""}`
                           : p.outage_ms != null
                             ? ` · rétabli après ${duration(p.outage_ms)}`
@@ -190,7 +192,7 @@
               <div class="card group">
                 <div class="group-head">
                   <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
-                    <span class="ch-icon">{ch.icon || "#"}</span><strong>{ch.name}</strong>
+                    <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span><strong>{ch.name}</strong>
                   </a>
                   <span class="badge">{ch.unread}</span>
                   <button class="link-btn right" onclick={() => readAll(ch)}>Marquer comme lu</button>
@@ -373,6 +375,13 @@
   .right {
     margin-left: auto;
   }
+  .resolve {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    align-self: center;
+  }
   .resolved-toggle {
     display: flex;
     align-items: center;
@@ -419,15 +428,29 @@
     color: var(--text-strong);
   }
   .badge {
-    min-width: 1.25rem;
+    /* Odd: the 9 px digits get as much room above as below. */
+    --badge-h: 21px;
+    min-width: var(--badge-h);
     padding: 0 0.35rem;
     border-radius: 999px;
     background: var(--danger);
     color: #fff;
     font-size: 0.75rem;
     font-weight: 700;
-    line-height: 1.25rem;
+    line-height: var(--badge-h);
     text-align: center;
+  }
+  /* Centre the digits, not the line: it leaves more room under them than
+     above, so they sat a bit low. */
+  @supports (text-box: trim-both cap alphabetic) {
+    .badge {
+      /* Drawn as one piece: the digits keep their place in the disc
+         wherever the badge falls between two pixels. */
+      will-change: transform;
+      line-height: 1;
+      text-box: trim-both cap alphabetic;
+      padding-block: calc((var(--badge-h) - 1cap) / 2);
+    }
   }
   .msg {
     display: flex;

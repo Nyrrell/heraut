@@ -35,8 +35,9 @@ avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met
   d'avertissement des dernières 24 heures, un par fil. Ceux dont le fil
   s'est rétabli depuis, ou marqués comme résolus, se replient en une
   ligne, « 2 incidents résolus », qui se déplie (avec la durée de la
-  panne). **Résolu**, sur un problème en cours, le marque comme résolu à
-  la main : pour une alerte qui n'envoie jamais de retour à la normale.
+  panne). **Marquer résolu**, sur un problème en cours, le marque comme
+  résolu à la main : pour une alerte qui n'envoie jamais de retour à la
+  normale.
   **Rouvrir** l'annule.
 - **À lire** : les salons qui ont des non-lus (hors salons muets), avec
   leurs trois derniers messages, le plus récent de chaque fil. Un clic

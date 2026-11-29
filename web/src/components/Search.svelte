@@ -1,6 +1,7 @@
 <script lang="ts">
   // The search panel: every channel or the open one, with filters (tone,
   // priority, sender, period). A result opens the message in its channel.
+  import IconGlyph from "./IconGlyph.svelte";
   import { onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { api, Unauthorized } from "../lib/api";
@@ -147,7 +148,7 @@
           Tous les salons
         </button>
         <button role="radio" aria-checked={form.channel === here.id} class:on={form.channel === here.id} onclick={() => (form.channel = here.id)}>
-          {here.icon || "#"} {here.name}
+          <IconGlyph icon={here.icon} fallback="#" /> {here.name}
         </button>
       </div>
     {/if}
@@ -214,7 +215,7 @@
         <li>
           <button class="hit" class:tone={!!m.tone} data-tone={m.tone} onclick={() => open(m)}>
             <span class="meta">
-              {#if ch}<span class="ch" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span> {ch.name}{/if}
+              {#if ch}<span class="ch" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name}{/if}
               {#if m.author_name}· {m.author_name}{/if}
               · <time title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
               {#if m.priority === "urgent"}<span class="tag bad">urgent</span>{/if}

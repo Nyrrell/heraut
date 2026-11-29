@@ -158,8 +158,10 @@ button {
 /* Destructive, before confirming: red outline and text. The border takes
    1px off each side, so that it is as tall as its neighbours. Armed
    (ConfirmButton), it turns plain red. With .warn, orange: it replaces
-   something (Régénérer) rather than removes it. */
-.btn.danger-outline {
+   something (Régénérer) rather than removes it. .ok-outline is the green
+   twin for a good outcome (Résolu), filled on hover. */
+.btn.danger-outline,
+.btn.ok-outline {
   --c: var(--danger);
   --on-c: #fff;
   background: none;
@@ -171,7 +173,11 @@ button {
   --c: var(--warn-strong);
   --on-c: var(--on-warn);
 }
-.btn.small.danger-outline {
+.btn.ok-outline {
+  --c: var(--ok);
+}
+.btn.small.danger-outline,
+.btn.small.ok-outline {
   padding: calc(0.3rem - 1px) calc(0.65rem - 1px);
 }
 .btn.danger-outline:hover:not(:disabled) {
@@ -179,7 +185,8 @@ button {
   filter: none;
 }
 .btn.danger-outline.armed,
-.btn.danger-outline.armed:hover:not(:disabled) {
+.btn.danger-outline.armed:hover:not(:disabled),
+.btn.ok-outline:hover:not(:disabled) {
   background: var(--c);
   color: var(--on-c);
 }

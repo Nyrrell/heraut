@@ -1,6 +1,7 @@
 <script lang="ts">
   // Per-device notification mode of each channel. This device's settings
   // are in the live state; another device's are loaded when chosen.
+  import IconGlyph from "../components/IconGlyph.svelte";
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
@@ -100,7 +101,7 @@
           {@const own = settings[String(ch.id)]}
           <tr>
             <td>
-              <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
+              <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
               {ch.name}
             </td>
             <td>
