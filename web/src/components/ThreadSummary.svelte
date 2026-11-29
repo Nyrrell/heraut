@@ -37,7 +37,7 @@
     {#if state}<span class="state">· {state}</span>{/if}
     <span class="since">depuis {since}</span>
   </span>
-  <span class="go">{open ? "Fermer" : "Voir le fil"} ›</span>
+  <span class="go">{open ? "Fermer" : "Voir le fil"}<Icon name="forward" size={14} /></span>
 </button>
 
 <style>
@@ -90,6 +90,9 @@
   }
   .go {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
     margin-left: 0.25rem;
     color: var(--c);
     font-weight: 600;

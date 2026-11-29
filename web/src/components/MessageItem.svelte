@@ -249,7 +249,7 @@
           onclick={() => {
             closeSheet();
             modeMenu = { x: 0, y: 0, sheet: true };
-          }}><Icon name={tinfo.icon} />Notifications du fil<span class="sheet-value">{tinfo.label} ›</span></button
+          }}><Icon name={tinfo.icon} />Notifications du fil<span class="sheet-value">{tinfo.label}<Icon name="forward" size={16} /></span></button
         >
       {/if}
       <button
@@ -576,6 +576,9 @@
     text-align: left;
   }
   .sheet-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
     margin-left: auto;
     color: var(--text-muted);
     font-size: 0.9rem;

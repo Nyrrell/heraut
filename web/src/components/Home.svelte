@@ -210,7 +210,7 @@
                 </ul>
                 {#if ch.unread > g.messages.length}
                   <a class="more" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}
-                    >Ouvrir le salon ({ch.unread - g.messages.length} autre{ch.unread - g.messages.length > 1 ? "s" : ""}) →</a
+                    >Ouvrir le salon ({ch.unread - g.messages.length} autre{ch.unread - g.messages.length > 1 ? "s" : ""})<Icon name="forward" size={14} /></a
                   >
                 {/if}
               </div>
@@ -499,7 +499,9 @@
     color: var(--tone-error);
   }
   .more {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     padding: 0.5rem 1rem;
     border-top: 1px solid var(--separator);
     font-size: 0.85rem;
