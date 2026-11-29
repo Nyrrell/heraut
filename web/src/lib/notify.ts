@@ -85,6 +85,13 @@ interface MessageLike {
   outage_ms?: number;
 }
 
+// isStale tells whether a push arrived too late: its message was read
+// elsewhere, or one of its actions was done (same cases as the dismiss
+// event of the Android stream; a deleted message answers 404).
+export function isStale(m: { actions?: { done_at?: number | null }[] | null }, read: boolean | undefined): boolean {
+  return read === true || !!m.actions?.some((a) => a.done_at != null);
+}
+
 // fromMessage completes a signal payload with the message fetched from
 // the server (same choices as delivery.BuildPayload).
 export function fromMessage(p: PushPayload, m: MessageLike, channel?: { name: string; slug: string }): PushPayload {

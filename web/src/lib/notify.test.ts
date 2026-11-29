@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMessage, notificationFor, safePath } from "./notify";
+import { fromMessage, isStale, notificationFor, safePath } from "./notify";
 import { b64ToBytes } from "./push";
 import { trim, KEEP } from "./offline";
 import { emptyState } from "./model";
@@ -80,5 +80,15 @@ describe("offline trim", () => {
     expect(t.messages[1].more).toBe(true);
     expect(t.messages[2]).toEqual({ messages: msgs.slice(0, 3), more: false });
     expect(s.messages[1].messages.length).toBe(KEEP + 10);
+  });
+});
+
+describe("isStale", () => {
+  it("drops a push read elsewhere or whose action was done", () => {
+    expect(isStale({}, false)).toBe(false);
+    expect(isStale({}, undefined)).toBe(false);
+    expect(isStale({}, true)).toBe(true);
+    expect(isStale({ actions: [{}, { done_at: null }] }, false)).toBe(false);
+    expect(isStale({ actions: [{}, { done_at: 1700000000000 }] }, false)).toBe(true);
   });
 });

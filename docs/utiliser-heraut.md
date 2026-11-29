@@ -404,6 +404,12 @@ règle :
 - **Signal seul** : le push ne transporte rien, l'appareil va chercher le
   message au serveur.
 
+Le service push garde les notifications jusqu'à 24 h quand le navigateur
+est fermé. À l'arrivée, le navigateur demande au serveur où en est le
+message : s'il a été lu, supprimé ou traité (bouton d'action) entre-temps,
+sur un autre appareil par exemple, la notification ne s'affiche pas. Sans
+réseau, elle s'affiche comme elle est arrivée.
+
 **Mettre en pause** coupe les notifications de ce navigateur sans perdre
 l'abonnement.
 

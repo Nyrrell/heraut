@@ -2,7 +2,7 @@
 // The service worker, written by hand (no Workbox): offline shell, push
 // notifications, click on a notification. Built on its own as /sw.js.
 
-import { fromMessage, notificationFor, safePath, type PushPayload } from "./lib/notify";
+import { fromMessage, isStale, notificationFor, safePath, type PushPayload } from "./lib/notify";
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
@@ -95,26 +95,53 @@ async function show(data: PushMessageData | null): Promise<void> {
   } catch {
     // unreadable: show a generic notification (one must be shown)
   }
-  if (p.mid && p.ch === undefined && !p.test) p = await complete(p);
+  if (p.mid && !p.test) {
+    const checked = await check(p);
+    if (checked === "stale") return discard();
+    p = checked;
+  }
   const { title, options } = notificationFor(p);
   await sw.registration.showNotification(title, options as NotificationOptions);
 }
 
-// complete fetches a message announced by a signal push. Without network
-// or session, the notification stays generic.
-async function complete(p: PushPayload): Promise<PushPayload> {
+// check asks the server about the message of a push: whether it is still
+// worth showing (a push may wait hours at the push service while the
+// browser is closed), and, for a signal push, what it says. Without
+// network or session, the push is shown as it came.
+async function check(p: PushPayload): Promise<PushPayload | "stale"> {
+  const signal = p.ch === undefined;
   try {
+    const opts = { credentials: "same-origin", signal: AbortSignal.timeout(5000) } as const;
     const [mr, cr] = await Promise.all([
-      fetch(`/api/v1/messages/${p.mid}`, { credentials: "same-origin" }),
-      fetch("/api/v1/channels", { credentials: "same-origin" }),
+      fetch(`/api/v1/messages/${p.mid}`, opts),
+      signal ? fetch("/api/v1/channels", opts) : null,
     ]);
+    if (mr.status === 404) return "stale"; // deleted
     if (!mr.ok) return p;
-    const { message } = await mr.json();
-    const channels: { id: number; name: string; slug: string }[] = cr.ok ? (await cr.json()).channels : [];
+    const { message, read } = await mr.json();
+    if (isStale(message, read)) return "stale";
+    if (!signal) return p;
+    const channels: { id: number; name: string; slug: string }[] = cr?.ok ? (await cr.json()).channels : [];
     return fromMessage(p, message, channels.find((c) => c.id === message.channel_id));
   } catch {
     return p;
   }
+}
+
+// discard drops a stale push. Browsers require each push to show a
+// notification (userVisibleOnly: Chrome shows its own otherwise, Firefox
+// cuts the subscription after a few), so a silent one is shown and closed
+// at once, under its own tag to leave the channel's notification alone.
+async function discard(): Promise<void> {
+  const tag = "stale";
+  await sw.registration.showNotification("Héraut", {
+    body: "Déjà lu",
+    tag,
+    silent: true,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png",
+  });
+  for (const n of await sw.registration.getNotifications({ tag })) n.close();
 }
 
 sw.addEventListener("notificationclick", (event) => {

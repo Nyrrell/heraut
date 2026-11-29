@@ -78,6 +78,16 @@ type ChannelState struct {
 	Unread        int   `json:"unread"`
 }
 
+// LastReadID returns the read marker of a channel.
+func (s *Store) LastReadID(ctx context.Context, channelID int64) (int64, error) {
+	var id int64
+	err := s.db.QueryRowContext(ctx, "SELECT last_read_msg_id FROM channels WHERE id = ?", channelID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("channel %d: %w", channelID, ErrNotFound)
+	}
+	return id, err
+}
+
 // ChannelStates lists channels with their unread counts, in display order.
 func (s *Store) ChannelStates(ctx context.Context) ([]ChannelState, error) {
 	rows, err := s.db.QueryContext(ctx, `

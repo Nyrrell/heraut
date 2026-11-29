@@ -228,7 +228,13 @@ func (h *Handler) handleMessage(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "message", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"message": m})
+	// read: the service worker drops a late push for a message read elsewhere.
+	lastRead, err := h.store.LastReadID(r.Context(), m.ChannelID)
+	if err != nil {
+		h.fail(w, "message", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"message": m, "read": m.ID <= lastRead})
 }
 
 // handleThread returns the thread of a message, oldest first.

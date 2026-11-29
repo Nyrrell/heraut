@@ -193,6 +193,15 @@ func TestMessagesAPI(t *testing.T) {
 	if m["content"] != "0" || m["channel_id"] != float64(e.a.ID) {
 		t.Errorf("message = %v", m)
 	}
+	if r := e.call("GET", fmt.Sprintf("/api/v1/messages/%d", ids[0]), "", 200)["read"]; r != false {
+		t.Errorf("read before marking = %v", r)
+	}
+	e.call("PUT", fmt.Sprintf("/api/v1/channels/%d/read", e.a.ID), fmt.Sprintf(`{"last_read_id": %d}`, ids[1]), 200)
+	for i, want := range map[int]bool{0: true, 1: true, 2: false} {
+		if r := e.call("GET", fmt.Sprintf("/api/v1/messages/%d", ids[i]), "", 200)["read"]; r != want {
+			t.Errorf("message %d read = %v, want %v", i, r, want)
+		}
+	}
 	e.call("GET", "/api/v1/messages/999", "", 404)
 
 	// Deleting needs the Origin of heraut (cookie session).
