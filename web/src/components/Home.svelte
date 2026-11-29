@@ -140,7 +140,7 @@
           {/if}
           {#if resolved.length > 0}
             <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
-              <span class="check" aria-hidden="true">✓</span>
+              <span class="check" aria-hidden="true"><Icon name="check" size={14} /></span>
               {resolved.length} incident{resolved.length > 1 ? "s" : ""} résolu{resolved.length > 1 ? "s" : ""}
               <svg class="chevron" class:open={showResolved} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
                 <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -398,7 +398,6 @@
   }
   .check {
     color: var(--tone-success);
-    font-weight: 700;
   }
   .chevron {
     transform: rotate(-90deg);

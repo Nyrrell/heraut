@@ -1,6 +1,7 @@
 <script lang="ts">
   // A secret shown once (new token, pairing code), with copy buttons.
   import type { Usage } from "../lib/settings";
+  import Icon from "../components/Icon.svelte";
 
   let { title, items, note, close }: { title: string; items: Usage[]; note: string; close: () => void } = $props();
 
@@ -25,7 +26,9 @@
       <span class="label">{u.label}</span>
       <div class="value">
         <code class="mono">{u.text}</code>
-        <button class="btn small" onclick={() => copy(i, u.text)}>{copied === i ? "Copié ✓" : "Copier"}</button>
+        <button class="btn small" onclick={() => copy(i, u.text)}
+          >{#if copied === i}<Icon name="check" size={14} />Copié{:else}Copier{/if}</button
+        >
       </div>
     </div>
   {/each}
