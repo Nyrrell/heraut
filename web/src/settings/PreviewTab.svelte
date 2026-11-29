@@ -4,6 +4,7 @@
   // API) and stores nothing; the draft stays in this browser.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
+  import Icon from "../components/Icon.svelte";
   import { KIND_LABELS } from "../lib/settings";
   import {
     EXAMPLES,
@@ -201,10 +202,10 @@
           <span class="bad">Le serveur n'a pas pu vérifier le message : {failed}</span>
         {:else if result?.error}
           <span class="bad"
-            >✕ {#if result.error.field}<code>{result.error.field}</code>{" : "}{/if}{result.error.message}</span
+            ><span class="mark"><Icon name="close" size={14} /></span>{#if result.error.field}<code>{result.error.field}</code>{" : "}{/if}{result.error.message}</span
           >
         {:else if result?.message}
-          <span class="good">✓ Message valide</span>
+          <span class="good"><span class="mark"><Icon name="check" size={14} /></span>Message valide</span>
         {/if}
       </p>
       <!-- The buttons sit in the editor's top right corner. -->
@@ -419,6 +420,12 @@
   }
   .good {
     color: var(--ok);
+  }
+  /* The line icon before the verdict, on the text's baseline. */
+  .mark {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 0.3rem;
   }
   .bad {
     color: var(--danger);
