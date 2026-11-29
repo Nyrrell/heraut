@@ -138,7 +138,7 @@
       aria-label="Mots à chercher"
       enterkeyhint="search"
     />
-    <button class="close" onclick={close} aria-label="Fermer">✕</button>
+    <button class="close" onclick={close} aria-label="Fermer"><Icon name="close" /></button>
   </div>
 
   <div class="options">

@@ -8,6 +8,7 @@
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
+  import Icon from "./components/Icon.svelte";
   import MessageItem from "./components/MessageItem.svelte";
   import Home from "./components/Home.svelte";
   import { swipe } from "./lib/swipe";
@@ -135,7 +136,7 @@
       Nouvelle version d'Héraut
       <button class="reload" onclick={() => location.reload()}>Recharger</button>
       <button class="dismiss" onclick={() => (app.updateAvailable = false)} aria-label="Plus tard" title="Plus tard"
-        >✕</button
+        ><Icon name="close" size={16} /></button
       >
     </div>
   {/if}
@@ -177,6 +178,8 @@
     font-weight: 600;
   }
   .dismiss {
+    display: grid;
+    place-items: center;
     width: 28px;
     height: 28px;
     background: transparent;

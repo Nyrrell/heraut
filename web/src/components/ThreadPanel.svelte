@@ -164,7 +164,7 @@
         <Icon name={info.icon} size={18} />
       </button>
     {/if}
-    <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)">✕</button>
+    <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)"><Icon name="close" /></button>
   </header>
   <div class="list" bind:this={list}>
     {#if error}

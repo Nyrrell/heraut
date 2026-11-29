@@ -160,7 +160,7 @@ la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 **Voir le fil** l'ouvre à côté du salon, ou en plein écran sur
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
 ceux qui ne sont plus chargés dans le salon. Il se met à jour en direct,
-suppressions comprises. ✕, Échap, **Fermer** sur le même bouton, ou sur
+suppressions comprises. La croix, Échap, **Fermer** sur le même bouton, ou sur
 ordinateur un clic dans le salon (ailleurs que sur un lien ou un bouton) le
 ferment : il repart vers la droite, comme il est venu. Le fil a sa propre
 adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
@@ -179,7 +179,7 @@ remet à jour dès que le serveur répond.
 
 Après une mise à jour du serveur, une page déjà ouverte (onglet, app)
 garde l'ancienne interface : un bandeau « Nouvelle version d'Héraut »
-propose alors de **Recharger**. ✕ le masque jusqu'à la version suivante.
+propose alors de **Recharger**. La croix le masque jusqu'à la version suivante.
 
 ## Rechercher
 
