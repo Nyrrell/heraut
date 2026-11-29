@@ -459,9 +459,7 @@
           {/if}
         </span>
       </span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
-        ><path d="M9 6l6 6-6 6" /></svg
-      >
+      <span class="summary-go"><Icon name="forward" size={20} /></span>
     </a>
     {#each list as g, gi (g.category ? `cat-${g.category.id}` : `ch-${g.channels[0].id}`)}
       {#if g.category}
@@ -483,9 +481,7 @@
           <button class="cat-toggle" aria-expanded={!collapsed[id]} onclick={(e) => toggle(e, id)}>
             {#if catIcons}<span class="icon cat-icon" aria-hidden="true"><IconGlyph icon={cat.icon} /></span>{/if}
             <span class="cat-name">{cat.name}</span>
-            <svg class="chevron" class:folded={collapsed[id]} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <span class="chevron" class:folded={collapsed[id]}><Icon name="chevron" size={14} /></span>
           </button>
           <button
             class="cat-add"
@@ -665,10 +661,14 @@
       padding: 1px 8px;
       font-size: 0.78rem;
     }
-    .summary svg {
+    .summary-go :global(svg) {
       width: 16px;
       height: 16px;
     }
+  }
+  .summary-go {
+    display: flex;
+    flex: none;
   }
   .summary-body {
     flex: 1;
@@ -872,6 +872,7 @@
     white-space: nowrap;
   }
   .chevron {
+    display: inline-flex;
     flex: none;
     opacity: 0.8;
     transition: transform 150ms ease-out;
