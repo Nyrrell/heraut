@@ -1,0 +1,79 @@
+<script lang="ts">
+  // A destructive action that asks once. The first click arms it: it
+  // turns into "Confirmer", in place and at the same width (nothing
+  // moves); the second click does it. A click anywhere else, or Escape,
+  // takes it back. The parent holds the state (armed) and shows what the
+  // action does below its row, with ConfirmText.
+  let {
+    label,
+    confirmLabel = "Confirmer",
+    armed,
+    onarm,
+    ondisarm,
+    onconfirm,
+    small = true,
+    warn = false,
+    keep = null,
+  }: {
+    label: string;
+    confirmLabel?: string;
+    armed: boolean;
+    onarm: () => void;
+    ondisarm: () => void;
+    onconfirm: () => void;
+    small?: boolean;
+    // Orange instead of red: it replaces something rather than removes it.
+    warn?: boolean;
+    // Clicks inside keep do not take it back (a checkbox of the explanation).
+    keep?: HTMLElement | null;
+  } = $props();
+
+  let el = $state<HTMLButtonElement>();
+
+  $effect(() => {
+    if (!armed) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (el?.contains(t) || keep?.contains(t)) return;
+      ondisarm();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") ondisarm();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key);
+    };
+  });
+</script>
+
+<button
+  bind:this={el}
+  type="button"
+  class="btn danger-outline"
+  class:small
+  class:warn
+  class:armed
+  onclick={() => (armed ? onconfirm() : onarm())}
+>
+  <!-- Both labels share one cell: the button is as wide as the longer. -->
+  <span class="labels">
+    <span class:hidden={armed}>{label}</span>
+    <span class:hidden={!armed}>{confirmLabel}</span>
+  </span>
+</button>
+
+<style>
+  .labels {
+    display: inline-grid;
+  }
+  .labels > span {
+    grid-area: 1 / 1;
+    text-align: center;
+  }
+  .hidden {
+    visibility: hidden;
+  }
+</style>

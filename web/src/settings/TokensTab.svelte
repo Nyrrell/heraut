@@ -10,6 +10,8 @@
   import SecretBox from "./SecretBox.svelte";
   import TokenForm from "./TokenForm.svelte";
   import Icon from "../components/Icon.svelte";
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
 
   let tokens = $state<Token[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -18,6 +20,10 @@
   // Regenerating a discord token: also make it a heraut one (an old gotify
   // token always becomes one).
   let toNative = $state(true);
+  // The explanation of Régénérer: its checkbox does not disarm the button.
+  let keepEl = $state<HTMLElement | null>(null);
+  const armed = (id: number, action: "revoke" | "delete" | "regenerate") =>
+    confirming?.id === id && confirming.action === action;
   let actionError = $state<string | null>(null);
   let created = $state<{ title: string; items: Usage[] } | null>(null);
   let showRevoked = $state(false);
@@ -187,53 +193,49 @@
             </div>
           </div>
           <div class="actions-row">
-            {#if confirming?.id === t.id && confirming.action === "regenerate"}
-              <button class="btn danger small" onclick={() => regenerate(t)}>Régénérer</button>
-              <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
-            {:else if confirming?.id === t.id}
-              <button class="btn danger small" onclick={() => run(t.id, "revoke")}>Révoquer</button>
-              <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
-            {:else if t.managed}
-              <!-- declared in a file: only revoking is left here (a leaked secret) -->
-              <button class="btn ghost small" onclick={() => (confirming = { id: t.id, action: "revoke" })}>
-                Révoquer
-              </button>
-            {:else}
+            {#if !t.managed}
               <button class="btn small" onclick={() => (editing = editing === t.id ? null : t.id)}>Modifier</button>
-              <button
-                class="btn ghost small"
-                onclick={() => ((confirming = { id: t.id, action: "regenerate" }), (toNative = true))}
-              >
-                Régénérer
-              </button>
-              <button class="btn ghost small" onclick={() => (confirming = { id: t.id, action: "revoke" })}>
-                Révoquer
-              </button>
+              <ConfirmButton
+                label="Régénérer"
+                warn
+                armed={armed(t.id, "regenerate")}
+                onarm={() => ((confirming = { id: t.id, action: "regenerate" }), (toNative = true))}
+                ondisarm={() => (confirming = null)}
+                onconfirm={() => regenerate(t)}
+                keep={keepEl}
+              />
             {/if}
+            <!-- A token declared in a file can still be revoked here (a leaked secret). -->
+            <ConfirmButton
+              label="Révoquer"
+              armed={armed(t.id, "revoke")}
+              onarm={() => (confirming = { id: t.id, action: "revoke" })}
+              ondisarm={() => (confirming = null)}
+              onconfirm={() => run(t.id, "revoke")}
+            />
           </div>
-          <!-- Below, on its own line: the buttons above stay where they were. -->
-          {#if confirming?.id === t.id && confirming.action === "regenerate"}
-            <div class="confirm-text">
-              <p class="confirm">
+          {#if armed(t.id, "regenerate")}
+            <ConfirmText warn bind:el={keepEl}>
+              <p>
                 Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
                 changent pas.
               </p>
               {#if t.kind === "gotify"}
-                <p class="confirm">Il devient un token Héraut : l'API Gotify n'existe plus.</p>
+                <p>Il devient un token Héraut : l'API Gotify n'existe plus.</p>
               {:else if t.kind !== "native"}
                 <label class="check">
                   <input type="checkbox" bind:checked={toNative} />
                   En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)
                 </label>
               {/if}
-            </div>
-          {:else if confirming?.id === t.id}
-            <div class="confirm-text">
-              <p class="confirm">
+            </ConfirmText>
+          {:else if armed(t.id, "revoke")}
+            <ConfirmText>
+              <p>
                 Le révoquer ? Les scripts qui l'utilisent seront refusés immédiatement.
                 {#if t.managed}Il le restera jusqu'à ce que le fichier lui donne un nouveau secret.{/if}
               </p>
-            </div>
+            </ConfirmText>
           {/if}
         </div>
         {#if editing === t.id}
@@ -275,17 +277,20 @@
                 {/if}
               </div>
               <div class="actions-row">
-                {#if t.managed}
-                  <!-- declared in a file: deleted through the file -->
-                {:else if confirming?.id === t.id}
-                  <button class="btn danger small" onclick={() => run(t.id, "delete")}>Supprimer définitivement</button>
-                  <button class="btn ghost small" onclick={() => (confirming = null)}>Annuler</button>
-                {:else}
-                  <button class="btn ghost small" onclick={() => (confirming = { id: t.id, action: "delete" })}>
-                    Supprimer
-                  </button>
+                <!-- A token declared in a file is deleted through the file. -->
+                {#if !t.managed}
+                  <ConfirmButton
+                    label="Supprimer"
+                    armed={armed(t.id, "delete")}
+                    onarm={() => (confirming = { id: t.id, action: "delete" })}
+                    ondisarm={() => (confirming = null)}
+                    onconfirm={() => run(t.id, "delete")}
+                  />
                 {/if}
               </div>
+              {#if armed(t.id, "delete")}
+                <ConfirmText><p>Le supprimer définitivement ?</p></ConfirmText>
+              {/if}
             </div>
           </li>
         {/each}
@@ -345,16 +350,6 @@
   .meta {
     font-size: 0.8rem;
     color: var(--text-muted);
-  }
-  .confirm {
-    font-size: 0.85rem;
-    color: var(--danger);
-  }
-  .confirm-text {
-    flex-basis: 100%;
-  }
-  .confirm-text p {
-    margin: 0;
   }
   .toggle {
     margin-top: 0.5rem;

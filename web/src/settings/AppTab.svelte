@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
   // The Android app's own state and settings (app v0.6.1 and later): its
   // connection, versions, updates, and unpairing. Read from the app every
   // second while shown.
@@ -85,20 +87,24 @@
 
   <section>
     <h2>Ce téléphone</h2>
-    {#if confirming}
-      <p class="form-warn">
-        Déconnecter ce téléphone ? Il ne recevra plus de notifications et sera révoqué sur le serveur ; pour le
-        reconnecter, il faudra un nouveau code d'appairage.
-      </p>
-      <div class="actions-row">
-        <button class="btn danger" onclick={() => bridge?.unpair?.()}>Déconnecter</button>
-        <button class="btn ghost" onclick={() => (confirming = false)}>Annuler</button>
-      </div>
-    {:else}
-      <div class="actions-row">
-        <button class="btn danger" onclick={() => (confirming = true)}>Déconnecter ce téléphone</button>
-      </div>
-    {/if}
+    <div class="actions-row">
+      <ConfirmButton
+        label="Déconnecter ce téléphone"
+        small={false}
+        armed={confirming}
+        onarm={() => (confirming = true)}
+        ondisarm={() => (confirming = false)}
+        onconfirm={() => bridge?.unpair?.()}
+      />
+      {#if confirming}
+        <ConfirmText>
+          <p>
+            Il ne recevra plus de notifications et sera révoqué sur le serveur ; pour le reconnecter, il faudra un
+            nouveau code d'appairage.
+          </p>
+        </ConfirmText>
+      {/if}
+    </div>
   </section>
 {/if}
 

@@ -18,6 +18,9 @@
   --link: #00a8fc;
   --danger: #f23f43;
   --warn: #f0b232;
+  /* Warn as text, border or fill (readable on --bg), and text on that fill. */
+  --warn-strong: #f0b232;
+  --on-warn: #1e1f22;
   --ok: #23a55a;
   --info: #3b9cf6;
   /* The tones of messages (and the home page's and overview's dots): the
@@ -48,6 +51,8 @@
     --border: #e1e2e4;
     --separator: #ebecee;
     --link: #006ce7;
+    --warn-strong: #a86200;
+    --on-warn: #fff;
     color-scheme: light;
   }
 }
@@ -147,8 +152,36 @@ button {
   filter: none;
 }
 .btn.small {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.8rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}
+/* Destructive, before confirming: red outline and text. The border takes
+   1px off each side, so that it is as tall as its neighbours. Armed
+   (ConfirmButton), it turns plain red. With .warn, orange: it replaces
+   something (Régénérer) rather than removes it. */
+.btn.danger-outline {
+  --c: var(--danger);
+  --on-c: #fff;
+  background: none;
+  border: 1px solid var(--c);
+  color: var(--c);
+  padding: calc(0.4rem - 1px) calc(0.8rem - 1px);
+}
+.btn.danger-outline.warn {
+  --c: var(--warn-strong);
+  --on-c: var(--on-warn);
+}
+.btn.small.danger-outline {
+  padding: calc(0.3rem - 1px) calc(0.65rem - 1px);
+}
+.btn.danger-outline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  filter: none;
+}
+.btn.danger-outline.armed,
+.btn.danger-outline.armed:hover:not(:disabled) {
+  background: var(--c);
+  color: var(--on-c);
 }
 
 input[type="text"],

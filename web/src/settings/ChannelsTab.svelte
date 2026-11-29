@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
   // Channels and categories. The lists come from the live state: the
   // events of every change (from here or another tab) update them.
   import { api } from "../lib/api";
@@ -15,6 +17,7 @@
   // Which form is open: "new", a channel id, or none.
   let editing = $state<"new" | number | null>(null);
   let deleting = $state<number | null>(null);
+  let deletingCategory = $state<number | null>(null);
   let channelError = $state<string | null>(null);
 
   async function createChannel(f: ChannelFields): Promise<string | null> {
@@ -89,6 +92,7 @@
   }
 
   async function deleteCategory(id: number) {
+    deletingCategory = null;
     categoryError = null;
     try {
       await api.deleteCategory(id);
@@ -141,18 +145,21 @@
             </div>
           </div>
           <div class="actions-row">
-            {#if ch.managed}
-              <!-- declared in a file: deleted by removing it from the file -->
-              <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>Modifier</button>
-            {:else if deleting === ch.id}
-              <span class="confirm">Supprimer le salon et ses messages ?</span>
-              <button class="btn danger small" onclick={() => deleteChannel(ch)}>Supprimer</button>
-              <button class="btn ghost small" onclick={() => (deleting = null)}>Annuler</button>
-            {:else}
-              <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>Modifier</button>
-              <button class="btn ghost small" onclick={() => (deleting = ch.id)}>Supprimer</button>
+            <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>Modifier</button>
+            <!-- A channel declared in a file is deleted by removing it from the file. -->
+            {#if !ch.managed}
+              <ConfirmButton
+                label="Supprimer"
+                armed={deleting === ch.id}
+                onarm={() => (deleting = ch.id)}
+                ondisarm={() => (deleting = null)}
+                onconfirm={() => deleteChannel(ch)}
+              />
             {/if}
           </div>
+          {#if deleting === ch.id}
+            <ConfirmText><p>Supprimer le salon et tous ses messages ?</p></ConfirmText>
+          {/if}
         </div>
         {#if editing === ch.id}
           <ChannelForm
@@ -206,9 +213,18 @@
             <div class="actions-row">
               <button class="btn small" onclick={() => startRename(c.id, c.name, c.icon ?? "")}>Modifier</button>
               {#if !c.managed}
-                <button class="btn ghost small" onclick={() => deleteCategory(c.id)}>Supprimer</button>
+                <ConfirmButton
+                  label="Supprimer"
+                  armed={deletingCategory === c.id}
+                  onarm={() => (deletingCategory = c.id)}
+                  ondisarm={() => (deletingCategory = null)}
+                  onconfirm={() => deleteCategory(c.id)}
+                />
               {/if}
             </div>
+            {#if deletingCategory === c.id}
+              <ConfirmText><p>Supprimer la catégorie ? Ses salons restent, sans catégorie.</p></ConfirmText>
+            {/if}
           </div>
         {/if}
       </li>
@@ -279,10 +295,6 @@
   .meta {
     font-size: 0.8rem;
     color: var(--text-muted);
-  }
-  .confirm {
-    font-size: 0.85rem;
-    color: var(--danger);
   }
   .grow {
     flex: 1;

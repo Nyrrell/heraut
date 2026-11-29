@@ -16,6 +16,7 @@
   } from "../lib/preview";
   import type { Message, PreviewResult, Token } from "../lib/types";
   import MessageItem from "../components/MessageItem.svelte";
+  import ConfirmButton from "../components/ConfirmButton.svelte";
 
   let draft = $state<Draft>(loadDraft());
   let tokens = $state<Token[]>([]);
@@ -24,7 +25,7 @@
   let shown = $state<{ message: Message; channel: string | null; resolveTone: boolean } | null>(null);
   let failed = $state<string | null>(null);
   let formatError = $state(false);
-  // Vider asks once: the button says Confirmer until clicked again.
+  // Vider asks once (ConfirmButton).
   let clearing = $state(false);
 
   // The editor is as tall as the Héraut example at least, grows with its
@@ -225,17 +226,13 @@
             <button class="btn small" type="button" onclick={() => setText(EXAMPLES[draft.format])}>Exemple</button>
           {:else}
             <button class="btn small" type="button" onclick={format}>Formater</button>
-            <!-- A first click asks; clicking anywhere else (or Escape) takes it back. -->
-            <button
-              class="btn small clear"
-              class:confirming={clearing}
-              type="button"
-              onclick={() => (clearing ? (setText(""), (clearing = false)) : (clearing = true))}
-              onblur={() => (clearing = false)}
-              onkeydown={(e) => e.key === "Escape" && (clearing = false)}
-            >
-              {clearing ? "Confirmer" : "Vider"}
-            </button>
+            <ConfirmButton
+              label="Vider"
+              armed={clearing}
+              onarm={() => (clearing = true)}
+              ondisarm={() => (clearing = false)}
+              onconfirm={() => ((clearing = false), setText(""))}
+            />
           {/if}
         </div>
       </div>
@@ -331,7 +328,7 @@
     }
     .editor:hover .buttons,
     .editor:focus-within .buttons,
-    .buttons:has(.confirming) {
+    .buttons:has(:global(.armed)) {
       opacity: 1;
     }
   }
@@ -340,32 +337,22 @@
       transition: none;
     }
   }
-  /* Clearing loses the text: outlined in red (local until the buttons
-     get their own variants). */
   /* Over the editor: the page's background and a thin border set them off
      from it, opaque so that the text scrolled under them does not show.
      The border takes 1px off each side: the usual size. */
-  .buttons .btn {
+  .buttons :global(.btn) {
     background: var(--bg);
     border: 1px solid var(--border);
-    padding: calc(0.2rem - 1px) calc(0.5rem - 1px);
+    padding: calc(0.3rem - 1px) calc(0.65rem - 1px);
   }
-  .btn.clear {
+  .buttons :global(.btn.danger-outline) {
     border-color: var(--danger);
-    color: var(--danger);
   }
-  /* Wide enough for "Confirmer": Formater does not move. */
-  .btn.clear {
-    min-width: 5.5rem;
-    justify-content: center;
-  }
-  .buttons .btn.clear.confirming {
-    background: var(--danger);
-    color: #fff;
-  }
-  .btn.clear:not(.confirming):hover {
+  .buttons :global(.btn.danger-outline:hover:not(.armed)) {
     background: color-mix(in srgb, var(--danger) 12%, var(--bg));
-    filter: none;
+  }
+  .buttons :global(.btn.danger-outline.armed) {
+    background: var(--danger);
   }
   .panes {
     display: grid;

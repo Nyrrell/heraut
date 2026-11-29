@@ -201,6 +201,12 @@ message remplacé par un plus récent du même fil s'ouvre dans ce fil.
 
 ## Salons et catégories
 
+Dans les réglages, ce qui supprime ou coupe quelque chose (**Supprimer**,
+**Révoquer**, en rouge) ou le remplace (**Régénérer**, en orange) demande
+un second clic : le bouton
+devient **Confirmer**, à la même place, et ce qu'il va faire s'affiche
+dessous. Un clic ailleurs, ou Échap, annule.
+
 **Réglages → Salons**, ou directement dans la barre latérale :
 
 - le **+** d'une catégorie (au survol sur ordinateur) crée un salon dans
@@ -229,8 +235,9 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 | Silence | Quand l'[accueil](#laccueil) signale le salon comme silencieux, voir [Le rythme d'un salon](#le-rythme-dun-salon) |
 
 La rétention s'applique toutes les heures. Les catégories se créent, se
-modifient (nom et icône, un emoji facultatif) et se suppriment sous la
-liste des salons ; un salon sans catégorie s'affiche en tête. L'ordre des salons et des catégories se
+modifient (nom et icône, un emoji facultatif) et se suppriment (après
+confirmation ; leurs salons restent, sans catégorie) sous la liste des
+salons ; un salon sans catégorie s'affiche en tête. L'ordre des salons et des catégories se
 règle dans la barre latérale, en les faisant glisser.
 
 Pour **ranger un salon**, glisse-le dans la barre latérale : sur une

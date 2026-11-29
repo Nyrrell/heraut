@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
   // Devices: rename, revoke, and pair heraut's Android app.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
@@ -135,15 +137,22 @@
           </div>
         </div>
         <div class="actions-row">
-          {#if revoking === d.id}
-            <span class="confirm">{d.current ? "Révoquer cet appareil te déconnecte ici." : "Révoquer cet appareil ?"}</span>
-            <button class="btn danger small" onclick={() => revoke(d)}>Révoquer</button>
-            <button class="btn ghost small" onclick={() => (revoking = null)}>Annuler</button>
-          {:else if renaming !== d.id}
+          {#if renaming !== d.id}
             <button class="btn small" onclick={() => ((renaming = d.id), (renameValue = d.name))}>Renommer</button>
-            <button class="btn ghost small" onclick={() => (revoking = d.id)}>Révoquer</button>
+            <ConfirmButton
+              label="Révoquer"
+              armed={revoking === d.id}
+              onarm={() => (revoking = d.id)}
+              ondisarm={() => (revoking = null)}
+              onconfirm={() => revoke(d)}
+            />
           {/if}
         </div>
+        {#if revoking === d.id}
+          <ConfirmText>
+            <p>{d.current ? "Révoquer cet appareil te déconnecte ici." : "Révoquer cet appareil ? Sa session est fermée."}</p>
+          </ConfirmText>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -241,10 +250,6 @@
   .meta {
     font-size: 0.8rem;
     color: var(--text-muted);
-  }
-  .confirm {
-    font-size: 0.85rem;
-    color: var(--danger);
   }
   .rename,
   .pair {
