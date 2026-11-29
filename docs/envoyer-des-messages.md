@@ -206,7 +206,7 @@ Résultat :
 
 - **Réussi** (réponse `2xx`) : le bouton se grise avec l'heure (« Fait à
   10:32 ») et ne peut plus servir. Héraut ajoute au fil du message un
-  « ✓ Fermer le portail », teinte `success`, qui le remplace dans le
+  « Fait : Fermer le portail », teinte `success`, qui le remplace dans le
   salon et compte comme sa résolution (« rétabli après 20 min », retiré
   des problèmes de l'accueil). Un message sans `thread_key` en reçoit une
   pour l'occasion. Ce message de suivi ne notifie pas et reste lu si le

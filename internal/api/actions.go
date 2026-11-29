@@ -13,7 +13,7 @@ import (
 // The buttons of messages: POST /api/v1/messages/{id}/actions/{index}
 // runs one (an http action; a view action is a link the client opens).
 // A success greys the button and posts a follow-up in the message's
-// thread, without notification: "✓ <label>". A failure is kept on the
+// thread, without notification: "Fait : <label>". A failure is kept on the
 // button, which can be tried again.
 
 // SetActions enables http actions, run by r.
@@ -70,7 +70,7 @@ func (h *Handler) handleRunAction(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"action": view})
 }
 
-// followUp posts "✓ <label>" in the message's thread (given one if it has
+// followUp posts "Fait : <label>" in the message's thread (given one if it has
 // none): it supersedes the message, and resolves it if it was an alert.
 // It notifies no one, and stays read if the channel was.
 func (h *Handler) followUp(ctx context.Context, m store.Message, a store.Action) error {
@@ -84,7 +84,7 @@ func (h *Handler) followUp(ctx context.Context, m store.Message, a store.Action)
 	}
 	c, err := h.store.CreateMessage(ctx, store.NewMessage{
 		ChannelID: m.ChannelID, Priority: store.PriorityNormal, Tone: store.ToneSuccess,
-		Title: "✓ " + a.Label, AuthorName: "Héraut", ThreadKey: threadKey, Quiet: true,
+		Title: "Fait : " + a.Label, AuthorName: "Héraut", ThreadKey: threadKey, Quiet: true,
 	})
 	if err != nil {
 		return err

@@ -76,7 +76,7 @@ func TestActions(t *testing.T) {
 		t.Fatalf("original: %+v", orig)
 	}
 	f, _ := e.st.MessageByID(ctx, *orig.SupersededBy)
-	if f.Title != "✓ Fermer" || f.Tone != store.ToneSuccess || f.Priority != store.PriorityNormal || f.OutageMs == nil {
+	if f.Title != "Fait : Fermer" || f.Tone != store.ToneSuccess || f.Priority != store.PriorityNormal || f.OutageMs == nil {
 		t.Errorf("follow-up: %+v", f)
 	}
 	if n, _ := e.st.Unread(ctx, e.a.ID); n != 0 {
