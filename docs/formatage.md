@@ -11,7 +11,8 @@ Un message se compose, de haut en bas :
 La **tonalité** (`tone`) teinte l'ensemble.
 
 Pour voir le rendu de messages de référence, ouvre la page `/demo` de ton
-serveur.
+serveur. Pour tester le tien avant de l'envoyer, colle-le dans
+**Réglages → Aperçu** (voir [Aperçu d'un message](utiliser-heraut.md#aperçu-dun-message)).
 
 ## Markdown
 

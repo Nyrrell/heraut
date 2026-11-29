@@ -301,6 +301,44 @@ fichier appliqué par l'administrateur (`heraut admin apply`, voir le
 
 Les réglages de notification par appareil restent libres.
 
+## Aperçu d'un message
+
+**Réglages → Aperçu** montre un message avant de l'envoyer : on y colle
+le JSON tel qu'un script l'envoie, et son rendu s'affiche à côté, à
+chaque modification. Le serveur le vérifie comme à l'envoi, mais rien
+n'est enregistré ni notifié.
+
+- **Format** : **Héraut** (`POST /api/v1/messages`) ou **Webhook Discord**.
+  Le texte reste le même quand on change de format : il est revérifié
+  dans l'autre, pour comparer. Il est gardé dans ce navigateur.
+- **Envoyé par** : un token de ce format, dont les valeurs par défaut
+  (expéditeur, avatar, priorité, tonalité) et le salon s'appliquent comme
+  à l'envoi ; un salon que le token ne peut pas viser est signalé. Le
+  token n'envoie rien.
+- En haut à droite de l'éditeur (estompés tant que la souris n'y est pas), **Exemple** remplit un éditeur vide,
+  **Formater** réindente le JSON et **Vider** l'efface, après un second
+  clic sur **Confirmer** (un clic ailleurs annule).
+
+Au-dessus de l'éditeur, une ligne donne **Message valide**, ou l'erreur
+que l'API renverrait, avec le champ en cause (le dernier rendu valide reste
+affiché, grisé). En face, au-dessus du rendu, sont listés le salon du
+token et les **champs ignorés**, que Héraut ne lit pas : une faute de
+frappe s'y voit. Un texte trop long est coupé, en entier au survol.
+
+L'éditeur s'agrandit avec le texte jusqu'au bas de la fenêtre, puis défile.
+Agrandi à la main, il garde sa taille.
+
+L'aperçu ne montre pas tout :
+
+- les images distantes ne s'affichent pas : Héraut les télécharge à
+  l'envoi ;
+- un message de fil (`thread_key`) remplacera, à l'envoi, le message
+  précédent de ce fil ;
+- avec `tone=auto`, la tonalité succès ne s'applique qu'à l'envoi, s'il
+  résout une alerte de son fil ;
+- les paramètres d'URL du webhook Discord (`?tone=`, `?thread=`…) ne
+  sont pas pris en compte.
+
 ## Appareils
 
 **Réglages → Appareils** liste les appareils qui ont une session : chaque

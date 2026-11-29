@@ -5,6 +5,7 @@
   import DevicesTab from "./DevicesTab.svelte";
   import NotificationsTab from "./NotificationsTab.svelte";
   import TokensTab from "./TokensTab.svelte";
+  import PreviewTab from "./PreviewTab.svelte";
   import AppTab from "./AppTab.svelte";
   import AppearanceTab from "./AppearanceTab.svelte";
   import { appSettings, appVersion } from "../lib/native";
@@ -14,6 +15,7 @@
   const tabs: { id: SettingsTab; label: string }[] = [
     { id: "channels", label: "Salons" },
     { id: "tokens", label: "Tokens" },
+    { id: "preview", label: "Aperçu" },
     { id: "devices", label: "Appareils" },
     { id: "notifications", label: "Notifications" },
     { id: "appearance", label: "Apparence" },
@@ -56,6 +58,8 @@
         <ChannelsTab />
       {:else if tab === "tokens"}
         <TokensTab />
+      {:else if tab === "preview"}
+        <PreviewTab />
       {:else if tab === "devices"}
         <DevicesTab />
       {:else if tab === "notifications"}
@@ -140,6 +144,10 @@
   }
   .content > :global(*) {
     max-width: 860px;
+  }
+  /* The message preview needs room for its two panes. */
+  .content > :global(.wide) {
+    max-width: 1400px;
   }
   @media (max-width: 760px) {
     .back {

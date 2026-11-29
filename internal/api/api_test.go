@@ -138,6 +138,14 @@ func TestRequiresSession(t *testing.T) {
 			t.Errorf("%s without session: %d", path, resp.StatusCode)
 		}
 	}
+	resp, err := http.Post(e.srv.URL+"/api/v1/preview?format=native", "application/json", strings.NewReader(`{"content":"x"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("preview without session: %d", resp.StatusCode)
+	}
 }
 
 func TestBootstrap(t *testing.T) {

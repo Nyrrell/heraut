@@ -11,6 +11,7 @@ import type {
   DeviceInfo,
   Message,
   MessagePage,
+  PreviewResult,
   MessageAction,
   Mode,
   PayloadMode,
@@ -37,10 +38,12 @@ export class ApiError extends Error {
 // Unauthorized is raised on 401: the app then shows the login screen.
 export class Unauthorized extends ApiError {}
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+// A string body is sent as is (the preview's pasted JSON); anything else
+// is encoded.
+async function request<T>(method: string, path: string, body?: unknown, raw = false): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin", headers: {} };
   if (body !== undefined) {
-    init.body = JSON.stringify(body);
+    init.body = raw ? String(body) : JSON.stringify(body);
     (init.headers as Record<string, string>)["Content-Type"] = "application/json";
   }
   const res = await fetch(path, init);
@@ -141,6 +144,12 @@ export const api = {
   deleteChannel: (id: number) => request<void>("DELETE", `/api/v1/channels/${id}`),
 
   tokens: () => request<{ tokens: Token[] }>("GET", "/api/v1/tokens"),
+  // preview validates a message as the API would, without storing it.
+  preview: (format: "native" | "discord", text: string, token: number | null) => {
+    const q = new URLSearchParams({ format });
+    if (token) q.set("token", String(token));
+    return request<PreviewResult>("POST", "/api/v1/preview?" + q, text, true);
+  },
   createToken: (fields: TokenFields) => request<{ token: Token; secret: string }>("POST", "/api/v1/tokens", fields),
   updateToken: (id: number, fields: Partial<TokenFields>) =>
     request<{ token: Token }>("PATCH", `/api/v1/tokens/${id}`, fields),

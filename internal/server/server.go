@@ -68,6 +68,8 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	in.Register(mux)
 	authSvc := auth.New(cfg, st, logger)
 	authSvc.Register(mux)
+	// The message preview of the web client: a session, never a token.
+	mux.Handle("POST /api/v1/preview", authSvc.Require(in.PreviewHandler()))
 	clientAPI := api.New(st, authSvc, o.hub, logger)
 	if o.ping > 0 {
 		clientAPI.SetPingInterval(o.ping)

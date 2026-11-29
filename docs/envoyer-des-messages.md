@@ -1,7 +1,9 @@
 # Envoyer des messages
 
 Un message part d'un script ou d'un service, avec un **token d'envoi**, et
-arrive dans un **salon**.
+arrive dans un **salon**. Pour voir son rendu sans l'envoyer, colle son
+JSON dans **Réglages → Aperçu** (voir
+[Aperçu d'un message](utiliser-heraut.md#aperçu-dun-message)).
 
 ## Le token d'envoi
 

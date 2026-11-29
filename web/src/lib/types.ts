@@ -303,3 +303,13 @@ export interface Expectation {
   managed: boolean;
   last_at?: number; // the series' latest message
 }
+
+// The answer of POST /api/v1/preview: the message as it would be shown, or
+// the error the API would give. ignored: top-level fields the API skips.
+export interface PreviewResult {
+  message?: Message;
+  channel?: { id: number; slug: string; name: string } | null;
+  resolve_tone?: boolean;
+  error?: { code: string; message: string; field?: string };
+  ignored: string[];
+}

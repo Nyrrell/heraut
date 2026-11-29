@@ -247,29 +247,10 @@ func (sub *submission) recoveryText() string {
 // accept validates a submission, checks that the token may post to the
 // requested channel, and stores the message.
 func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submission) (store.Created, store.Channel, *apiError) {
-	// tone=auto: success if the message resolves the alert it supersedes
-	// (the store knows); otherwise as without a tone.
-	if sub.threadKey == "" && sub.threadFrom != "" {
-		text, verr := threadText(sub.threadFrom, sub.title, sub.content, sub.embeds)
-		if verr != nil {
-			return store.Created{}, store.Channel{}, errInvalid(verr)
-		}
-		sub.stateText = text
-		sub.threadKey, _ = DeriveThreadKey(sub.threadFrom, sub.title, sub.content, sub.embeds)
+	nm, aerr := h.prepare(sub, tok.Defaults)
+	if aerr != nil {
+		return store.Created{}, store.Channel{}, aerr
 	}
-	auto := sub.tone == ToneAuto
-	if auto {
-		sub.tone = ""
-	}
-	sub.applyDefaults(tok.Defaults)
-	nm, verr := sub.validate()
-	if verr != nil {
-		return store.Created{}, store.Channel{}, errInvalid(verr)
-	}
-	if nm.Actions, verr = checkActions(sub.actions, h.actionHosts); verr != nil {
-		return store.Created{}, store.Channel{}, errInvalid(verr)
-	}
-	nm.ResolveTone = auto && nm.ThreadKey != "" && announcesRecovery(sub.recoveryText())
 	ch, aerr := h.resolveChannel(ctx, tok, sub.channel)
 	if aerr != nil {
 		return store.Created{}, store.Channel{}, aerr
@@ -293,6 +274,36 @@ func (h *Handler) accept(ctx context.Context, tok store.IngestToken, sub submiss
 			"priority", created.Message.Priority, "token", tok.Prefix)
 	}
 	return created, ch, nil
+}
+
+// prepare validates a submission with the token's defaults and turns it
+// into the message to store, without touching the store (the preview uses
+// it too).
+func (h *Handler) prepare(sub submission, defaults store.TokenDefaults) (store.NewMessage, *apiError) {
+	// tone=auto: success if the message resolves the alert it supersedes
+	// (the store knows); otherwise as without a tone.
+	if sub.threadKey == "" && sub.threadFrom != "" {
+		text, verr := threadText(sub.threadFrom, sub.title, sub.content, sub.embeds)
+		if verr != nil {
+			return store.NewMessage{}, errInvalid(verr)
+		}
+		sub.stateText = text
+		sub.threadKey, _ = DeriveThreadKey(sub.threadFrom, sub.title, sub.content, sub.embeds)
+	}
+	auto := sub.tone == ToneAuto
+	if auto {
+		sub.tone = ""
+	}
+	sub.applyDefaults(defaults)
+	nm, verr := sub.validate()
+	if verr != nil {
+		return store.NewMessage{}, errInvalid(verr)
+	}
+	if nm.Actions, verr = checkActions(sub.actions, h.actionHosts); verr != nil {
+		return store.NewMessage{}, errInvalid(verr)
+	}
+	nm.ResolveTone = auto && nm.ThreadKey != "" && announcesRecovery(sub.recoveryText())
+	return nm, nil
 }
 
 // applyDefaults fills what the message leaves out with the token's
