@@ -1,6 +1,7 @@
 // Thin wrapper around the client API. The session is the HttpOnly cookie:
 // nothing secret is handled here.
 
+import type { Placement } from "./arrange";
 import type {
   Bootstrap,
   SearchHit,
@@ -133,11 +134,12 @@ export const api = {
     request<{ category: Category }>("PATCH", `/api/v1/categories/${id}`, fields),
   deleteCategory: (id: number) => request<void>("DELETE", `/api/v1/categories/${id}`),
 
-  // Puts channels in a category (null: none), in this order.
-  arrangeChannels: (categoryId: number | null, ids: number[]) =>
+  // Puts channels in a category, in this order.
+  arrangeChannels: (categoryId: number, ids: number[]) =>
     request<void>("PUT", "/api/v1/channels/arrangement", { category_id: categoryId, channels: ids }),
-  // Every category, in the new order (declared ones too).
-  arrangeCategories: (ids: number[]) => request<void>("PUT", "/api/v1/categories/arrangement", { categories: ids }),
+  // The top level of the sidebar, in the new order: every category and
+  // every channel without a category (declared ones too).
+  arrange: (items: Placement[]) => request<void>("PUT", "/api/v1/arrangement", { items }),
   createChannel: (fields: ChannelFields) => request<{ channel: Channel }>("POST", "/api/v1/channels", fields),
   updateChannel: (id: number, fields: Partial<ChannelFields>) =>
     request<{ channel: Channel }>("PATCH", `/api/v1/channels/${id}`, fields),

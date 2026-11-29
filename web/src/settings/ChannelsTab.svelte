@@ -5,6 +5,7 @@
   // events of every change (from here or another tab) update them.
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
+  import { nextPosition } from "../lib/model";
   import { cssColor } from "../lib/format";
   import { channelFields, emptyChannel, MODE_LABELS, retentionLabel, sortByPosition } from "../lib/settings";
   import type { ChannelFields, ChannelState } from "../lib/types";
@@ -63,9 +64,8 @@
   async function addCategory(e: SubmitEvent) {
     e.preventDefault();
     categoryError = null;
-    const last = categories.at(-1)?.position ?? -1;
     try {
-      await api.createCategory(newCategory, newIcon.trim(), last + 1);
+      await api.createCategory(newCategory, newIcon.trim(), nextPosition(app.state));
       newCategory = "";
       newIcon = "";
     } catch (err) {
@@ -101,7 +101,7 @@
     }
   }
 
-  const nextPosition = $derived((channels.at(-1)?.position ?? -1) + 1);
+  const next = $derived(nextPosition(app.state));
 </script>
 
 <section>
@@ -114,7 +114,7 @@
 
   {#if editing === "new"}
     <ChannelForm
-      initial={emptyChannel(nextPosition)}
+      initial={emptyChannel(next)}
       {categories}
       creating
       save={createChannel}

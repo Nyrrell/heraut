@@ -196,7 +196,9 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
   changed in the app` le signale, de même pour une catégorie). La position d'un salon ou d'une
   catégorie n'est prise du fichier que s'il l'écrit, et suit la même
   règle ; sinon, l'ordre vient de l'application (un nouvel élément prend
-  son rang dans le fichier).
+  son rang dans le fichier). Les catégories et les salons sans catégorie
+  partagent un même ordre : leurs positions se comparent entre elles (à
+  position égale, le salon passe avant la catégorie).
 - `expect_every`, `grace` et `threads` règlent quand l'accueil signale un
   salon, ou un fil, comme silencieux (voir [le rythme d'un
   salon](docs/utiliser-heraut.md#le-rythme-dun-salon)) : un intervalle,

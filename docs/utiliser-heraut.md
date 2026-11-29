@@ -237,20 +237,23 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 La rétention s'applique toutes les heures. Les catégories se créent, se
 modifient (nom et icône, un emoji facultatif) et se suppriment (après
 confirmation ; leurs salons restent, sans catégorie) sous la liste des
-salons ; un salon sans catégorie s'affiche en tête. L'ordre des salons et des catégories se
+salons. Un salon sans catégorie se range librement parmi les catégories :
+en tête, entre deux, ou en bas. L'ordre des salons et des catégories se
 règle dans la barre latérale, en les faisant glisser.
 
-Pour **ranger un salon**, glisse-le dans la barre latérale : sur une
-catégorie, il va à la fin de celle-ci ; entre deux salons, il s'y place.
-À la souris, il suffit de le faire glisser ; sur téléphone, garde le doigt
-appuyé dessus un instant, puis glisse (relâché sans bouger, il ouvre son
-menu). Pour le sortir de toute catégorie,
-dépose-le parmi les salons sans catégorie, en tête (ou sur **Sans
-catégorie**, qui apparaît pendant le déplacement quand il n'y en a pas).
+Pour **ranger un salon**, glisse-le dans la barre latérale : sur la
+moitié basse du titre d'une catégorie, il va à la fin de celle-ci ; entre
+deux salons, il s'y place. À la souris, il suffit de le faire glisser ;
+sur téléphone, garde le doigt appuyé dessus un instant, puis glisse
+(relâché sans bouger, il ouvre son menu). Pour le sortir de toute
+catégorie, dépose-le sur la moitié haute du titre d'une catégorie (un
+trait au-dessus du titre : il se place juste avant elle), parmi d'autres
+salons sans catégorie, ou sur **Hors catégorie**, qui apparaît en bas de
+la liste pendant le déplacement.
 
 Une **catégorie** se range de la même façon : glisse son titre, et elle
-se place, avec ses salons, avant la catégorie au-dessus de laquelle tu la
-lâches (ou en dernier, sous la dernière). Un clic sur le titre, sans
+se place, avec ses salons, avant la catégorie ou le salon sans catégorie
+au-dessus duquel tu la lâches (ou en dernier, sous le dernier). Un clic sur le titre, sans
 glisser, replie la catégorie : le chevron, juste après son nom, pointe
 alors vers la droite, et seuls restent visibles le salon ouvert et ceux qui ont des
 non-lus (hors salons muets). Le repli est retenu sur l'appareil.

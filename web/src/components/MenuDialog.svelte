@@ -13,6 +13,7 @@
 <script lang="ts">
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
+  import { nextPosition } from "../lib/model";
   import { channelFields, emptyChannel, sortByPosition } from "../lib/settings";
   import type { ChannelFields } from "../lib/types";
   import ChannelForm from "../settings/ChannelForm.svelte";
@@ -21,8 +22,7 @@
   let { dialog, close }: { dialog: MenuDialogKind; close: () => void } = $props();
 
   const categories = $derived(sortByPosition(app.state.categories));
-  const nextChannel = $derived(Math.max(-1, ...app.state.channels.map((c) => c.position)) + 1);
-  const nextCategory = $derived(Math.max(-1, ...app.state.categories.map((c) => c.position)) + 1);
+  const next = $derived(nextPosition(app.state));
 
   const title = $derived.by(() => {
     switch (dialog.kind) {
@@ -66,7 +66,7 @@
     error = await call(() =>
       d.kind === "category-edit"
         ? api.updateCategory(d.cat.id, { name: catName, icon: catIcon.trim() })
-        : api.createCategory(catName, catIcon.trim(), nextCategory),
+        : api.createCategory(catName, catIcon.trim(), next),
     );
     busy = false;
   }
@@ -84,7 +84,7 @@
   }
 
   function newChannel(category: number | null): ChannelFields {
-    return { ...emptyChannel(nextChannel), category_id: category };
+    return { ...emptyChannel(next), category_id: category };
   }
   const count = (id: number) => app.state.channels.filter((c) => c.category_id === id).length;
 </script>

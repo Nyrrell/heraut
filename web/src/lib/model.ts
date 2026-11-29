@@ -68,21 +68,38 @@ export function effectiveMode(state: State, ch: ChannelState): Mode {
 }
 
 export interface Group {
-  category: Category | null; // null: channels without a category
+  category: Category | null; // null: channels without a category, side by side
   channels: ChannelState[];
 }
 
-// groups orders the sidebar: uncategorized channels first, then
-// categories by position, channels by position inside each.
+// groups orders the sidebar. Categories and channels without a category
+// share one order (positions; at the same one, the channel first); the
+// channels of a category follow their own positions. Channels without a
+// category next to each other make one group.
 export function groups(state: State): Group[] {
   const byPos = <T extends { position: number; id: number }>(a: T, b: T) => a.position - b.position || a.id - b.id;
-  const cats = [...state.categories].sort(byPos);
-  const out: Group[] = [{ category: null, channels: [] }, ...cats.map((c) => ({ category: c, channels: [] as ChannelState[] }))];
+  const cats = new Map(state.categories.map((c) => [c.id, { category: c, channels: [] as ChannelState[] }]));
+  const top: { position: number; id: number; loose: boolean; group?: Group; ch?: ChannelState }[] = [];
+  for (const g of cats.values()) top.push({ position: g.category.position, id: g.category.id, loose: false, group: g });
   for (const ch of [...state.channels].sort(byPos)) {
-    const g = out.find((g) => g.category?.id === ch.category_id) ?? out[0];
-    g.channels.push(ch);
+    const g = ch.category_id != null ? cats.get(ch.category_id) : undefined;
+    if (g) g.channels.push(ch);
+    else top.push({ position: ch.position, id: ch.id, loose: true, ch });
   }
-  return out.filter((g) => g.category !== null || g.channels.length > 0);
+  top.sort((a, b) => a.position - b.position || Number(b.loose) - Number(a.loose) || a.id - b.id);
+  const out: Group[] = [];
+  for (const t of top) {
+    if (t.group) out.push(t.group);
+    else if (out.at(-1)?.category === null) out.at(-1)!.channels.push(t.ch!);
+    else out.push({ category: null, channels: [t.ch!] });
+  }
+  return out;
+}
+
+// nextPosition is a position after every category and channel: a new one
+// goes last, at the top level or in its category.
+export function nextPosition(state: State): number {
+  return Math.max(-1, ...state.channels.map((c) => c.position), ...state.categories.map((c) => c.position)) + 1;
 }
 
 // totalUnread counts unread messages of channels that are not muted.

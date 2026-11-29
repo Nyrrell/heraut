@@ -213,7 +213,7 @@ func TestApplyKeepsCategoryOrder(t *testing.T) {
 	}
 	st := c.store()
 	cats, _ := st.Categories(ctx)
-	if err := st.ArrangeCategories(ctx, []int64{cats[2].ID, cats[0].ID, cats[1].ID}); err != nil {
+	if err := st.Arrange(ctx, []store.Placement{{Category: cats[2].ID}, {Category: cats[0].ID}, {Category: cats[1].ID}}); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()
@@ -238,7 +238,7 @@ func TestApplyKeepsCategoryOrder(t *testing.T) {
 	perso, _ := st.CategoryByName(ctx, "Perso")
 	infra, _ := st.CategoryByName(ctx, "Infra")
 	maison, _ := st.CategoryByName(ctx, "Maison")
-	if err := st.ArrangeCategories(ctx, []int64{perso.ID, infra.ID, maison.ID}); err != nil {
+	if err := st.Arrange(ctx, []store.Placement{{Category: perso.ID}, {Category: infra.ID}, {Category: maison.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()

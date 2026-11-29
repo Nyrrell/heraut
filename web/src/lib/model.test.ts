@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendNewer, applyEvent, effectiveMode, emptyState, groups, load, outage, prependOlder, setLatest, setWindow, threadMode, threads, totalUnread, type State } from "./model";
+import { appendNewer, applyEvent, effectiveMode, emptyState, groups, load, nextPosition, outage, prependOlder, setLatest, setWindow, threadMode, threads, totalUnread, type State } from "./model";
 import type { Bootstrap, ChannelState, Message } from "./types";
 
 function chan(id: number, over: Partial<ChannelState> = {}): ChannelState {
@@ -30,8 +30,30 @@ function boot(): State {
 describe("model", () => {
   it("groups the sidebar", () => {
     const g = groups(boot());
-    expect(g.map((x) => x.category?.name ?? null)).toEqual([null, "Maison", "Infra"]);
-    expect(g[0].channels.map((c) => c.id)).toEqual([2]);
+    expect(g.map((x) => x.category?.name ?? null)).toEqual(["Maison", "Infra", null]);
+    expect(g[2].channels.map((c) => c.id)).toEqual([2]);
+  });
+
+  it("puts channels without a category among the categories", () => {
+    const s = boot();
+    s.categories = [
+      { id: 1, name: "A", position: 1 },
+      { id: 2, name: "B", position: 3 },
+    ];
+    s.channels = [
+      chan(10, { position: 1 }), // same position as A: first
+      chan(11, { position: 2 }),
+      chan(12, { position: 4 }),
+      chan(13, { category_id: 1, position: 0 }),
+    ];
+    expect(groups(s).map((g) => [g.category?.name ?? null, g.channels.map((c) => c.id)])).toEqual([
+      [null, [10]],
+      ["A", [13]],
+      [null, [11]],
+      ["B", []],
+      [null, [12]],
+    ]);
+    expect(nextPosition(s)).toBe(5);
   });
 
   it("does not count muted channels", () => {
@@ -114,7 +136,7 @@ describe("model", () => {
 
     applyEvent(s, 13, { type: "category.updated", data: { category: { id: 2, name: "Serveurs", position: 5 } } });
     expect(s.categories.find((c) => c.id === 2)?.name).toBe("Serveurs");
-    expect(groups(s).map((g) => g.category?.name ?? null)).toEqual([null, "Maison", "Serveurs"]);
+    expect(groups(s).map((g) => g.category?.name ?? null)).toEqual(["Maison", null, "Serveurs"]);
   });
 
   it("prepends older pages without duplicates", () => {

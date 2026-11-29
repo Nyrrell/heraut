@@ -57,7 +57,8 @@ import (
 // first), so that what was changed in the app stays until the file says
 // otherwise. The position of a channel or category is
 // the file's only if written, and kept the same way; a new one without it
-// gets its rank in the file. Items are matched by category name, channel
+// gets its rank in the file (categories and channels without a category
+// share one order in the sidebar). Items are matched by category name, channel
 // slug and token name; existing ones are adopted. A managed item missing
 // from the file is released (manageable by hand again), or deleted with
 // --prune. The other items are left alone.

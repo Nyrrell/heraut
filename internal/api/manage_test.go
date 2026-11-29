@@ -404,24 +404,36 @@ func TestManagedReadOnly(t *testing.T) {
 	if a, _ := e.st.ChannelByID(ctx, e.a.ID); a.CategoryID == nil || float64(*a.CategoryID) != cat["id"] || a.Position != 1 {
 		t.Errorf("a after arranging = %+v", a)
 	}
-	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":null,"channels":[]}`, 400)
+	e.call("PUT", "/api/v1/channels/arrangement", fmt.Sprintf(`{"category_id":null,"channels":[%d]}`, e.a.ID), 400)
 	e.call("PUT", "/api/v1/channels/arrangement", `{"category_id":999,"channels":[1]}`, 404)
 
-	// Categories too, a declared one included; every one must be listed.
+	// The top level: categories, a declared one included, and channels
+	// without a category (b leaves Infra between them); every one listed.
 	maison := e.call("POST", "/api/v1/categories", `{"name":"Maison"}`, 201)["category"].(map[string]any)
 	if err := e.st.SetManaged(ctx, store.ManagedCategory, int64(cat["id"].(float64)), true); err != nil {
 		t.Fatal(err)
 	}
-	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v,%v]}`, maison["id"], cat["id"]), 204)
-	if cats, _ := e.st.Categories(ctx); cats[0].Name != "Maison" || cats[1].Name != "Infra" {
+	loose := ""
+	all, _ := e.st.Channels(ctx)
+	for _, c := range all {
+		if c.CategoryID == nil {
+			loose += fmt.Sprintf(`,{"channel":%d}`, c.ID)
+		}
+	}
+	e.call("PUT", "/api/v1/arrangement",
+		fmt.Sprintf(`{"items":[{"category":%v},{"channel":%d},{"category":%v}%s]}`, maison["id"], e.b.ID, cat["id"], loose), 204)
+	if cats, _ := e.st.Categories(ctx); cats[0].Name != "Maison" || cats[1].Name != "Infra" || cats[1].Position != 2 {
 		t.Errorf("categories after arranging = %+v", cats)
 	}
-	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v]}`, maison["id"]), 400)
+	if b, _ := e.st.ChannelByID(ctx, e.b.ID); b.CategoryID != nil || b.Position != 1 {
+		t.Errorf("b after arranging = %+v", b)
+	}
+	e.call("PUT", "/api/v1/arrangement", fmt.Sprintf(`{"items":[{"category":%v}]}`, maison["id"]), 400)
 
 	// A declared category takes an icon, but keeps its name.
 	path := fmt.Sprintf("/api/v1/categories/%v", cat["id"])
 	got := e.call("PATCH", path, `{"icon":"🖥️"}`, 200)["category"].(map[string]any)
-	if got["icon"] != "🖥️" || got["name"] != "Infra" || got["position"] != float64(1) {
+	if got["icon"] != "🖥️" || got["name"] != "Infra" || got["position"] != float64(2) {
 		t.Errorf("icon set = %v", got)
 	}
 	if res := e.call("PATCH", path, `{"name":"Serveurs"}`, 409); res["error"].(map[string]any)["code"] != "managed" {
@@ -429,7 +441,7 @@ func TestManagedReadOnly(t *testing.T) {
 	}
 	e.call("PATCH", path, `{"icon":"`+strings.Repeat("x", 33)+`"}`, 400)
 	e.call("POST", "/api/v1/categories", `{"name":"Perso","icon":"🙂"}`, 201)
-	e.call("PUT", "/api/v1/categories/arrangement", fmt.Sprintf(`{"categories":[%v,999]}`, maison["id"]), 404)
+	e.call("PUT", "/api/v1/arrangement", fmt.Sprintf(`{"items":[{"category":%v},{"category":999}]}`, maison["id"]), 404)
 	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)
 	for _, c := range list {
 		if c := c.(map[string]any); c["id"] == float64(e.a.ID) && c["managed"] != true {

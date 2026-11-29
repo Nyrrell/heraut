@@ -22,7 +22,7 @@ const maxManageBody = 16 << 10
 func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/categories", h.handleCategories)
 	route("POST /api/v1/categories", h.handleCreateCategory)
-	route("PUT /api/v1/categories/arrangement", h.handleArrangeCategories)
+	route("PUT /api/v1/arrangement", h.handleArrange)
 	// A category declared in a file can change, but for its name.
 	route("PATCH /api/v1/categories/{id}", h.handleUpdateCategory)
 	route("DELETE /api/v1/categories/{id}", h.unmanaged(store.ManagedCategory, h.handleDeleteCategory))
@@ -166,17 +166,19 @@ func (h *Handler) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"category": c})
 }
 
-// handleArrangeCategories reorders the categories (dragged in the
-// sidebar): {"categories": [ids…]}, every one of them. Declared ones too.
-func (h *Handler) handleArrangeCategories(w http.ResponseWriter, r *http.Request) {
+// handleArrange orders the top level of the sidebar (dragged there):
+// {"items": [{"category": id} or {"channel": id}…]}, every category and
+// every channel without a category; a channel taken from a category leaves
+// it. Declared ones too.
+func (h *Handler) handleArrange(w http.ResponseWriter, r *http.Request) {
 	var b struct {
-		Categories []int64 `json:"categories"`
+		Items []store.Placement `json:"items"`
 	}
 	if !decodeBody(w, r, &b) {
 		return
 	}
-	if err := h.store.ArrangeCategories(r.Context(), b.Categories); err != nil {
-		h.change(w, "category", err)
+	if err := h.store.Arrange(r.Context(), b.Items); err != nil {
+		h.change(w, "category or channel", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -275,7 +277,7 @@ func (h *Handler) handleUpdateChannel(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleArrangeChannels puts channels in a category, in order:
-// {"category_id": 3 or null, "channels": [ids]}.
+// {"category_id": 3, "channels": [ids]} (without a category: handleArrange).
 func (h *Handler) handleArrangeChannels(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		CategoryID *int64  `json:"category_id"`

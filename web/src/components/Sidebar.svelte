@@ -10,9 +10,16 @@
   import { inApp } from "../lib/native";
   import Icon from "./Icon.svelte";
   import { PHONE, swipe } from "../lib/swipe";
-  import { arrange, categoryIds, move, sameOrder, unchanged } from "../lib/arrange";
+  import {
+    arrange,
+    placeTop,
+    placementKey,
+    topLevel,
+    topUnchanged,
+    unchanged,
+    type Placement,
+  } from "../lib/arrange";
   import { api } from "../lib/api";
-  import type { Group } from "../lib/model";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import MenuDialog, { type MenuDialogKind } from "./MenuDialog.svelte";
 
@@ -58,14 +65,21 @@
 
   const HOLD = 450; // ms before a touch picks the channel up
   const SLOP = 6; // px a pointer moves before it is a drag, or a scroll
+  const GAP = 16; // px: the space above a category's title
 
   let channelsEl: HTMLDivElement | undefined = $state();
   // What is being moved (a channel, or a category with its channels),
-  // where the pointer is, and where it would land: drop for a channel,
-  // catDrop (an index among the categories) for a category.
+  // where the pointer is, and where it would land: drop for a channel
+  // (into a category, or at the top level among the categories and the
+  // channels without one), catDrop (an index in the top level) for a
+  // category. row and after place the line on a channel's row; cat, above
+  // a category's title; end, in the zone after the list.
   type Item = { ch: ChannelState; cat?: undefined } | { cat: Category; ch?: undefined };
+  type Drop =
+    | { top: false; category: number; index: number; row?: number; after?: boolean }
+    | { top: true; index: number; row?: number; after?: boolean; cat?: number; end?: boolean };
   let drag = $state<(Item & { x: number; y: number }) | null>(null);
-  let drop = $state<{ category: number | null; index: number; row?: number; after?: boolean } | null>(null);
+  let drop = $state<Drop | null>(null);
   let catDrop = $state<number | null>(null);
   let pending: (Item & { x: number; y: number; touch: boolean; timer?: ReturnType<typeof setTimeout> }) | null = null;
   // The item held by a finger, not yet moved (highlighted).
@@ -73,12 +87,10 @@
   let dropped = false;
   let arrangeError = $state("");
 
-  // While moving, a place for channels without a category when there are
-  // none (otherwise a channel goes among them). Shown only then: the rows
-  // must not move under the pointer.
-  const noneEmpty = $derived(!list.some((g) => !g.category));
-  const shown = $derived<Group[]>(drag?.ch && noneEmpty ? [{ category: null, channels: [] }, ...list] : list);
-  const cats = $derived(categoryIds(list));
+  // The top level, and the key of the row a category would land before.
+  const top = $derived(topLevel(list));
+  const topIndex = (p: Placement) => top.findIndex((t) => placementKey(t) === placementKey(p));
+  const catBefore = $derived(catDrop !== null && catDrop < top.length ? placementKey(top[catDrop]) : null);
   // Category names line up: with an icon slot for all once one has an icon.
   const catIcons = $derived(app.state.categories.some((c) => !!c.icon));
 
@@ -103,30 +115,50 @@
   function target(x: number, y: number): void {
     edgeScroll(y);
     if (drag?.cat) {
-      // Before the first category whose header is below the pointer.
-      const heads = channelsEl?.querySelectorAll<HTMLElement>("[data-drop-cat]:not([data-drop-cat=''])") ?? [];
+      // Before the first top-level row (a category's title, or a channel
+      // without a category) whose middle is below the pointer.
+      const rows = channelsEl?.querySelectorAll<HTMLElement>("[data-top]") ?? [];
       let i = 0;
-      for (const h of heads) {
+      for (const h of rows) {
         const r = h.getBoundingClientRect();
         if (y > r.top + r.height / 2) i++;
       }
       catDrop = i;
       return;
     }
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-ch], [data-drop-cat]");
+    let el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-ch], [data-drop-cat], [data-drop-end]");
+    let lower = false;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      lower = y > r.top + r.height / 2;
+    } else {
+      // In the gap above a category's title (or a channel without a
+      // category after one): just above it.
+      el = document.elementFromPoint(x, y + GAP)?.closest<HTMLElement>("[data-top]");
+    }
     if (!el) {
       drop = null;
       return;
     }
-    const category = (el.dataset.cat ?? el.dataset.dropCat) ? Number(el.dataset.cat ?? el.dataset.dropCat) : null;
-    if (el.dataset.dropCh) {
-      const r = el.getBoundingClientRect();
-      const after = y > r.top + r.height / 2;
-      drop = { category, index: Number(el.dataset.index) + (after ? 1 : 0), row: Number(el.dataset.dropCh), after };
+    if (el.dataset.dropEnd !== undefined) {
+      drop = { top: true, index: top.length, end: true };
+    } else if (el.dataset.dropCh) {
+      const row = Number(el.dataset.dropCh);
+      if (el.dataset.cat) {
+        drop = { top: false, category: Number(el.dataset.cat), index: Number(el.dataset.index) + (lower ? 1 : 0), row, after: lower };
+      } else {
+        drop = { top: true, index: topIndex({ channel: row }) + (lower ? 1 : 0), row, after: lower };
+      }
     } else {
-      // A category header: at the end of it.
-      const g = list.find((g) => (g.category?.id ?? null) === category);
-      drop = { category, index: g?.channels.length ?? 0 };
+      // A category's title: its upper half, just above it out of any
+      // category; its lower half, at the end of it.
+      const id = Number(el.dataset.dropCat);
+      if (lower) {
+        const g = list.find((g) => g.category?.id === id);
+        drop = { top: false, category: id, index: g?.channels.length ?? 0 };
+      } else {
+        drop = { top: true, index: topIndex({ category: id }), cat: id };
+      }
     }
   }
 
@@ -163,15 +195,18 @@
     dropped = true;
     if (d.cat) {
       if (catAt === null) return;
-      const ids = move(cats, d.cat.id, catAt);
-      if (sameOrder(ids, cats)) return;
-      api.arrangeCategories(ids).catch(failed);
+      const items = placeTop(list, { category: d.cat.id }, catAt);
+      if (!topUnchanged(list, items)) api.arrange(items).catch(failed);
       return;
     }
     if (!at) return;
+    if (at.top) {
+      const items = placeTop(list, { channel: d.ch.id }, at.index);
+      if (!topUnchanged(list, items)) api.arrange(items).catch(failed);
+      return;
+    }
     const ids = arrange(list, d.ch.id, at.category, at.index);
-    if (unchanged(list, at.category, ids)) return;
-    api.arrangeChannels(at.category, ids).catch(failed);
+    if (!unchanged(list, at.category, ids)) api.arrangeChannels(at.category, ids).catch(failed);
   }
 
   function failed(e: unknown): void {
@@ -427,18 +462,19 @@
         ><path d="M9 6l6 6-6 6" /></svg
       >
     </a>
-    {#each shown as g (g.category?.id ?? 0)}
+    {#each list as g, gi (g.category ? `cat-${g.category.id}` : `ch-${g.channels[0].id}`)}
       {#if g.category}
         {@const id = g.category.id}
         {@const cat = g.category}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="category"
-          class:drop-into={drop && drop.row === undefined && drop.category === id}
+          class:drop-into={drop && !drop.top && drop.row === undefined && drop.category === id}
           class:moving={drag?.cat?.id === id}
           class:held={held?.cat?.id === id}
-          class:drop-before={catDrop !== null && cats[catDrop] === id}
+          class:drop-before={catBefore === `cat-${id}` || (drop?.top && drop.cat === id)}
           data-drop-cat={id}
+          data-top
           onpointerdown={(e) => onPointerDown(e, { cat })}
           ontouchstart={(e) => onTouchStart(e, { cat })}
           oncontextmenu={(e) => openMenu(e, categoryMenu(cat), cat.name)}
@@ -459,10 +495,6 @@
             <Icon name="plus" size={15} />
           </button>
         </div>
-      {:else if drag?.ch && noneEmpty}
-        <div class="category" class:drop-into={drop && drop.row === undefined && drop.category === null} data-drop-cat="">
-          Sans catégorie
-        </div>
       {/if}
       {#each g.channels as ch, index (ch.id)}
         {@const mode = effectiveMode(app.state, ch)}
@@ -472,16 +504,18 @@
             href={channelPath(ch.slug)}
             class="channel"
             class:in-cat={!!g.category}
+            class:after-cat={!g.category && index === 0 && gi > 0}
             class:active
             class:muted={mode === "mute"}
             class:unread={ch.unread > 0 && mode !== "mute"}
             class:moving={drag?.ch?.id === ch.id}
             class:held={held?.ch?.id === ch.id}
-            class:drop-before={drop?.row === ch.id && !drop.after}
+            class:drop-before={(drop?.row === ch.id && !drop.after) || catBefore === `ch-${ch.id}`}
             class:drop-after={drop?.row === ch.id && drop.after}
             data-drop-ch={ch.id}
             data-cat={g.category?.id ?? ""}
             data-index={index}
+            data-top={g.category ? undefined : ""}
             draggable="false"
             aria-current={active ? "page" : undefined}
             onclick={(e) => select(e, ch)}
@@ -500,7 +534,11 @@
         {/if}
       {/each}
     {/each}
-    {#if catDrop !== null && catDrop === cats.length}<div class="cat-drop-end" aria-hidden="true"></div>{/if}
+    {#if catDrop !== null && catDrop === top.length}<div class="cat-drop-end" aria-hidden="true"></div>{/if}
+    <!-- While a channel moves: after the list, out of any category. -->
+    {#if drag?.ch}
+      <div class="loose-end" class:drop-into={drop?.top && drop.end} data-drop-end>Hors catégorie</div>
+    {/if}
   </div>
 
   {#if drag}
@@ -860,6 +898,20 @@
   .channel.in-cat {
     margin-left: 0.5rem;
   }
+  /* Channels without a category after a category: set apart from its
+     channels by the same line as a category's title. */
+  .channel.after-cat {
+    position: relative;
+    margin-top: calc(0.9rem + 1px);
+  }
+  .channel.after-cat::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(-0.45rem - 1px);
+    border-top: 1px solid var(--separator);
+  }
   .chevron.folded {
     transform: rotate(-90deg);
   }
@@ -934,6 +986,16 @@
   .channel.drop-after {
     box-shadow: inset 0 -2px 0 var(--accent);
   }
+  .loose-end {
+    margin: 0.5rem 0.5rem 0;
+    padding: 0.5rem;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    color: var(--text-faint);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .loose-end.drop-into,
   .category.drop-into {
     color: var(--text-strong);
     background: var(--bg-active);
