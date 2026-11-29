@@ -239,7 +239,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes it too) -->
   <div class="column" onclick={closeThread}>
     <header>
-      <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
+      <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons"><Icon name="back" size={22} /></button>
       <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}><IconGlyph icon={channel.icon} fallback="#" /></span>
       <h1>{channel.name}</h1>
       {#if mode !== "normal"}
@@ -367,12 +367,13 @@
     color: var(--text);
     background: var(--bg-hover);
   }
+  /* As on the home page: a chevron in a 44px touch target. */
   .back {
     display: none;
-    font-size: 1.6rem;
-    line-height: 1;
-    padding: 0 0.5rem 0.2rem 0;
-    color: var(--text-muted);
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
   }
   .icon {
     font-weight: 700;
@@ -468,7 +469,9 @@
   }
   @media (max-width: 760px) {
     .back {
-      display: block;
+      display: grid;
+      /* Its 44px box starts near the edge, as on the home page. */
+      margin-left: -0.75rem;
     }
     .channel-view.has-thread {
       grid-template-columns: minmax(0, 1fr);

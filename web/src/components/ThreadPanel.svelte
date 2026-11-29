@@ -147,7 +147,7 @@
   use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: () => ((swiped = true), close()), onEnd: () => {} }}
 >
   <header>
-    <button class="back" onclick={close} aria-label="Retour au salon">‹</button>
+    <button class="back" onclick={close} aria-label="Retour au salon"><Icon name="back" size={22} /></button>
     <div class="titles">
       <h2>{heading}</h2>
       {#if summary}<p>{summary}</p>{/if}
@@ -257,12 +257,13 @@
     color: var(--text);
     background: var(--bg-hover);
   }
+  /* As on the home page: a chevron in a 44px touch target. */
   .back {
     display: none;
-    font-size: 1.6rem;
-    line-height: 1;
-    padding: 0 0.5rem 0.2rem 0;
-    color: var(--text-muted);
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
   }
   .list {
     flex: 1;
@@ -300,7 +301,9 @@
       border-left: none;
     }
     .back {
-      display: block;
+      display: grid;
+      /* Its 44px box starts near the edge, as on the home page. */
+      margin-left: -0.75rem;
     }
     .close {
       display: none;

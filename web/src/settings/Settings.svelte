@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
   import { settingsPath, type SettingsTab } from "../lib/router";
+  import Icon from "../components/Icon.svelte";
   import ChannelsTab from "./ChannelsTab.svelte";
   import DevicesTab from "./DevicesTab.svelte";
   import NotificationsTab from "./NotificationsTab.svelte";
@@ -33,7 +34,7 @@
 <!-- The column is centred; the tabs line up with it. -->
 <div class="settings">
   <header>
-    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
+    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons"><Icon name="back" size={22} /></button>
     <h1>Réglages</h1>
     <!-- Both versions in the app: they are updated separately. -->
     {#if app.serverVersion || appVersion}
@@ -110,12 +111,13 @@
   .version > span {
     user-select: all;
   }
+  /* As on the home page: a chevron in a 44px touch target. */
   .back {
     display: none;
-    font-size: 1.6rem;
-    line-height: 1;
-    padding: 0 0.5rem 0.2rem 0;
-    color: var(--text-muted);
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
   }
   nav {
     display: flex;
@@ -151,7 +153,9 @@
   }
   @media (max-width: 760px) {
     .back {
-      display: block;
+      display: grid;
+      /* Its 44px box starts near the edge, as on the home page. */
+      margin-left: -0.75rem;
     }
   }
 </style>
