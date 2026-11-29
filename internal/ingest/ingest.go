@@ -25,6 +25,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nyrrell/heraut/internal/actions"
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
@@ -46,9 +47,13 @@ type Handler struct {
 	log     *slog.Logger
 	limiter *limiter
 	media   *media.Fetcher // nil: image URLs are stored as given (tests)
+	icons   *icons.Service // nil: icon names are stored as given (tests)
 	// actionHosts: where http actions may go (none: they are refused).
 	actionHosts actions.Hosts
 }
+
+// SetIcons downloads the icons named as avatars (mdi-server, sh-sonarr…).
+func (h *Handler) SetIcons(s *icons.Service) { h.icons = s }
 
 // SetActionHosts allows http actions to these hosts.
 func (h *Handler) SetActionHosts(hosts actions.Hosts) { h.actionHosts = hosts }
@@ -209,7 +214,8 @@ type submission struct {
 	senderField   string // name of authorName in the API, for errors ("sender" by default)
 	authorIcon    string
 	// avatar (native API): an image URL, which becomes
-	// authorIcon, or an emoji or short text, which becomes the emoji avatar.
+	// authorIcon, or an emoji, short text or icon name (mdi-server), which
+	// becomes the emoji avatar.
 	avatar    string
 	clickURL  string
 	dedupeKey string
@@ -327,8 +333,10 @@ func (sub *submission) applyDefaults(d store.TokenDefaults) {
 	}
 }
 
+const avatarRule = "must be an http(s) image URL, an emoji, up to 2 letters or an icon name (mdi-…, si-…, sh-…)"
+
 // CheckAvatar reports whether a is a valid avatar: an http(s) image URL,
-// one emoji or up to 2 letters ("" is valid: none).
+// one emoji, up to 2 letters or an icon name ("" is valid: none).
 func CheckAvatar(a string) error {
 	a = strings.TrimSpace(a)
 	switch {
@@ -342,7 +350,10 @@ func CheckAvatar(a string) error {
 	case validEmojiAvatar(a):
 		return nil
 	}
-	return invalid("avatar", "must be an http(s) image URL, an emoji or up to 2 letters")
+	if _, ok := icons.Parse(a); ok {
+		return nil
+	}
+	return invalid("avatar", avatarRule)
 }
 
 func (sub *submission) validate() (store.NewMessage, *validationError) {
@@ -356,8 +367,10 @@ func (sub *submission) validate() (store.NewMessage, *validationError) {
 				return store.NewMessage{}, err
 			}
 			sub.authorIcon = a
+		} else if ref, ok := icons.Parse(a); ok {
+			authorEmoji = ref.String()
 		} else if !validEmojiAvatar(a) {
-			return store.NewMessage{}, invalid("avatar", "must be an http(s) image URL, an emoji or up to 2 letters")
+			return store.NewMessage{}, invalid("avatar", avatarRule)
 		} else {
 			authorEmoji = a
 		}

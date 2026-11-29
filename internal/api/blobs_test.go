@@ -154,3 +154,26 @@ func TestIngestDownloadsImages(t *testing.T) {
 	}
 	e.call("GET", "/api/v1/blobs/not-a-hash", "", 404)
 }
+
+func TestCheckImage(t *testing.T) {
+	e := newImageEnv(t)
+	res := e.call("POST", "/api/v1/images/check", fmt.Sprintf(`{"url":%q}`, e.img.URL+"/a.png"), 200)
+	if _, ok := media.HashFromPath(res["path"].(string)); !ok {
+		t.Errorf("check: %v", res)
+	}
+	res = e.call("POST", "/api/v1/images/check", `{"url":"http://127.0.0.1:9/a.png"}`, 422)
+	if code := res["error"].(map[string]any)["code"]; code != "image_private_address" {
+		t.Errorf("private address: %v", code)
+	}
+
+	// A token's default avatar is checked when it is set.
+	body := `{"name":"%s","default_channel_id":%d,"default_avatar":%q}`
+	res = e.call("POST", "/api/v1/tokens", fmt.Sprintf(body, "bad", e.a.ID, "http://127.0.0.1:9/a.png"), 422)
+	if res["error"].(map[string]any)["field"] != "default_avatar" {
+		t.Errorf("token: %v", res)
+	}
+	res = e.call("POST", "/api/v1/tokens", fmt.Sprintf(body, "good", e.a.ID, e.img.URL+"/a.png"), 201)
+	id := int64(res["token"].(map[string]any)["id"].(float64))
+	e.call("PATCH", fmt.Sprintf("/api/v1/tokens/%d", id), `{"default_avatar":"http://127.0.0.1:9/b.png"}`, 422)
+	e.call("PATCH", fmt.Sprintf("/api/v1/tokens/%d", id), `{"default_avatar":"🩺"}`, 200)
+}

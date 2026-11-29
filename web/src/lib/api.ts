@@ -152,6 +152,9 @@ export const api = {
     if (token) q.set("token", String(token));
     return request<PreviewResult>("POST", "/api/v1/preview?" + q, text, true);
   },
+  // An image URL downloaded by the server as for a message: the path of
+  // its copy, or an ApiError image_<reason>.
+  checkImage: (url: string) => request<{ path: string }>("POST", "/api/v1/images/check", { url }),
   createToken: (fields: TokenFields) => request<{ token: Token; secret: string }>("POST", "/api/v1/tokens", fields),
   updateToken: (id: number, fields: Partial<TokenFields>) =>
     request<{ token: Token }>("PATCH", `/api/v1/tokens/${id}`, fields),
@@ -206,6 +209,24 @@ export function errorText(e: unknown): string {
           : "Un token doit être révoqué avant d'être supprimé.";
       case "gone":
         return "L'abonnement de ce navigateur a expiré : désactive puis réactive les notifications.";
+      case "image_private_address":
+        return "Image refusée : son adresse n'est pas publique (le serveur n'en télécharge pas d'autres, sauf réseaux autorisés par HERAUT_IMAGE_ALLOWED_NETS).";
+      case "image_svg":
+        return "Image refusée : le SVG n'est pas accepté (il peut contenir du script). Utilise un PNG, JPEG, GIF ou WebP.";
+      case "image_not_image":
+        return "Image refusée : ce lien ne mène pas à une image PNG, JPEG, GIF, WebP, BMP ou ICO.";
+      case "image_too_large":
+        return "Image refusée : elle dépasse 5 Mo.";
+      case "image_status":
+        return "Image introuvable : " + e.message.replace("the site answered", "le site a répondu") + ".";
+      case "image_bad_url":
+        return "Ce n'est pas une adresse http(s).";
+      case "image_unreachable":
+        return "Image injoignable : le serveur n'a pas pu contacter ce site.";
+      case "unknown_icon":
+        return "Icône introuvable : vérifie son nom sur le site de sa famille (mdi-, si-, sh-, dashboard-icons).";
+      case "icon_unavailable":
+        return "Le serveur n'a pas pu télécharger l'icône (jsDelivr injoignable). Réessaie plus tard, ou choisis un emoji.";
       case "push_failed":
         return "Le service de notification a refusé l'envoi : " + e.message;
       case "invalid_request":

@@ -150,7 +150,7 @@ dans un fichier YAML et applique-le :
 ```yaml
 categories:
   - name: Infra
-    icon: "🖥️"
+    icon: mdi-server          # un emoji, ou une icône : mdi-…, si-…, sh-… (docs/utiliser-heraut.md)
 channels:
   - slug: alertes
     name: Alertes

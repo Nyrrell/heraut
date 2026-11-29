@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconGlyph from "./IconGlyph.svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, totalUnread } from "../lib/model";
   import { cssColor } from "../lib/format";
@@ -480,7 +481,7 @@
           oncontextmenu={(e) => openMenu(e, categoryMenu(cat), cat.name)}
         >
           <button class="cat-toggle" aria-expanded={!collapsed[id]} onclick={(e) => toggle(e, id)}>
-            {#if catIcons}<span class="icon cat-icon" aria-hidden="true">{cat.icon ?? ""}</span>{/if}
+            {#if catIcons}<span class="icon cat-icon" aria-hidden="true"><IconGlyph icon={cat.icon} /></span>{/if}
             <span class="cat-name">{cat.name}</span>
             <svg class="chevron" class:folded={collapsed[id]} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
               <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -523,7 +524,7 @@
             ontouchstart={(e) => onTouchStart(e, { ch })}
             oncontextmenu={(e) => openMenu(e, channelMenu(ch), ch.name)}
           >
-            <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
+            <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
             <span class="name">{ch.name}</span>
             {#if mode === "silent"}<span class="mode" title="Notifications silencieuses">🔕</span>{/if}
             {#if mode === "mute"}<span class="mode" title="Muet">✕</span>{/if}
@@ -544,10 +545,10 @@
   {#if drag}
     <div class="ghost" class:cat={!!drag.cat} style:left="{drag.x + 12}px" style:top="{drag.y - 16}px" aria-hidden="true">
       {#if drag.ch}
-        <span class="icon" style:color={cssColor(drag.ch.color, "var(--text-faint)")}>{drag.ch.icon || "#"}</span>
+        <span class="icon" style:color={cssColor(drag.ch.color, "var(--text-faint)")}><IconGlyph icon={drag.ch.icon} fallback="#" /></span>
         {drag.ch.name}
       {:else}
-        {#if drag.cat.icon}<span class="icon">{drag.cat.icon}</span>{/if}
+        {#if drag.cat.icon}<span class="icon"><IconGlyph icon={drag.cat.icon} /></span>{/if}
         {drag.cat.name}
       {/if}
     </div>

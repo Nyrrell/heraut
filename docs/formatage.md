@@ -172,7 +172,12 @@ utile quand plusieurs tâches écrivent dans le même salon.
 
 - un **emoji** : `💾`, `🔥`, `✅` ;
 - **une ou deux lettres ou chiffres** : `NS`, `R2` ;
-- une **URL d'image** `http(s)`, téléchargée comme les autres images.
+- une **URL d'image** `http(s)`, téléchargée comme les autres images ;
+- un **nom d'icône** : `mdi-backup-restore` ou `si-proxmox` (icône au
+  trait, en blanc sur la pastille), `sh-gatus` ou `gatus` (logo en
+  couleur). Les familles sont celles des [icônes de
+  salon](utiliser-heraut.md#salons-et-catégories) ; un nom inconnu laisse
+  le message sans avatar.
 
 Sans `avatar`, l'initiale de l'expéditeur sert d'avatar.
 

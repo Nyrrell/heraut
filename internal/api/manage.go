@@ -36,6 +36,7 @@ func (h *Handler) registerManage(route func(string, http.HandlerFunc)) {
 
 	route("GET /api/v1/tokens", h.handleTokens)
 	route("POST /api/v1/tokens", h.handleCreateToken)
+	route("POST /api/v1/images/check", h.handleCheckImage)
 	route("PATCH /api/v1/tokens/{id}", h.unmanaged(store.ManagedToken, h.handleUpdateToken))
 	// A declared token can still be revoked at once (a leaked secret): the
 	// next apply keeps it revoked until the file gives it a new secret.
@@ -119,6 +120,10 @@ func (h *Handler) handleCreateCategory(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &b) {
 		return
 	}
+	var ok bool
+	if b.Icon, ok = h.checkIcon(r.Context(), w, b.Icon); !ok {
+		return
+	}
 	c, err := h.store.CreateCategory(r.Context(), store.CategoryFields{Name: b.Name, Icon: b.Icon, Position: b.Position})
 	if err != nil {
 		h.change(w, "category", err)
@@ -157,6 +162,12 @@ func (h *Handler) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "managed",
 			"this category is declared in a file applied with \"heraut admin apply\": its name changes there")
 		return
+	}
+	if b.Icon != cur.Icon {
+		var ok bool
+		if b.Icon, ok = h.checkIcon(r.Context(), w, b.Icon); !ok {
+			return
+		}
 	}
 	c, err := h.store.UpdateCategory(r.Context(), id, store.CategoryFields{Name: b.Name, Icon: b.Icon, Position: b.Position})
 	if err != nil {
@@ -236,6 +247,10 @@ func (h *Handler) handleCreateChannel(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &b) {
 		return
 	}
+	var ok bool
+	if b.Icon, ok = h.checkIcon(r.Context(), w, b.Icon); !ok {
+		return
+	}
 	ch, err := h.store.CreateChannel(r.Context(), b.newChannel())
 	if err != nil {
 		h.change(w, "category", err) // the only reference a new channel has
@@ -267,6 +282,12 @@ func (h *Handler) handleUpdateChannel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "managed",
 			"this channel is declared in a file applied with \"heraut admin apply\": its slug changes there")
 		return
+	}
+	if b.Icon != cur.Icon {
+		var ok bool
+		if b.Icon, ok = h.checkIcon(r.Context(), w, b.Icon); !ok {
+			return
+		}
 	}
 	ch, err := h.store.UpdateChannel(r.Context(), id, b.newChannel())
 	if err != nil {
@@ -406,7 +427,7 @@ func (h *Handler) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "kind must be native or discord")
 		return
 	}
-	if !checkDefaults(w, b) {
+	if !checkDefaults(w, b) || !h.checkAvatarImage(w, r, b.DefaultAvatar) {
 		return
 	}
 	gen, err := tokens.Generate(b.Kind)
@@ -452,6 +473,11 @@ func (h *Handler) handleUpdateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !checkDefaults(w, b) {
+		return
+	}
+	// A new image is downloaded now; one already saved is left alone (its
+	// site may be down for a while).
+	if b.DefaultAvatar != cur.Defaults.Avatar && !h.checkAvatarImage(w, r, b.DefaultAvatar) {
 		return
 	}
 	t, err := h.store.UpdateToken(r.Context(), id, store.TokenUpdate{

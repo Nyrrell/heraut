@@ -12,6 +12,7 @@ import (
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/config"
 	"github.com/nyrrell/heraut/internal/hub"
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
@@ -24,6 +25,7 @@ type options struct {
 	ping    time.Duration
 	version string
 	media   *media.Fetcher
+	icons   *icons.Service
 	push    *api.Push
 }
 
@@ -42,6 +44,10 @@ func WithPingInterval(d time.Duration) Option { return func(o *options) { o.ping
 func WithMedia(f *media.Fetcher) Option {
 	return func(o *options) { o.media = f }
 }
+
+// WithIcons resolves icon names with s. Without it, they are downloaded
+// from jsDelivr with the media fetcher (none without one: tests).
+func WithIcons(s *icons.Service) Option { return func(o *options) { o.icons = s } }
 
 // WithPush enables Web Push (subscriptions, presence, test sends).
 func WithPush(p *api.Push) Option { return func(o *options) { o.push = p } }
@@ -63,7 +69,12 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
+	ic := o.icons
+	if ic == nil && o.media != nil {
+		ic = icons.New(st, o.media, "")
+	}
 	in := ingest.New(st, logger, o.media)
+	in.SetIcons(ic)
 	in.SetActionHosts(cfg.ActionHosts)
 	in.Register(mux)
 	authSvc := auth.New(cfg, st, logger)
@@ -75,6 +86,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 		clientAPI.SetPingInterval(o.ping)
 	}
 	clientAPI.SetMedia(o.media)
+	clientAPI.SetIcons(ic)
 	clientAPI.SetPush(o.push)
 	clientAPI.SetVersion(o.version)
 	clientAPI.SetActions(actions.NewRunner(cfg.ActionHosts))

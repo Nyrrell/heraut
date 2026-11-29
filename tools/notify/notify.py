@@ -273,7 +273,7 @@ def main(argv=None):
     p.add_argument("-p", "--priority", choices=PRIORITIES, help="default: normal")
     p.add_argument("--tone", choices=TONES, help="tint of the message")
     p.add_argument("--sender", help="who sends it, shown with an avatar")
-    p.add_argument("--avatar", help="sender's avatar: an emoji, 1-2 letters or an http(s) image URL")
+    p.add_argument("--avatar", help="sender's avatar: an emoji, 1-2 letters, an http(s) image URL or an icon name (mdi-server, sh-gatus)")
     p.add_argument("-t", "--title")
     p.add_argument("-m", "--message", help='content, Markdown ("-" reads standard input)')
     p.add_argument("text", nargs="?", help="the message, if -m is not given")

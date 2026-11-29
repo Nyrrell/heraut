@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nyrrell/heraut/internal/auth"
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
@@ -52,7 +53,7 @@ func categoryCreate(ctx context.Context, st *store.Store, args []string, _ Env, 
 	if err != nil {
 		return err
 	}
-	c, err := st.CreateCategory(ctx, store.CategoryFields{Name: name, Icon: *icon, Position: *position})
+	c, err := st.CreateCategory(ctx, store.CategoryFields{Name: name, Icon: icons.Normalize(*icon), Position: *position})
 	if err != nil {
 		return err
 	}
@@ -130,7 +131,7 @@ func channelCreate(ctx context.Context, st *store.Store, args []string, _ Env, o
 	}
 
 	nc := store.NewChannel{
-		Slug: slug, Name: *name, Icon: *icon, DefaultMode: *mode, Position: *position,
+		Slug: slug, Name: *name, Icon: icons.Normalize(*icon), DefaultMode: *mode, Position: *position,
 		RetentionDays: days.v, RetentionCount: count.v,
 	}
 	if *category != "" {

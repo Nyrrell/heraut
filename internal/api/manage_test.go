@@ -439,7 +439,7 @@ func TestManagedReadOnly(t *testing.T) {
 	if res := e.call("PATCH", path, `{"name":"Serveurs"}`, 409); res["error"].(map[string]any)["code"] != "managed" {
 		t.Errorf("rename = %v", res)
 	}
-	e.call("PATCH", path, `{"icon":"`+strings.Repeat("x", 33)+`"}`, 400)
+	e.call("PATCH", path, `{"icon":"`+strings.Repeat("x", 65)+`"}`, 400)
 	e.call("POST", "/api/v1/categories", `{"name":"Perso","icon":"🙂"}`, 201)
 	e.call("PUT", "/api/v1/arrangement", fmt.Sprintf(`{"items":[{"category":%v},{"category":999}]}`, maison["id"]), 404)
 	list := e.call("GET", "/api/v1/channels", "", 200)["channels"].([]any)

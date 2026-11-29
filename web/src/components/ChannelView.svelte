@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconGlyph from "./IconGlyph.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, threads } from "../lib/model";
@@ -239,7 +240,7 @@
   <div class="column" onclick={closeThread}>
     <header>
       <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">‹</button>
-      <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}>{channel.icon || "#"}</span>
+      <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}><IconGlyph icon={channel.icon} fallback="#" /></span>
       <h1>{channel.name}</h1>
       {#if mode !== "normal"}
         <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>

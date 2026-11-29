@@ -1,4 +1,6 @@
 <script lang="ts">
+  import IconPicker from "../components/IconPicker.svelte";
+  import IconGlyph from "../components/IconGlyph.svelte";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import ConfirmText from "../components/ConfirmText.svelte";
   // Channels and categories. The lists come from the live state: the
@@ -130,7 +132,7 @@
     {#each channels as ch (ch.id)}
       <li>
         <div class="item">
-          <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}>{ch.icon || "#"}</span>
+          <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
           <div class="main">
             <div class="name">
               {ch.name} <span class="mono slug">{ch.slug}</span>
@@ -186,7 +188,7 @@
       <li>
         {#if renaming === c.id}
           <form class="item" onsubmit={(e) => saveCategory(e, c.id)}>
-            <input class="icon-input" bind:value={renameIcon} maxlength="32" placeholder="Icône" aria-label="Icône (un emoji)" />
+            <IconPicker bind:value={renameIcon} fallback="" compact />
             <input
               class="grow"
               bind:value={renameValue}
@@ -203,7 +205,7 @@
           <div class="item">
             <div class="main">
               <div class="name">
-                {#if c.icon}<span class="cat-icon">{c.icon}</span>{/if}{c.name}
+                {#if c.icon}<span class="cat-icon"><IconGlyph icon={c.icon} /></span>{/if}{c.name}
                 {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; son icône et sa place restent libres">fichier</span>{/if}
               </div>
               <div class="meta">
@@ -231,7 +233,7 @@
     {/each}
   </ul>
   <form class="item add" onsubmit={addCategory}>
-    <input class="icon-input" bind:value={newIcon} maxlength="32" placeholder="Icône" aria-label="Icône (un emoji)" />
+    <IconPicker bind:value={newIcon} fallback="" compact />
     <input class="grow" bind:value={newCategory} placeholder="Nouvelle catégorie" maxlength="100" required />
     <button class="btn" type="submit">Ajouter</button>
   </form>
@@ -302,10 +304,6 @@
   }
   .add {
     border: 0;
-  }
-  .icon-input {
-    width: 4.5rem;
-    text-align: center;
   }
   .cat-icon {
     margin-right: 0.4rem;

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Create or edit an ingest token. The kind is chosen at creation only.
+  import IconPicker from "../components/IconPicker.svelte";
   import { CREATABLE_KINDS, KIND_LABELS, sortByPosition } from "../lib/settings";
   import type { ChannelState, TokenFields, TokenKind } from "../lib/types";
 
@@ -140,10 +141,10 @@
         <span>Expéditeur</span>
         <input bind:value={sender} maxlength="80" placeholder="Gatus" />
       </label>
-      <label class="field">
+      <div class="field">
         <span>Avatar</span>
-        <input bind:value={avatar} placeholder="🩺, GS ou https://…" />
-      </label>
+        <span><IconPicker bind:value={avatar} fallback="" label="Avatar" avatar /></span>
+      </div>
       <label class="field">
         <span>Priorité</span>
         <select bind:value={priority}>

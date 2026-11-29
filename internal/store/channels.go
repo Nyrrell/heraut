@@ -12,6 +12,9 @@ import (
 	"unicode/utf8"
 )
 
+// maxIcon bounds an icon field: an emoji or an icon name (mdi-…).
+const maxIcon = 64
+
 // Notification modes of a channel (and, later, of a device for a channel).
 const (
 	ModeNormal = "normal"
@@ -28,7 +31,7 @@ const maxNameLen = 100
 type Category struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
-	Icon     string `json:"icon"` // an emoji, "" for none
+	Icon     string `json:"icon"` // an emoji or an icon name (package icons), "" for none
 	Position int    `json:"position"`
 	Managed  bool   `json:"managed"` // declared in an applied file: its name is locked
 }
@@ -46,8 +49,8 @@ func (f *CategoryFields) validate() error {
 	if err := validName("category name", f.Name); err != nil {
 		return err
 	}
-	if utf8.RuneCountInString(f.Icon) > 32 {
-		return fmt.Errorf("%w: icon is longer than 32 characters", ErrInvalid)
+	if utf8.RuneCountInString(f.Icon) > maxIcon {
+		return fmt.Errorf("%w: icon is longer than 64 characters", ErrInvalid)
 	}
 	return nil
 }
@@ -220,8 +223,8 @@ func (nc *NewChannel) validate() error {
 	if nc.RetentionCount != nil && *nc.RetentionCount <= 0 {
 		return fmt.Errorf("%w: retention count must be positive", ErrInvalid)
 	}
-	if utf8.RuneCountInString(nc.Icon) > 32 {
-		return fmt.Errorf("%w: icon is longer than 32 characters", ErrInvalid)
+	if utf8.RuneCountInString(nc.Icon) > maxIcon {
+		return fmt.Errorf("%w: icon is longer than 64 characters", ErrInvalid)
 	}
 	return nil
 }

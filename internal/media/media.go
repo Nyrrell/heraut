@@ -157,41 +157,13 @@ func (f *Fetcher) Fetch(ctx context.Context, raw string) (string, error) {
 	if sha, ok := f.cached(ctx, raw); ok {
 		return sha, nil
 	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrBadURL, err)
-	}
-	if err := checkURL(u); err != nil {
-		return "", err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrBadURL, err)
-	}
-	// Generic: nothing about the owner or the instance.
-	req.Header.Set("User-Agent", "heraut-image-fetcher")
-	req.Header.Set("Accept", "image/png,image/jpeg,image/gif,image/webp,image/*;q=0.8")
-	resp, err := f.client.Do(req)
+	data, declared, err := f.Download(ctx, raw, f.maxSize,
+		"image/png,image/jpeg,image/gif,image/webp,image/*;q=0.8")
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%w: %d", ErrStatus, resp.StatusCode)
-	}
-	declared, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	if !strings.HasPrefix(declared, "image/") {
 		return "", fmt.Errorf("%w: Content-Type %q", ErrNotImage, declared)
-	}
-	if resp.ContentLength > f.maxSize {
-		return "", fmt.Errorf("%w: %d bytes", ErrTooLarge, resp.ContentLength)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, f.maxSize+1))
-	if err != nil {
-		return "", err
-	}
-	if int64(len(data)) > f.maxSize {
-		return "", fmt.Errorf("%w: more than %d bytes", ErrTooLarge, f.maxSize)
 	}
 	detected := http.DetectContentType(data)
 	if !allowedTypes[detected] {
@@ -207,6 +179,53 @@ func (f *Fetcher) Fetch(ctx context.Context, raw string) (string, error) {
 	}
 	f.remember(raw, sha)
 	return sha, nil
+}
+
+// StatusError is a download answered with another status than 200.
+type StatusError struct{ Code int }
+
+func (e *StatusError) Error() string { return fmt.Sprintf("%v: %d", ErrStatus, e.Code) }
+func (e *StatusError) Unwrap() error { return ErrStatus }
+
+// Download fetches raw with the same guards as Fetch (public addresses
+// only, redirects, time) and returns at most max bytes of its body with
+// its declared media type. It stores nothing and checks no content type:
+// the caller does.
+func (f *Fetcher) Download(ctx context.Context, raw string, max int64, accept string) ([]byte, string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, "", fmt.Errorf("%w: %v", ErrBadURL, err)
+	}
+	if err := checkURL(u); err != nil {
+		return nil, "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, "", fmt.Errorf("%w: %v", ErrBadURL, err)
+	}
+	// Generic: nothing about the owner or the instance.
+	req.Header.Set("User-Agent", "heraut-image-fetcher")
+	req.Header.Set("Accept", accept)
+	resp, err := f.client.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, "", &StatusError{Code: resp.StatusCode}
+	}
+	declared, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	if resp.ContentLength > max {
+		return nil, "", fmt.Errorf("%w: %d bytes", ErrTooLarge, resp.ContentLength)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	if err != nil {
+		return nil, "", err
+	}
+	if int64(len(data)) > max {
+		return nil, "", fmt.Errorf("%w: more than %d bytes", ErrTooLarge, max)
+	}
+	return data, declared, nil
 }
 
 // write stores the content atomically; an existing file is kept (same

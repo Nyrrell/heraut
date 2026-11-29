@@ -82,7 +82,7 @@ ou un embed.
 | `priority` | `silent`, `normal`, `urgent` | Force de la notification, voir plus bas | `normal` par défaut |
 | `tone` | `success`, `info`, `warning`, `error`, `auto`, `none` | Teinte du message dans la liste ; `auto`, voir [Messages liés](#messages-liés) ; `none` : aucune teinte, pas même celle par défaut du token | aucune par défaut |
 | `sender` | texte | Nom de l'expéditeur, affiché au-dessus du message | 80 caractères |
-| `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, ou une URL d'image | |
+| `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, une URL d'image ou un nom d'icône (`mdi-server`, `sh-gatus`…), voir [Expéditeur et avatar](formatage.md#expéditeur-et-avatar) | |
 | `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
 | `channel` | slug | Autre salon que celui du token, s'il y est autorisé | |
 | `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
@@ -305,6 +305,8 @@ appareils ne contactent jamais le site d'origine.
   (`HERAUT_IMAGE_ALLOWED_NETS`).
 - Une image impossible à télécharger n'empêche pas le message : elle est
   remplacée par la mention « image indisponible ».
+- Un avatar donné par un nom d'icône (`mdi-…`, `si-…`, `sh-…`) est
+  téléchargé depuis jsDelivr, une fois, et gardé par le serveur.
 
 ### Réponses
 

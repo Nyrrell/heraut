@@ -16,6 +16,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/ingest"
 	"github.com/nyrrell/heraut/internal/rhythm"
 	"github.com/nyrrell/heraut/internal/store"
@@ -314,7 +315,7 @@ func (a *applier) categories(ctx context.Context, want []applyCategory) (map[str
 	}
 	for i, w := range want {
 		name := strings.TrimSpace(w.Name)
-		file := categoryApplied{Icon: strings.TrimSpace(w.Icon), Position: w.Position}
+		file := categoryApplied{Icon: icons.Normalize(w.Icon), Position: w.Position}
 		fileJSON, _ := json.Marshal(file)
 		j := slices.IndexFunc(have, func(c store.Category) bool { return c.Name == name })
 		if j < 0 {
@@ -414,7 +415,7 @@ func (a *applier) channels(ctx context.Context, want []applyChannel, cats map[st
 	}
 	for i, w := range want {
 		nc := store.NewChannel{
-			Slug: w.Slug, Name: w.Name, Icon: w.Icon, Position: i, DefaultMode: w.Mode,
+			Slug: w.Slug, Name: w.Name, Icon: icons.Normalize(w.Icon), Position: i, DefaultMode: w.Mode,
 			RetentionDays: w.RetentionDays, RetentionCount: w.RetentionCount,
 		}
 		if nc.DefaultMode == "" {

@@ -40,12 +40,16 @@ const usage = `usage: heraut admin <command>
 
   token create <name> --channel SLUG [--kind native|discord]
                       [--allow SLUG,SLUG|*] [--rate N]
-                      [--sender NAME] [--avatar EMOJI|AB|URL]
+                      [--sender NAME] [--avatar EMOJI|AB|URL|ICON]
                       [--priority silent|normal|urgent] [--tone success|info|warning|error]
                       (defaults of the token's messages)
   token list
   token revoke <prefix>
   token delete <prefix> [--force]     (revoked tokens only)
+
+  ICON is an emoji or an icon name: mdi-server, si-proxmox, sh-sonarr or
+  sonarr (dashboard-icons). The server downloads named icons from jsDelivr
+  when a client first shows them.
 
   Items declared in a file applied with "apply" are changed through the
   file: deleting them is refused unless --force, and the next apply

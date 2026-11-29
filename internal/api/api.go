@@ -19,6 +19,7 @@ import (
 	"github.com/nyrrell/heraut/internal/actions"
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/hub"
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 )
@@ -40,6 +41,7 @@ type Handler struct {
 	// checks that its session is still valid.
 	pingEvery time.Duration
 	media     *media.Fetcher
+	icons     *icons.Service
 	push      *Push
 	version   string // build version, given to the client
 	actions   *actions.Runner
@@ -80,6 +82,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	h.registerPush(route)
 	// Session or signature: checked by the handler.
 	mux.HandleFunc("GET /api/v1/blobs/{sha}", h.handleBlob)
+	mux.HandleFunc("GET /api/v1/icons/{ref}", h.handleIcon)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

@@ -19,8 +19,8 @@ usage: notify [options] [MESSAGE]
                             auto (success if it resolves the --thread alert)
                             or none (no tint, not even the token's default)
       --sender NAME         who sends it, shown with an avatar
-      --avatar AVATAR       sender's avatar: an emoji, 1-2 letters or an
-                            http(s) image URL
+      --avatar AVATAR       sender's avatar: an emoji, 1-2 letters, an
+                            http(s) image URL or an icon name (mdi-server)
   -t, --title TEXT          title
   -m, --message TEXT        content, Markdown ("-" reads standard input);
                             also the first non-option argument

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Create or edit a channel. save() returns an error sentence, or null.
+  import IconPicker from "../components/IconPicker.svelte";
   import { hexColor, MODE_HINTS, MODE_LABELS, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
   import type { Category, ChannelFields, Expectation, Mode } from "../lib/types";
   import { app } from "../lib/app.svelte";
@@ -112,7 +113,7 @@
     const d = optionalInt(days);
     const c = optionalInt(count);
     if (d === undefined || c === undefined) return "Les durées de rétention doivent être des entiers positifs, ou vides pour illimité.";
-    if ([...icon].length > 32) return "L'icône est trop longue (32 caractères au plus).";
+    if ([...icon].length > 64) return "L'icône est trop longue (64 caractères au plus).";
     return {
       name: name.trim(),
       slug,
@@ -174,10 +175,11 @@
         <small>Utilisé par les scripts (<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>).</small>
       {/if}
     </label>
-    <label class="field">
+    <div class="field">
       <span>Icône</span>
-      <input bind:value={icon} placeholder="# par défaut, ou un emoji" maxlength="32" />
-    </label>
+      <span><IconPicker bind:value={icon} /></span>
+      <small>Une icône de la grille, un nom d'icône (mdi-…, si-…, sh-…) ou un emoji ; # sans icône.</small>
+    </div>
     <div class="field">
       <span>Couleur</span>
       <div class="row">

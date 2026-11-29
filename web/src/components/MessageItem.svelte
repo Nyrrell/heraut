@@ -1,4 +1,6 @@
 <script lang="ts">
+  import IconGlyph from "./IconGlyph.svelte";
+  import { isMono, parseIcon } from "../lib/icons";
   import { app } from "../lib/app.svelte";
   import { localImage, safeUrl } from "../lib/embed";
   import { fullDate, shortDate } from "../lib/format";
@@ -30,6 +32,9 @@
   const avatarImage = $derived(localImage(m.author_icon));
   let imageFailed = $state(false);
   const hasAvatar = $derived(!!(avatarImage || m.author_emoji || m.author_name));
+  // An icon name (mdi-server, sh-gatus): a monochrome icon is drawn in
+  // white on the colour, a logo on its own.
+  const avatarIcon = $derived(parseIcon(m.author_emoji));
   // 1-2 letters given as avatar: drawn like the initial.
   const letters = $derived(/^[\p{L}\p{N}]{1,2}$/u.test(m.author_emoji ?? "") ? m.author_emoji!.toUpperCase() : "");
   const initial = $derived(Array.from(m.author_name?.trim() ?? "")[0]?.toUpperCase() ?? "");
@@ -133,6 +138,8 @@
     <span class="avatar" style:--hue={hue} title={m.author_name}>
       {#if avatarImage && !imageFailed}
         <img src={avatarImage} alt="" referrerpolicy="no-referrer" loading="lazy" onerror={() => (imageFailed = true)} />
+      {:else if avatarIcon}
+        <span class={isMono(avatarIcon) ? "initial glyph" : "logo"}><IconGlyph icon={m.author_emoji} fallback={initial || "?"} /></span>
       {:else if m.author_emoji && !letters}
         <span class="emoji">{m.author_emoji}</span>
       {:else}
@@ -332,6 +339,20 @@
   .avatar .emoji {
     font-size: 1.25rem;
     line-height: 1;
+  }
+  .avatar .initial.glyph {
+    display: grid;
+    font-size: 1.25rem;
+    text-box: normal;
+    translate: none;
+  }
+  .avatar .logo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 5px;
+    font-size: 23px;
   }
   .avatar:has(.initial) {
     background: hsl(var(--hue) 45% 42%);

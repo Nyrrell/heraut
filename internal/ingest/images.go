@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 )
@@ -19,6 +20,16 @@ const imagesBudget = 15 * time.Second
 // becomes {"url": "", "unavailable": true} so that clients can say so.
 // The message is accepted either way.
 func (h *Handler) localizeImages(ctx context.Context, tokenPrefix string, nm *store.NewMessage) error {
+	// An icon named as avatar: downloaded now, dropped if unknown.
+	if ref, ok := icons.Parse(nm.AuthorEmoji); ok && h.icons != nil {
+		ictx, cancel := context.WithTimeout(ctx, imagesBudget)
+		err := h.icons.Ensure(ictx, ref)
+		cancel()
+		if err != nil {
+			h.log.Warn("avatar icon not downloaded", "token", tokenPrefix, "icon", ref.String(), "error", err)
+			nm.AuthorEmoji = ""
+		}
+	}
 	if h.media == nil {
 		return nil
 	}

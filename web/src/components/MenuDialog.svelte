@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+  import IconPicker from "./IconPicker.svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { nextPosition } from "../lib/model";
@@ -112,10 +113,10 @@
     {@const managed = dialog.kind === "category-edit" && dialog.cat.managed}
     <form class="cat-form" onsubmit={saveCategory}>
       <div class="row">
-        <label class="icon-field">
+        <div class="icon-field">
           <span>Icône</span>
-          <input bind:value={catIcon} maxlength="32" placeholder="🙂" />
-        </label>
+          <IconPicker bind:value={catIcon} fallback="" compact />
+        </div>
         <label class="grow">
           <span>Nom</span>
           <!-- svelte-ignore a11y_autofocus -->
@@ -182,9 +183,13 @@
     font-weight: 600;
     color: var(--text-muted);
   }
-  .icon-field input {
-    width: 4.5rem;
-    text-align: center;
+  .icon-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
   }
   .grow {
     flex: 1;

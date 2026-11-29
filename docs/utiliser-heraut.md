@@ -227,19 +227,35 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 |---|---|
 | Nom | Affiché dans la barre latérale |
 | Slug | Identifiant dans les adresses et le champ `channel` des messages : minuscules, chiffres et tirets |
-| Icône | Un emoji, `#` par défaut |
-| Couleur | Couleur de l'icône, facultative |
+| Icône | Une icône au trait, un logo ou un emoji (voir plus bas), `#` par défaut |
+| Couleur | Couleur de l'icône au trait ou de `#`, facultative |
 | Catégorie | Groupe de la barre latérale |
 | Notifications par défaut | Mode du salon sur les appareils qui ne l'ont pas changé (voir [Notifications](#notifications)) |
 | Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
 | Silence | Quand l'[accueil](#laccueil) signale le salon comme silencieux, voir [Le rythme d'un salon](#le-rythme-dun-salon) |
 
 La rétention s'applique toutes les heures. Les catégories se créent, se
-modifient (nom et icône, un emoji facultatif) et se suppriment (après
+modifient (nom et icône facultative) et se suppriment (après
 confirmation ; leurs salons restent, sans catégorie) sous la liste des
 salons. Un salon sans catégorie se range librement parmi les catégories :
 en tête, entre deux, ou en bas. L'ordre des salons et des catégories se
 règle dans la barre latérale, en les faisant glisser.
+
+Le champ **Icône** ouvre une grille d'icônes courantes. Le champ en
+dessous accepte aussi n'importe quel nom de ces familles, écrit comme dans
+Homepage, avec un aperçu avant de choisir :
+
+| Famille | Exemple | Rendu |
+|---|---|---|
+| [Material Design Icons](https://pictogrammers.com/library/mdi/) | `mdi-server` | Icône au trait, dans la couleur du salon |
+| [Simple Icons](https://simpleicons.org/) | `si-proxmox` | Logo d'une marque, dans la couleur du salon |
+| [selfh.st icons](https://selfh.st/icons/) | `sh-sonarr` | Logo en couleur |
+| [dashboard-icons](https://dashboardicons.com/) | `sonarr` | Logo en couleur |
+
+Le serveur télécharge chaque icône une fois, depuis jsDelivr, et la
+garde : tes appareils ne contactent jamais le CDN. Un nom inconnu est
+refusé à l'enregistrement. Un emoji reste possible, tapé dans le même
+champ ; **Aucune** remet `#` pour un salon, rien pour une catégorie.
 
 Pour **ranger un salon**, glisse-le dans la barre latérale : sur la
 moitié basse du titre d'une catégorie, il va à la fin de celle-ci ; entre
@@ -276,7 +292,11 @@ salon qui l'a reçu.
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.
 - **Débit maximal** : messages par minute.
 - **Valeurs par défaut des messages** : expéditeur, avatar, priorité et
-  tonalité des messages qui n'en donnent pas.
+  tonalité des messages qui n'en donnent pas. L'avatar se choisit comme
+  l'icône d'un salon (grille, nom d'icône, emoji, 1 ou 2 lettres) ou par
+  l'URL d'une image : le serveur la télécharge aussitôt pour l'afficher,
+  et la refuse avec la raison si elle ne passerait pas (adresse privée,
+  SVG, plus de 5 Mo…).
 
 Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
