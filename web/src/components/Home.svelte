@@ -510,6 +510,8 @@
   }
   @media (max-width: 760px) {
     header {
+      /* The back chevron and the title as in the other headers. */
+      gap: 0.5rem;
       padding: 0 1rem 0 0.25rem;
     }
     .back {
