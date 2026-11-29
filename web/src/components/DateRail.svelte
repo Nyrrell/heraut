@@ -8,6 +8,7 @@
   // while the channel scrolls; dragging it shows the dates.
   import { onMount } from "svelte";
   import { api } from "../lib/api";
+  import Icon from "./Icon.svelte";
   import { dayAt, layout, localDate, pointAt, yAt } from "../lib/timeline";
   import type { TimelineDay } from "../lib/types";
 
@@ -238,9 +239,7 @@
         aria-label="Faire glisser pour changer de date"
         onpointerdown={down}
       >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path d="M4 6l4-4 4 4M4 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Icon name="upDown" size={17} />
       </button>
     {/if}
   {/if}

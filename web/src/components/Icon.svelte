@@ -37,6 +37,8 @@
     chevron: "m6 9 6 6 6-6",
     // Close: a cross.
     close: "M18 6 6 18M6 6l12 12",
+    // A handle dragged up and down (date rail): two chevrons.
+    upDown: "m7 15 5 5 5-5M7 9l5-5 5 5",
     // Search: magnifying glass.
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;
