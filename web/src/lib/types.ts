@@ -316,6 +316,7 @@ export interface PreviewResult {
   message?: Message;
   channel?: { id: number; slug: string; name: string } | null;
   resolve_tone?: boolean;
-  error?: { code: string; message: string; field?: string };
+  // message_fr: the same in French ("" when the server has no translation).
+  error?: { code: string; message: string; field?: string; message_fr?: string };
   ignored: string[];
 }

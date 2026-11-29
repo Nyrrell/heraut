@@ -77,12 +77,23 @@ type apiError struct {
 	message    string
 	field      string
 	retryAfter time.Duration
+	// format and args: message before formatting, when it has arguments
+	// (the preview translates it, french.go).
+	format string
+	args   []any
+}
+
+// newAPIError builds an apiError whose message is format with args.
+func newAPIError(status int, code, field, format string, args ...any) *apiError {
+	return &apiError{status: status, code: code, field: field,
+		message: fmt.Sprintf(format, args...), format: format, args: args}
 }
 
 func (e *apiError) Error() string { return e.code + ": " + e.message }
 
 func errInvalid(v *validationError) *apiError {
-	return &apiError{status: http.StatusBadRequest, code: "invalid_request", message: v.message, field: v.field}
+	return &apiError{status: http.StatusBadRequest, code: "invalid_request", message: v.message, field: v.field,
+		format: v.format, args: v.args}
 }
 
 var (
@@ -97,8 +108,8 @@ func errWrongKind(kind string) *apiError {
 		return &apiError{status: http.StatusUnauthorized, code: "wrong_token_kind",
 			message: "Gotify tokens are no longer accepted: regenerate this one as a heraut token"}
 	}
-	return &apiError{status: http.StatusUnauthorized, code: "wrong_token_kind",
-		message: fmt.Sprintf("this is a %s token: it cannot be used on this API", kind)}
+	return newAPIError(http.StatusUnauthorized, "wrong_token_kind", "",
+		"this is a %s token: it cannot be used on this API", kind)
 }
 
 // writeHerautError writes the native error format:
@@ -173,17 +184,21 @@ func limitBody(w http.ResponseWriter, r *http.Request) {
 func decodeError(err error) *apiError {
 	var tooBig *http.MaxBytesError
 	if errors.As(err, &tooBig) {
-		return &apiError{status: http.StatusRequestEntityTooLarge, code: "body_too_large",
-			message: fmt.Sprintf("the body is larger than %d KiB", maxBody>>10)}
+		return newAPIError(http.StatusRequestEntityTooLarge, "body_too_large", "",
+			"the body is larger than %d KiB", maxBody>>10)
 	}
 	var typeErr *json.UnmarshalTypeError
 	if errors.As(err, &typeErr) {
-		return &apiError{status: http.StatusBadRequest, code: "invalid_request",
-			message: fmt.Sprintf("expected %s, got %s", typeErr.Type, typeErr.Value), field: typeErr.Field}
+		return newAPIError(http.StatusBadRequest, "invalid_request", typeErr.Field,
+			"expected %s, got %s", typeErr.Type.String(), typeErr.Value)
 	}
 	var syntaxErr *json.SyntaxError
 	if errors.As(err, &syntaxErr) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
-		return &apiError{status: http.StatusBadRequest, code: "invalid_json", message: "the body is not valid JSON: " + err.Error()}
+		return newAPIError(http.StatusBadRequest, "invalid_json", "", "the body is not valid JSON: %s", err.Error())
+	}
+	var verr *validationError
+	if errors.As(err, &verr) {
+		return errInvalid(verr) // a custom decoder (Color)
 	}
 	// Errors of custom decoders (Color, priority) and malformed forms.
 	return &apiError{status: http.StatusBadRequest, code: "invalid_request", message: err.Error()}
@@ -429,16 +444,15 @@ func (h *Handler) resolveChannel(ctx context.Context, tok store.IngestToken, slu
 		ch, err = h.store.ChannelBySlug(ctx, slug)
 	}
 	if errors.Is(err, store.ErrNotFound) {
-		return store.Channel{}, &apiError{status: http.StatusNotFound, code: "unknown_channel",
-			message: fmt.Sprintf("no channel %q", slug), field: "channel"}
+		return store.Channel{}, newAPIError(http.StatusNotFound, "unknown_channel", "channel", "no channel %q", slug)
 	}
 	if err != nil {
 		h.log.Error("channel lookup", "error", err)
 		return store.Channel{}, errInternal
 	}
 	if ch.ID != tok.DefaultChannelID && !tok.Allowed.Allows(ch.ID) {
-		return store.Channel{}, &apiError{status: http.StatusForbidden, code: "channel_forbidden",
-			message: fmt.Sprintf("this token may not post to %q", ch.Slug), field: "channel"}
+		return store.Channel{}, newAPIError(http.StatusForbidden, "channel_forbidden", "channel",
+			"this token may not post to %q", ch.Slug)
 	}
 	return ch, nil
 }

@@ -22,6 +22,8 @@
   let draft = $state<Draft>(loadDraft());
   let tokens = $state<Token[]>([]);
   let result = $state<PreviewResult | null>(null);
+  // The server's verdict in French, in English when it has no translation.
+  const errorMessage = $derived(result?.error ? result.error.message_fr || result.error.message : "");
   // The last valid rendering: kept, dimmed, while the JSON is invalid.
   let shown = $state<{ message: Message; channel: string | null; resolveTone: boolean } | null>(null);
   let failed = $state<string | null>(null);
@@ -74,7 +76,7 @@
     let s = "";
     if (formatError) s = "Ce n'est pas du JSON valide : impossible de le formater.";
     else if (failed) s = "Le serveur n'a pas pu vérifier le message : " + failed;
-    else if (result?.error) s = (result.error.field ? result.error.field + " : " : "") + result.error.message;
+    else if (result?.error) s = (result.error.field ? result.error.field + " : " : "") + errorMessage;
     else if (result?.message) s = "Message valide";
     return s;
   });
@@ -202,7 +204,7 @@
           <span class="bad">Le serveur n'a pas pu vérifier le message : {failed}</span>
         {:else if result?.error}
           <span class="bad"
-            ><span class="mark"><Icon name="close" size={14} /></span>{#if result.error.field}<code>{result.error.field}</code>{" : "}{/if}{result.error.message}</span
+            ><span class="mark"><Icon name="close" size={14} /></span>{#if result.error.field}<code>{result.error.field}</code>{" : "}{/if}{errorMessage}</span
           >
         {:else if result?.message}
           <span class="good"><span class="mark"><Icon name="check" size={14} /></span>Message valide</span>

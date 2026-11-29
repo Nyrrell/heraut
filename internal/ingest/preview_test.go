@@ -87,6 +87,25 @@ func TestPreview(t *testing.T) {
 		}
 	}
 
+	// In French for the web client, the API's message unchanged.
+	frOf := func(res map[string]any) string {
+		e, _ := res["error"].(map[string]any)
+		return fmt.Sprint(e["message_fr"])
+	}
+	for body, want := range map[string]string{
+		`{"tone":"orange","content":"x"}`:                                                    "doit valoir success, info, warning, error, auto ou none",
+		`{"content":"x","embeds":[{"color":"rouge"}]}`:                                       `la couleur "rouge" doit être au format #RRGGBB`,
+		`{"content":"x","actions":[{"type":"ftp","label":"a","url":"https://example.org"}]}`: "doit valoir http ou view",
+		`{"title":`: "ce n'est pas du JSON valide : unexpected end of JSON input",
+	} {
+		if got := frOf(preview("format=native", body)); got != want {
+			t.Errorf("%s: message_fr %q, want %q", body, got, want)
+		}
+	}
+	if got := frOf(preview(fmt.Sprintf("format=native&token=%d", native), `{"content":"x","channel":"private"}`)); got != `ce token ne peut pas envoyer dans "private"` {
+		t.Errorf("forbidden channel in French = %q", got)
+	}
+
 	// Discord: the embed's color gives the tone; unused fields are listed.
 	res = preview("format=discord", `{"username":"Gatus","embeds":[{"title":"Down","color":15158332}],"tts":false}`)
 	m = res["message"].(map[string]any)

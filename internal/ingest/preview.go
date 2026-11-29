@@ -21,7 +21,8 @@ import (
 //
 // The caller (a web session) wraps it with its authentication. Answers:
 // 200 {"message", "channel", "resolve_tone", "ignored"} for a valid
-// message, 200 {"error": {"code", "message", "field"}, "ignored"} for one
+// message, 200 {"error": {"code", "message", "field", "message_fr"},
+// "ignored"} for one
 // the API would refuse, 400 for a bad query. ignored lists the top-level
 // fields the API does not read.
 func (h *Handler) PreviewHandler() http.Handler {
@@ -50,7 +51,7 @@ func (h *Handler) handlePreview(w http.ResponseWriter, r *http.Request) {
 	ignored := []string{}
 	verdict := func(e *apiError) {
 		writeJSON(w, http.StatusOK, map[string]any{"error": map[string]string{
-			"code": e.code, "message": e.message, "field": e.field,
+			"code": e.code, "message": e.message, "field": e.field, "message_fr": e.french(),
 		}, "ignored": ignored})
 	}
 

@@ -74,23 +74,27 @@ func (c *Color) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &s); err == nil {
 		v, err := store.ParseColor(s)
 		if err != nil {
-			return fmt.Errorf("color %q must be #RRGGBB", s)
+			return invalid("", "color %q must be #RRGGBB", s)
 		}
 		*c = Color(v)
 		return nil
 	}
 	var n int64
 	if err := json.Unmarshal(b, &n); err != nil || n < 0 || n > 0xFFFFFF {
-		return fmt.Errorf("color must be an integer from 0 to 16777215 or \"#RRGGBB\"")
+		return invalid("", "color must be an integer from 0 to 16777215 or \"#RRGGBB\"")
 	}
 	*c = Color(n)
 	return nil
 }
 
-// validationError points at the invalid part of a request.
+// validationError points at the invalid part of a request. format and
+// args are the message before formatting: the preview translates them
+// (french.go).
 type validationError struct {
 	field   string
 	message string
+	format  string
+	args    []any
 }
 
 func (e *validationError) Error() string {
@@ -101,7 +105,7 @@ func (e *validationError) Error() string {
 }
 
 func invalid(field, format string, args ...any) *validationError {
-	return &validationError{field: field, message: fmt.Sprintf(format, args...)}
+	return &validationError{field: field, message: fmt.Sprintf(format, args...), format: format, args: args}
 }
 
 func runes(s string) int { return utf8.RuneCountInString(s) }

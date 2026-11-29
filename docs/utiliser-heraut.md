@@ -356,8 +356,8 @@ n'est enregistré ni notifié.
   clic sur **Confirmer** (un clic ailleurs annule).
 
 Au-dessus de l'éditeur, une ligne donne **Message valide**, ou l'erreur
-que l'API renverrait, avec le champ en cause (le dernier rendu valide reste
-affiché, grisé). En face, au-dessus du rendu, sont listés le salon du
+que l'API renverrait, en français, avec le champ en cause (le dernier
+rendu valide reste affiché, grisé). L'API elle-même répond en anglais. En face, au-dessus du rendu, sont listés le salon du
 token et les **champs ignorés**, que Héraut ne lit pas : une faute de
 frappe s'y voit. Un texte trop long est coupé, en entier au survol.
 
