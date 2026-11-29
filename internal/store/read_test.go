@@ -341,3 +341,55 @@ func TestTimeline(t *testing.T) {
 		t.Errorf("unknown channel: %v", err)
 	}
 }
+
+func TestUnreadLevel(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A"})
+	post := func(tone, prio, thread string) int64 {
+		t.Helper()
+		c, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, Priority: prio, Tone: tone, ThreadKey: thread, Content: "x"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message.ID
+	}
+	level := func() string {
+		t.Helper()
+		states, err := s.ChannelStates(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return states[0].UnreadLevel
+	}
+	check := func(step, want string) {
+		t.Helper()
+		if got := level(); got != want {
+			t.Errorf("%s: level %q, want %q", step, got, want)
+		}
+	}
+
+	post("info", PriorityNormal, "")
+	check("plain", "")
+	post("warning", PriorityNormal, "disk")
+	check("warning", "warn")
+	post("success", PriorityNormal, "disk")
+	check("thread recovered", "")
+	down := post("error", PriorityNormal, "web")
+	check("error", "danger")
+	if _, err := s.ResolveMessage(ctx, down, true); err != nil {
+		t.Fatal(err)
+	}
+	check("resolved by hand", "")
+	last := post("", PriorityUrgent, "")
+	check("urgent", "danger")
+	st, err := s.MarkRead(ctx, ch.ID, last-1, false)
+	if err != nil || st.UnreadLevel != "danger" {
+		t.Errorf("read before the urgent one: %+v, %v", st, err)
+	}
+	st, err = s.MarkRead(ctx, ch.ID, last, false)
+	if err != nil || st.UnreadLevel != "" {
+		t.Errorf("all read: %+v, %v", st, err)
+	}
+	check("all read", "")
+}

@@ -29,7 +29,12 @@ export interface ChannelState extends Channel {
   last_read_id: number;
   last_message_id: number;
   unread: number;
+  // The gravest open problem among the unread messages (server side, as
+  // the home page's problems): urgent or error, warning, or none.
+  unread_level?: UnreadLevel;
 }
+
+export type UnreadLevel = "danger" | "warn";
 
 export interface EmbedField {
   name: string;
@@ -211,6 +216,7 @@ export interface ReadState {
   channel_id: number;
   last_read_id: number;
   unread: number;
+  unread_level?: UnreadLevel;
 }
 
 // Events of the log (GET /events, SSE). data depends on the type.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import IconGlyph from "./IconGlyph.svelte";
   import { app } from "../lib/app.svelte";
-  import { effectiveMode, groups, totalUnread } from "../lib/model";
+  import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
   import { cssColor } from "../lib/format";
   import { channelPath, HOME_PATH, settingsPath } from "../lib/router";
   import { home } from "../lib/home.svelte";
@@ -529,7 +529,9 @@
             {#if mode === "silent"}<span class="mode" title="Notifications silencieuses">🔕</span>{/if}
             {#if mode === "mute"}<span class="mode" title="Muet">✕</span>{/if}
             {#if ch.unread > 0 && mode !== "mute"}
-              <span class="badge" aria-label="{ch.unread} non lus">{ch.unread > 99 ? "99+" : ch.unread}</span>
+              <span class="badge {ch.unread_level ?? ''}" aria-label="{ch.unread} non lus{levelLabel(ch.unread_level)}"
+                >{ch.unread > 99 ? "99+" : ch.unread}</span
+              >
             {/if}
           </a>
         {/if}
@@ -1047,12 +1049,22 @@
     min-width: var(--badge-h);
     padding: 0 0.35rem;
     border-radius: 999px;
-    background: var(--danger);
-    color: #fff;
+    background: color-mix(in srgb, var(--text-strong) 12%, transparent);
+    color: var(--text-strong);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: var(--badge-h);
     text-align: center;
+  }
+  /* An open problem among the unread messages: its tone, tinted as the
+     overview's chips. */
+  .badge.danger {
+    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
+    color: color-mix(in srgb, var(--tone-error) 45%, var(--text-strong));
+  }
+  .badge.warn {
+    background: color-mix(in srgb, var(--tone-warning) 16%, transparent);
+    color: color-mix(in srgb, var(--tone-warning) 55%, var(--text-strong));
   }
   /* Centre the digits, not the line: it leaves more room under them than
      above, so they sat a bit low. */

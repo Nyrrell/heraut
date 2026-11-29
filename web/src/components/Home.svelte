@@ -9,7 +9,7 @@
   import { duration } from "../lib/format";
   import { home } from "../lib/home.svelte";
   import { quietText, severity, summary } from "../lib/home";
-  import { channelById, effectiveMode } from "../lib/model";
+  import { channelById, effectiveMode, levelLabel } from "../lib/model";
   import { channelPath } from "../lib/router";
   import type { ChannelState, Message, Quiet } from "../lib/types";
 
@@ -194,7 +194,9 @@
                   <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span><strong>{ch.name}</strong>
                   </a>
-                  <span class="badge">{ch.unread}</span>
+                  <span class="badge {ch.unread_level ?? ''}" aria-label="{ch.unread} non lus{levelLabel(ch.unread_level)}"
+                    >{ch.unread}</span
+                  >
                   <button class="link-btn right" onclick={() => readAll(ch)}>Marquer comme lu</button>
                 </div>
                 <ul>
@@ -433,12 +435,22 @@
     min-width: var(--badge-h);
     padding: 0 0.35rem;
     border-radius: 999px;
-    background: var(--danger);
-    color: #fff;
+    background: color-mix(in srgb, var(--text-strong) 12%, transparent);
+    color: var(--text-strong);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: var(--badge-h);
     text-align: center;
+  }
+  /* An open problem among the unread messages: its tone, tinted as the
+     overview's chips. */
+  .badge.danger {
+    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
+    color: color-mix(in srgb, var(--tone-error) 45%, var(--text-strong));
+  }
+  .badge.warn {
+    background: color-mix(in srgb, var(--tone-warning) 16%, transparent);
+    color: color-mix(in srgb, var(--tone-warning) 55%, var(--text-strong));
   }
   /* Centre the digits, not the line: it leaves more room under them than
      above, so they sat a bit low. */

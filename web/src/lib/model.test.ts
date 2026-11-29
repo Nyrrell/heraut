@@ -77,6 +77,25 @@ describe("model", () => {
     expect(s.seq).toBe(11);
   });
 
+  it("colours the unread badge by the gravest open problem", () => {
+    const s = boot();
+    const ch = s.channels.find((c) => c.id === 2)!;
+    const created = (seq: number, m: Partial<Message>) =>
+      applyEvent(s, seq, { type: "message.created", data: { message: { ...msg(seq, 2), ...m } } });
+    expect(created(11, { tone: "info" })).toBe("ok");
+    expect(ch.unread_level).toBeUndefined();
+    expect(created(12, { tone: "warning" })).toBe("ok");
+    expect(ch.unread_level).toBe("warn");
+    expect(created(13, { priority: "urgent" })).toBe("ok");
+    expect(ch.unread_level).toBe("danger");
+    expect(created(14, { tone: "warning" })).toBe("ok"); // does not lower it
+    expect(ch.unread_level).toBe("danger");
+    // A thread follow-up may close a problem: only the server knows.
+    expect(created(15, { tone: "success", thread_key: "web" })).toBe("refresh");
+    applyEvent(s, 16, { type: "channel.read", data: { channel_id: 2, last_read_id: 15, unread: 0 } });
+    expect(ch.unread_level).toBeUndefined();
+  });
+
   it("asks for a refresh on an unknown channel or a prune", () => {
     const s = boot();
     expect(applyEvent(s, 11, { type: "message.created", data: { message: msg(9, 99) } })).toBe("refresh");

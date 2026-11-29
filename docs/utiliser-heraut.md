@@ -87,7 +87,11 @@ l'administrateur (`expect_every`, `grace` et `threads`, voir le
 
 À gauche, la barre latérale liste les salons, rangés par catégorie :
 
-- le **badge** donne le nombre de messages non lus ;
+- le **badge** donne le nombre de messages non lus. Il est gris, orange
+  si un avertissement est parmi eux, rouge si c'est une erreur ou un
+  message urgent. Seuls comptent les problèmes encore en cours, comme sur
+  l'accueil : un fil rétabli depuis ou un problème marqué résolu laisse le
+  badge gris. Les cartes « À lire » de l'accueil suivent la même règle ;
 - 🔕 signale un salon en notifications silencieuses sur cet appareil, ✕ un
   salon muet ;
 - la **loupe**, en haut, ouvre la [recherche](#rechercher) ;
@@ -394,9 +398,9 @@ et sans rien changer aux autres :
 - **Taille du texte**, de toute l'interface : petit, normal ou grand ;
 - **Couleurs des tonalités** (succès, info, avertissement, erreur et
   urgent) : la teinte des messages, leurs badges « Urgent » et
-  « Résolu », les pastilles de l'accueil et de l'aperçu, et les filtres
-  de la recherche. Le reste de l'interface (boutons, compteurs de non-lus,
-  état de la connexion) garde ses couleurs.
+  « Résolu », les pastilles de l'accueil et de l'aperçu, les badges de
+  non-lus orange et rouges, et les filtres de la recherche. Le reste de
+  l'interface (boutons, état de la connexion) garde ses couleurs.
 
 Un aperçu montre l'effet au fur et à mesure. Ces choix sont gardés par
 le navigateur (ou l'app) ; **Tout remettre par défaut** les efface.

@@ -2,7 +2,7 @@
 // plain object so they can be tested without a browser; the app wraps the
 // object in Svelte's $state.
 
-import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState, ThreadMode } from "./types";
+import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState, ThreadMode, UnreadLevel } from "./types";
 
 export interface ChannelMessages {
   messages: Message[]; // ascending ids
@@ -156,6 +156,11 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         ch.last_message_id = m.id;
         if (m.id > ch.last_read_id) ch.unread++;
       }
+      // A thread follow-up may close (or soften) an unread problem: only
+      // the server can tell. Otherwise a new problem can only raise it.
+      if (ch.unread_level && m.thread_key) return "refresh";
+      const level = problemLevel(m);
+      if (level && m.id > ch.last_read_id && ch.unread_level !== "danger") ch.unread_level = level;
       const cm = state.messages[m.channel_id];
       if (cm && !cm.newer && !cm.messages.some((x) => x.id === m.id)) {
         cm.messages.push(m);
@@ -172,6 +177,9 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         if (ev.data.resolved_at === null) delete m.resolved_at;
         else m.resolved_at = ev.data.resolved_at;
       }
+      // It may close, or reopen, an unread problem.
+      const ch = channelById(state, ev.data.channel_id);
+      if (ch && ch.unread > 0) return "refresh";
       break;
     }
     case "message.action": {
@@ -189,6 +197,7 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
         for (const m of cm.messages) if (m.superseded_by === id) delete m.superseded_by;
       }
       if (ch && id > ch.last_read_id && ch.unread > 0) ch.unread--;
+      if (ch?.unread_level) return "refresh";
       if (ch && id === ch.last_message_id) {
         // The new last message is only known if the channel is loaded.
         if (!cm) return "refresh";
@@ -254,6 +263,15 @@ export function applyRead(state: State, r: ReadState): void {
   if (!ch) return;
   ch.last_read_id = r.last_read_id;
   ch.unread = r.unread;
+  ch.unread_level = r.unread_level;
+}
+
+// problemLevel rates a message as the unread badge does: urgent or error,
+// warning, or not a problem.
+export function problemLevel(m: Message): UnreadLevel | undefined {
+  if (m.priority === "urgent" || m.tone === "error") return "danger";
+  if (m.tone === "warning") return "warn";
+  return undefined;
 }
 
 // refreshChannels takes the channel list of a new bootstrap but keeps the
@@ -316,4 +334,11 @@ export function outage(item: ThreadItem): number | null {
     start = item.earlier[i].created_at;
   }
   return start === null ? null : item.message.created_at - start;
+}
+
+// levelLabel completes a badge's spoken text with its colour's meaning.
+export function levelLabel(level: UnreadLevel | undefined): string {
+  if (level === "danger") return ", dont au moins une erreur";
+  if (level === "warn") return ", dont au moins un avertissement";
+  return "";
 }

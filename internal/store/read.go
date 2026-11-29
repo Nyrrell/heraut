@@ -76,6 +76,35 @@ type ChannelState struct {
 	LastReadID    int64 `json:"last_read_id"`
 	LastMessageID int64 `json:"last_message_id"`
 	Unread        int   `json:"unread"`
+	// UnreadLevel is the gravest open problem among the unread messages:
+	// "danger", "warn", or empty.
+	UnreadLevel string `json:"unread_level,omitempty"`
+}
+
+// unreadLevelSQL rates the unread open problems of channel c, as the home
+// page tells them (Problems): an urgent, error or warning message, not
+// resolved by hand, the latest problem of its thread, whose thread has not
+// ended on a success since. 2: urgent or error; 1: warning; 0: none.
+const unreadLevelSQL = `COALESCE((SELECT MAX(CASE WHEN m.priority = 'urgent' OR m.tone = 'error' THEN 2 ELSE 1 END)
+	FROM messages m
+	WHERE m.channel_id = c.id AND m.id > c.last_read_msg_id AND m.resolved_at IS NULL
+	  AND (m.priority = 'urgent' OR m.tone IN ('error', 'warning'))
+	  AND (COALESCE(m.thread_key, '') = '' OR (
+	    NOT EXISTS (SELECT 1 FROM messages n WHERE n.channel_id = m.channel_id
+	      AND n.thread_key = m.thread_key AND n.id > m.id
+	      AND (n.priority = 'urgent' OR n.tone IN ('error', 'warning')))
+	    AND COALESCE((SELECT n.tone FROM messages n WHERE n.channel_id = m.channel_id
+	      AND n.thread_key = m.thread_key AND n.id > m.id ORDER BY n.id DESC LIMIT 1), '') <> 'success'))), 0)`
+
+// levelName names an unreadLevelSQL value.
+func levelName(n int) string {
+	switch n {
+	case 2:
+		return "danger"
+	case 1:
+		return "warn"
+	}
+	return ""
 }
 
 // LastReadID returns the read marker of a channel.
@@ -93,7 +122,8 @@ func (s *Store) ChannelStates(ctx context.Context) ([]ChannelState, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+channelColumns+`, c.last_read_msg_id,
 		       COALESCE((SELECT MAX(id) FROM messages m WHERE m.channel_id = c.id), 0),
-		       (SELECT COUNT(*) FROM messages m WHERE m.channel_id = c.id AND m.id > c.last_read_msg_id)
+		       (SELECT COUNT(*) FROM messages m WHERE m.channel_id = c.id AND m.id > c.last_read_msg_id),
+		       `+unreadLevelSQL+`
 		FROM channels c ORDER BY position, slug`)
 	if err != nil {
 		return nil, err
@@ -103,12 +133,13 @@ func (s *Store) ChannelStates(ctx context.Context) ([]ChannelState, error) {
 	for rows.Next() {
 		var st ChannelState
 		var lastRead, lastMsg int64
-		var unread int
-		ch, err := scanChannel(extraScanner{rows, []any{&lastRead, &lastMsg, &unread}})
+		var unread, level int
+		ch, err := scanChannel(extraScanner{rows, []any{&lastRead, &lastMsg, &unread, &level}})
 		if err != nil {
 			return nil, err
 		}
 		st.Channel, st.LastReadID, st.LastMessageID, st.Unread = ch, lastRead, lastMsg, unread
+		st.UnreadLevel = levelName(level)
 		out = append(out, st)
 	}
 	return out, rows.Err()
@@ -228,10 +259,11 @@ func (s *Store) ResolveMessage(ctx context.Context, id int64, resolved bool) (Me
 
 // ReadState is the result of moving a read marker.
 type ReadState struct {
-	ChannelID  int64 `json:"channel_id"`
-	LastReadID int64 `json:"last_read_id"`
-	Unread     int   `json:"unread"`
-	Changed    bool  `json:"-"`
+	ChannelID   int64  `json:"channel_id"`
+	LastReadID  int64  `json:"last_read_id"`
+	Unread      int    `json:"unread"`
+	UnreadLevel string `json:"unread_level,omitempty"` // as ChannelState
+	Changed     bool   `json:"-"`
 }
 
 // MarkRead moves the read marker of a channel to lastReadID, capped at the
@@ -268,10 +300,13 @@ func markRead(ctx context.Context, tx *sql.Tx, now, channelID, lastReadID int64,
 			return ReadState{}, err
 		}
 	}
-	if err := tx.QueryRowContext(ctx,
-		"SELECT COUNT(*) FROM messages WHERE channel_id = ? AND id > ?", channelID, target).Scan(&st.Unread); err != nil {
+	var level int
+	if err := tx.QueryRowContext(ctx, `
+		SELECT (SELECT COUNT(*) FROM messages WHERE channel_id = c.id AND id > c.last_read_msg_id), `+unreadLevelSQL+`
+		FROM channels c WHERE c.id = ?`, channelID).Scan(&st.Unread, &level); err != nil {
 		return ReadState{}, err
 	}
+	st.UnreadLevel = levelName(level)
 	if st.Changed {
 		if _, err := appendEvent(ctx, tx, now, EventChannelRead, st); err != nil {
 			return ReadState{}, err
