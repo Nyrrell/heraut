@@ -123,7 +123,7 @@ async function check(p: PushPayload): Promise<PushPayload | "stale"> {
     if (isStale(message, read)) return "stale";
     if (!signal) return p;
     const channels: { id: number; name: string; slug: string }[] = cr?.ok ? (await cr.json()).channels : [];
-    return fromMessage(p, message, await language(), channels.find((c) => c.id === message.channel_id));
+    return fromMessage(p, message, channels.find((c) => c.id === message.channel_id));
   } catch {
     return p;
   }

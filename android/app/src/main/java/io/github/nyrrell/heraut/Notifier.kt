@@ -64,6 +64,18 @@ class Notifier(private val context: Context) {
         )
     }
 
+    /** A length of time, briefly: "12 min", "2 h 05", "3 d 4 h" (as the web client). */
+    private fun duration(ms: Long): String {
+        val m = ms / 60_000
+        return when {
+            m < 1 -> context.getString(R.string.duration_under_minute)
+            m < 60 -> context.getString(R.string.duration_minutes, m)
+            m < 24 * 60 -> context.getString(R.string.duration_hours, m / 60, m % 60)
+            m / 60 % 24 == 0L -> context.getString(R.string.duration_days, m / (24 * 60))
+            else -> context.getString(R.string.duration_days_hours, m / (24 * 60), m / 60 % 24)
+        }
+    }
+
     /** Shows the "notify" event of the stream (delivery.Payload). */
     fun show(server: String, p: JSONObject) {
         // The messages it supersedes (an alert, now resolved): their
@@ -77,8 +89,18 @@ class Notifier(private val context: Context) {
         val cid = p.optLong("cid")
         val level = p.optString("level", "normal")
         val channelName = p.optString("ch")
-        val title = p.optString("t").ifEmpty { channelName }
-        val body = p.optString("b")
+        val test = p.optBoolean("test")
+        val title = if (test) context.getString(R.string.push_test_title) else p.optString("t").ifEmpty { channelName }
+        // The server sends how long the resolved alert lasted; the text is
+        // written here, in the phone's language.
+        val recovered = if (p.has("om")) {
+            context.getString(R.string.push_recovered_after, duration(p.optLong("om")))
+        } else ""
+        val body = if (test) {
+            context.getString(R.string.push_test_body)
+        } else {
+            listOf(recovered, p.optString("b")).filter { it.isNotEmpty() }.joinToString("\n")
+        }
         val url = p.optString("url", "/")
         val group = "c$cid"
         val androidChannel = when (level) {

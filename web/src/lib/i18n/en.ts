@@ -592,6 +592,8 @@ export const en = {
   "error.push": "The notification service refused the sending: {error}",
   "error.invalid": "Value refused: {error}",
   "error.status": "Error {status}",
+  "push.test.title": "Test notification",
+  "push.test.body": "Notifications work on this device.",
 } satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

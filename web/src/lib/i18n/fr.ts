@@ -570,4 +570,6 @@ export const fr: Record<Key, Message> = {
   "error.push": "Le service de notification a refusé l'envoi : {error}",
   "error.invalid": "Valeur refusée : {error}",
   "error.status": "Erreur {status}",
+  "push.test.title": "Notification de test",
+  "push.test.body": "Les notifications fonctionnent sur cet appareil.",
 };

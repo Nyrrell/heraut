@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Héraut</string>
+    <string name="app_name" translatable="false">Héraut</string>
+    <!-- Notifications: texts written by the app in the phone's language
+         (the web client has the same in web/src/lib/i18n). -->
+    <string name="push_recovered_after">Recovered after %1$s</string>
+    <string name="push_test_title">Test notification</string>
+    <string name="push_test_body">Notifications work on this device.</string>
+    <string name="duration_under_minute">less than a minute</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$02d</string>
+    <string name="duration_days">%1$d d</string>
+    <string name="duration_days_hours">%1$d d %2$d h</string>
 </resources>

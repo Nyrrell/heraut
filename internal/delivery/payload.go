@@ -29,6 +29,10 @@ type Payload struct {
 	Unread  int    `json:"unread,omitempty"`
 	TS      int64  `json:"ts,omitempty"`
 	Test    bool   `json:"test,omitempty"`
+	// OutageMs: how long the alert this message resolves lasted. The
+	// device writes "Recovered after …" in its own language (content mode;
+	// in signal mode it reads it from the message).
+	OutageMs *int64 `json:"om,omitempty"`
 	// Replaces: the messages this one superseded (same thread), whose
 	// notifications the device removes. Ids only, sent in signal mode too.
 	Replaces []int64 `json:"rp,omitempty"`
@@ -73,6 +77,7 @@ func payload(m store.Message, ch store.Channel, level Level, unread int, mode st
 		title, body := summary(m)
 		p.Name, p.Title, p.Body = ch.Name, title, truncate(body, BodyMax)
 		p.URL, p.Unread, p.TS = MessageURL(ch.Slug, m.ID), unread, m.CreatedAtMs
+		p.OutageMs = m.OutageMs
 	}
 	return p
 }
@@ -97,9 +102,6 @@ func summary(m store.Message) (title, body string) {
 	if title == "" {
 		title = m.AuthorName
 	}
-	if m.OutageMs != nil {
-		body = "Rétabli après " + Duration(*m.OutageMs) + "\n" + body
-	}
 	// Keep the lines, not the blank ones nor runs of spaces.
 	var lines []string
 	for l := range strings.SplitSeq(body, "\n") {
@@ -108,25 +110,6 @@ func summary(m store.Message) (title, body string) {
 		}
 	}
 	return title, strings.Join(lines, "\n")
-}
-
-// Duration writes a length of time briefly, as the web client does
-// (web/src/lib/format.ts): "moins d'une minute", "12 min", "2 h 05", "3 j 4 h".
-func Duration(ms int64) string {
-	m := ms / 60_000
-	switch {
-	case m < 1:
-		return "moins d'une minute"
-	case m < 60:
-		return fmt.Sprintf("%d min", m)
-	case m < 24*60:
-		return fmt.Sprintf("%d h %02d", m/60, m%60)
-	}
-	d, h := m/(24*60), m/60%24
-	if h == 0 {
-		return fmt.Sprintf("%d j", d)
-	}
-	return fmt.Sprintf("%d j %d h", d, h)
 }
 
 func truncate(s string, n int) string {

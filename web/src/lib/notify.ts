@@ -19,6 +19,9 @@ export interface PushPayload {
   unread?: number;
   ts?: number;
   test?: boolean;
+  // How long the alert this message resolves lasted: the notification
+  // starts with "Recovered after …", written here in the device's language.
+  om?: number;
   // Messages superseded by this one (same thread). Web notifications are
   // one per channel (tag), so the new one already takes their place.
   rp?: number[];
@@ -50,7 +53,11 @@ export function messageURL(slug: string, id: number): string {
 export function notificationFor(p: PushPayload, lang: Lang): { title: string; options: ShowOptions } {
   const name = p.ch ?? "Héraut";
   const title = p.unread && p.unread > 1 ? `${name} (${p.unread})` : name;
-  const body = [p.t, p.b].filter((s) => s).join("\n") || translate(lang, "push.newMessage");
+  const recovered = p.om !== undefined ? translate(lang, "push.recoveredAfter", { duration: duration(lang, p.om) }) : "";
+  const text = p.test
+    ? [translate(lang, "push.test.title"), translate(lang, "push.test.body")]
+    : [p.t, recovered, p.b];
+  const body = text.filter((s) => s).join("\n") || translate(lang, "push.newMessage");
   const tag = p.cid ? `channel:${p.cid}` : p.test ? "test" : undefined;
   return {
     title,
@@ -94,11 +101,10 @@ export function isStale(m: { actions?: { done_at?: number | null }[] | null }, r
 
 // fromMessage completes a signal payload with the message fetched from
 // the server (same choices as delivery.BuildPayload).
-export function fromMessage(p: PushPayload, m: MessageLike, lang: Lang, channel?: { name: string; slug: string }): PushPayload {
+export function fromMessage(p: PushPayload, m: MessageLike, channel?: { name: string; slug: string }): PushPayload {
   const e = m.embeds?.[0];
   const title = m.title || e?.title || m.author_name || "";
-  let raw = m.content || e?.description || "";
-  if (m.outage_ms !== undefined) raw = translate(lang, "push.recoveredAfter", { duration: duration(lang, m.outage_ms) }) + "\n" + raw;
+  const raw = m.content || e?.description || "";
   const body = raw
     .split("\n")
     .map((l) => l.split(/\s+/).filter(Boolean).join(" "))
@@ -112,5 +118,6 @@ export function fromMessage(p: PushPayload, m: MessageLike, lang: Lang, channel?
     b: chars.length > BODY_MAX ? chars.slice(0, BODY_MAX - 1).join("").trim() + "…" : body,
     url: channel ? messageURL(channel.slug, m.id) : "/",
     ts: m.created_at,
+    om: m.outage_ms,
   };
 }

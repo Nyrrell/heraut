@@ -28,6 +28,9 @@ describe("notificationFor", () => {
     expect(n.title).toBe("Héraut");
     expect(n.options.body).toBe("Nouveau message");
     expect(notificationFor({ v: 1, level: "normal" }, "en").options.body).toBe("New message");
+    // The test notification is written in the device's language.
+    const test = notificationFor({ v: 1, level: "normal", test: true, ch: "Héraut", t: "Notification de test", b: "…" }, "en");
+    expect(test.options.body).toBe("Test notification\nNotifications work on this device.");
     expect(n.options.tag).toBeUndefined();
     expect(n.options.data.url).toBe("/");
   });
@@ -48,7 +51,6 @@ describe("fromMessage", () => {
     const p = fromMessage(
       { v: 1, mid: 7, cid: 2, level: "urgent" },
       { id: 7, channel_id: 2, content: "", embeds: [{ title: "Disque", description: "  plein \n\n à  95 % " + "é".repeat(300) }], created_at: 9 },
-      "fr",
       { name: "Infra", slug: "infra" },
     );
     expect(p).toMatchObject({ ch: "Infra", t: "Disque", url: "/c/infra/m/7", ts: 9, level: "urgent" });
@@ -56,13 +58,13 @@ describe("fromMessage", () => {
     expect([...p.b!].length).toBe(200);
   });
   it("says how long a resolved outage lasted", () => {
-    const p = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, title: "NAS", content: "ok", outage_ms: 12 * 60_000 }, "fr");
-    expect(p.b).toBe("Rétabli après 12 min\nok");
-    const en = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, content: "ok", outage_ms: 26 * 3_600_000 }, "en");
-    expect(en.b).toBe("Recovered after 1 d 2 h\nok");
+    const p = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, title: "NAS", content: "ok", outage_ms: 12 * 60_000 });
+    expect(p).toMatchObject({ b: "ok", om: 12 * 60_000 });
+    expect(notificationFor(p, "fr").options.body).toBe("NAS\nRétabli après 12 min\nok");
+    expect(notificationFor({ ...p, om: 26 * 3_600_000 }, "en").options.body).toBe("NAS\nRecovered after 1 d 2 h\nok");
   });
   it("works without the channel", () => {
-    expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }, "fr").url).toBe("/");
+    expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }).url).toBe("/");
   });
 });
 
