@@ -26,9 +26,9 @@ chaque appareil. L'interface existe en anglais et en français.
   avec filtres (tonalité, priorité, expéditeur, période).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
   distroless, déploiement en Quadlet Podman rootless.
-- **Authentification déléguée** à un fournisseur OIDC (Authelia, Authentik,
-  Keycloak, Pocket ID…), avec liens de connexion de secours en ligne de
-  commande.
+- **Connexion** par mot de passe, ou déléguée à un fournisseur OIDC
+  (Authelia, Authentik, Keycloak, Pocket ID…), avec liens de connexion de
+  secours en ligne de commande.
 
 Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
 
@@ -100,9 +100,10 @@ podman run -d --name heraut -p 127.0.0.1:8080:8080 \
 podman exec heraut /heraut admin login-link   # ouvre une première session
 ```
 
-Sans réglages OIDC, seuls les liens de secours (`admin login-link`)
-ouvrent une session ; ajoute un client OIDC pour te connecter depuis
-n'importe quel navigateur. Les exemples de [deploy/](deploy/) décrivent
+Pour te connecter depuis n'importe quel navigateur, définis un mot de
+passe (`admin password`, saisi dans le terminal) ou ajoute un client
+OIDC ; sans l'un ni l'autre, seuls les liens de secours
+(`admin login-link`) ouvrent une session. Les exemples de [deploy/](deploy/) décrivent
 une installation complète :
 
 | Fichier | Rôle |
@@ -134,7 +135,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
 | `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/sending-messages.fr.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
-| `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |
+| `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec, le nom par défaut d'un nouveau navigateur. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |
 | `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
 
 ### Administration
@@ -145,6 +146,7 @@ Les commandes tournent dans le conteneur, sur la même base :
 podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
 podman exec heraut /heraut admin token create backup-nas --channel backups
 podman exec heraut /heraut admin channel merge ancien nouveau --dry-run   # fusionner deux salons
+podman exec -it heraut /heraut admin password        # définit ou réinitialise le mot de passe
 podman exec heraut /heraut admin login-link          # si le fournisseur OIDC est indisponible
 podman exec heraut /heraut admin help                # toutes les commandes
 ```

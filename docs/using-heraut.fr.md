@@ -7,13 +7,26 @@ l'app Android. Les trois montrent la même interface.
 
 ## Se connecter
 
-Dans un navigateur, **Se connecter** ouvre la connexion de ton
+Dans un navigateur, on se connecte avec le mot de passe, ou avec ton
 fournisseur d'identité (OIDC : Authelia, Authentik, Keycloak, Pocket
-ID…). Le bouton le nomme (« Se connecter avec Authelia ») si
+ID…), selon ce que le serveur propose. Avec les deux, le mot de passe
+vient d'abord, puis **Se connecter avec OIDC** sous « ou » ; le bouton
+nomme le fournisseur (« Se connecter avec Authelia ») si
 l'administrateur a réglé `HERAUT_OIDC_NAME`. La session dure 90 jours,
 prolongés à chaque utilisation.
 
-Si le fournisseur est indisponible, l'administrateur peut générer un lien de
+Le mot de passe se définit, ou se réinitialise en cas d'oubli, sur le
+serveur ; il se saisit dans le terminal, jamais sur la ligne de commande.
+Le remplacer déconnecte tous les navigateurs :
+
+```sh
+heraut admin password           # --clear le retire
+```
+
+Il se change aussi dans **Réglages → Appareils** (voir
+[Appareils](#appareils)).
+
+Si le fournisseur est indisponible et qu'aucun mot de passe n'est défini, l'administrateur peut générer un lien de
 connexion de secours, valable 5 minutes et une seule fois :
 
 ```sh
@@ -393,6 +406,11 @@ activité et leur façon de recevoir les notifications.
   rien, tout de suite. Pratique pour un téléphone perdu.
 
 C'est aussi là que se télécharge et s'appaire l'app Android.
+
+Quand un mot de passe est défini, la carte **Mot de passe**, en bas, le
+change : saisir l'actuel, puis le nouveau (8 caractères au moins). Les
+autres navigateurs sont déconnectés ; celui-ci reste, comme l'app
+Android, appairée à part.
 
 ## Apparence
 

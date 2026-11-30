@@ -7,12 +7,25 @@ Android app. All three show the same interface.
 
 ## Logging in
 
-In a browser, **Log in** opens the login of your identity provider
-(OIDC: Authelia, Authentik, Keycloak, Pocket ID…). The button names it
-("Log in with Authelia") when the administrator set `HERAUT_OIDC_NAME`.
-The session lasts 90 days, extended each time it is used.
+In a browser, log in with the password, or with your identity provider
+(OIDC: Authelia, Authentik, Keycloak, Pocket ID…), depending on what the
+server offers. With both, the password comes first, then **Log in with
+OIDC** below "or"; the button names the provider ("Log in with
+Authelia") when the administrator set `HERAUT_OIDC_NAME`. The session
+lasts 90 days, extended each time it is used.
 
-If the provider is unavailable, the administrator can make a rescue login
+The password is set, or reset when forgotten, on the server; it is typed
+in the terminal, never on the command line. Replacing it logs every
+browser out:
+
+```sh
+heraut admin password           # --clear removes it
+```
+
+It can also be changed in **Settings → Devices** (see
+[Devices](#devices)).
+
+If the provider is unavailable and no password is set, the administrator can make a rescue login
 link, valid for 5 minutes and only once:
 
 ```sh
@@ -382,6 +395,11 @@ how they receive notifications.
   more, at once. Handy for a lost phone.
 
 That is also where the Android app is downloaded and paired.
+
+When a password is set, the **Password** card at the bottom changes it:
+give the current one, then the new one (8 characters at least). The
+other browsers are logged out; this one stays, and so does the Android
+app, which is paired apart.
 
 ## Appearance
 

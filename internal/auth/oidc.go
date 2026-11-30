@@ -126,7 +126,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	name := r.URL.Query().Get("device_name")
 	if name == "" {
-		name = defaultDeviceName(r.UserAgent())
+		name = defaultDeviceName(r.UserAgent(), s.language)
 	}
 	state := tokens.NewSecret("st")
 	l := pendingLogin{

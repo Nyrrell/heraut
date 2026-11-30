@@ -53,6 +53,9 @@ type Service struct {
 	// provider names the identity provider on the login pages
 	// (HERAUT_OIDC_NAME), empty when it is not given.
 	provider string
+	// language names new devices ("Browser - Android"), as the other
+	// texts heraut stores (HERAUT_LANGUAGE).
+	language lang.Lang
 	pending  *pendingLogins
 	ipLimit  *ipLimiter
 	now      func() time.Time
@@ -63,7 +66,7 @@ func New(cfg config.Config, st *store.Store, logger *slog.Logger) *Service {
 	s := &Service{
 		store: st, log: logger, publicURL: cfg.PublicURL, trusted: cfg.TrustedProxies,
 		pending: newPendingLogins(), ipLimit: newIPLimiter(time.Now), now: time.Now,
-		provider: cfg.OIDC.Name,
+		provider: cfg.OIDC.Name, language: cfg.Language,
 	}
 	if cfg.OIDC.Enabled() {
 		s.oidc = newOIDCClient(cfg.OIDC, cfg.PublicURL.String()+"/api/v1/auth/callback")
@@ -77,6 +80,8 @@ func New(cfg config.Config, st *store.Store, logger *slog.Logger) *Service {
 func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/auth/login", s.handleLogin)
 	mux.HandleFunc("GET /api/v1/auth/provider", s.handleProvider)
+	mux.HandleFunc("POST /api/v1/auth/password-login", s.handlePasswordLogin)
+	mux.Handle("PUT /api/v1/auth/password", s.Require(http.HandlerFunc(s.handleChangePassword)))
 	mux.HandleFunc("GET /api/v1/auth/callback", s.handleCallback)
 	mux.HandleFunc("GET /api/v1/auth/login-link", s.handleLoginLinkPage)
 	mux.HandleFunc("POST /api/v1/auth/login-link", s.handleLoginLink)
@@ -255,9 +260,9 @@ func (s *Service) OpenAppWebSession(ctx context.Context, deviceID int64, userAge
 
 // defaultDeviceName names a browser from its User-Agent, roughly: the
 // owner renames it later in the device list.
-func defaultDeviceName(userAgent string) string {
+func defaultDeviceName(userAgent string, l lang.Lang) string {
 	ua := strings.ToLower(userAgent)
-	browser := "Navigateur"
+	browser := l.Pick("Browser", "Navigateur")
 	for _, b := range []struct{ token, name string }{
 		{"firefox", "Firefox"}, {"edg/", "Edge"}, {"chrome", "Chrome"}, {"safari", "Safari"},
 	} {
@@ -331,10 +336,16 @@ func (s *Service) loginText(l lang.Lang) string {
 	return l.Pick("Log in with ", "Se connecter avec ") + s.provider
 }
 
-// handleProvider gives the web client the provider's name, for its login
-// button: GET /api/v1/auth/provider (no session needed).
+// handleProvider tells the web client how to log in: GET
+// /api/v1/auth/provider (no session needed). name: the OIDC provider's
+// name for its button ("" when not given); oidc: whether OIDC is
+// configured; password: whether a password is set.
 func (s *Service) handleProvider(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"name": s.provider})
+	_, hasPassword, err := s.store.PasswordHash(r.Context())
+	if err != nil {
+		s.log.Error("password", "error", err)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"name": s.provider, "oidc": s.oidc != nil, "password": hasPassword})
 }
 
 func writePage(w http.ResponseWriter, r *http.Request, status int, p page) {

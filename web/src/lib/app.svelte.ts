@@ -73,6 +73,12 @@ class App {
     await this.#bootstrap();
   }
 
+  // loggedIn starts again once the login screen opened a session.
+  async loggedIn(): Promise<void> {
+    this.phase = "loading";
+    await this.#bootstrap();
+  }
+
   // #ready runs once the session is known to be valid.
   #ready(): void {
     home.start();

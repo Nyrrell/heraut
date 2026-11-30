@@ -71,6 +71,10 @@ const usage = `usage: heraut admin <command>
 
   login-link [--device-name NAME]   one-time login URL, valid 5 minutes,
                                     for when the OIDC provider is unavailable
+  password [--clear]                set the login password, read from the
+                                    terminal (or the first line of stdin);
+                                    replacing one logs every browser out;
+                                    --clear removes it
   device list
   device revoke <id>
 
@@ -81,7 +85,7 @@ Environment: HERAUT_DATA_DIR (database location), HERAUT_PUBLIC_URL
 type Env struct {
 	DataDir   string
 	PublicURL string
-	Stdin     io.Reader // "apply -"; nil means os.Stdin
+	Stdin     io.Reader // "apply -", "password"; nil means os.Stdin
 }
 
 // errUsage reports a command line error; Run prints the usage after it.
@@ -108,7 +112,7 @@ func Run(ctx context.Context, args []string, env Env, stdout, stderr io.Writer) 
 
 func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 	switch args[0] {
-	case "login-link", "apply":
+	case "login-link", "apply", "password":
 		args = append([]string{args[0], ""}, args[1:]...)
 	case "secret":
 		return secretCmd(args[1:], env, out)
@@ -130,6 +134,7 @@ func run(ctx context.Context, args []string, env Env, out io.Writer) error {
 		"token revoke":    tokenRevoke,
 		"token delete":    tokenDelete,
 		"login-link ":     loginLink,
+		"password ":       passwordCmd,
 		"apply ":          applyCmd,
 		"device list":     deviceList,
 		"device revoke":   deviceRevoke,

@@ -26,8 +26,9 @@ interface is in English and French.
   filters (tone, priority, sender, period).
 - **A single Go binary** with the Svelte client embedded, SQLite,
   distroless OCI image, deployment as a rootless Podman Quadlet.
-- **Authentication delegated** to an OIDC provider (Authelia, Authentik,
-  Keycloak, Pocket ID…), with rescue login links on the command line.
+- **Login** with a password, or delegated to an OIDC provider (Authelia,
+  Authentik, Keycloak, Pocket ID…), with rescue login links on the
+  command line.
 
 Héraut is single-user, by design: no accounts, no chat.
 
@@ -99,8 +100,9 @@ podman run -d --name heraut -p 127.0.0.1:8080:8080 \
 podman exec heraut /heraut admin login-link   # opens a first session
 ```
 
-Without OIDC settings, only rescue links (`admin login-link`) open a
-session; add an OIDC client to log in from any browser. The examples in
+To log in from any browser, set a password (`admin password`, typed in
+the terminal) or add an OIDC client; without either, only rescue links
+(`admin login-link`) open a session. The examples in
 [deploy/](deploy/) describe a complete setup:
 
 | File | Role |
@@ -132,7 +134,7 @@ Everything goes through environment variables:
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Private networks allowed for downloading images |
 | `HERAUT_ACTION_HOSTS` | — | Hosts the [buttons of messages](docs/sending-messages.md#buttons) may call (`ha.lan:8123,nas.lan`); empty: http buttons turned off |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact given to Web Push services |
-| `HERAUT_LANGUAGE` | `en` | Language of the texts Héraut stores itself (`en` or `fr`): a button's "Done: …", the reason of a failure. The interface, login pages and notifications follow the language of each browser or phone |
+| `HERAUT_LANGUAGE` | `en` | Language of the texts Héraut stores itself (`en` or `fr`): a button's "Done: …", the reason of a failure, the default name of a new browser. The interface, login pages and notifications follow the language of each browser or phone |
 | `HERAUT_LOG_LEVEL` | `info` | Log level |
 
 ### Administration
@@ -143,6 +145,7 @@ The commands run in the container, on the same database:
 podman exec heraut /heraut admin channel create backups --name "Backups"
 podman exec heraut /heraut admin token create backup-nas --channel backups
 podman exec heraut /heraut admin channel merge old new --dry-run   # merge two channels
+podman exec -it heraut /heraut admin password        # set or reset the login password
 podman exec heraut /heraut admin login-link          # if the OIDC provider is unavailable
 podman exec heraut /heraut admin help                # all the commands
 ```

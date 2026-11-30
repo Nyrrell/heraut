@@ -39,6 +39,10 @@
     close: "M18 6 6 18M6 6l12 12",
     // A handle dragged up and down (date rail): two chevrons.
     upDown: "m7 15 5 5 5-5M7 9l5-5 5 5",
+    // Show / hide a password: an eye, struck when hidden text would show.
+    eye: "M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+    eyeOff:
+      "M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49M14.08 14.16a3 3 0 0 1-4.24-4.24M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14M2 2l20 20",
     // Search: magnifying glass.
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;

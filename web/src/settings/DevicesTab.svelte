@@ -3,7 +3,7 @@
   import ConfirmText from "../components/ConfirmText.svelte";
   // Devices: rename, revoke, and pair heraut's Android app.
   import { onMount } from "svelte";
-  import { api } from "../lib/api";
+  import { api, ApiError } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { fullDate, shortDate } from "../lib/format";
   import { deviceKindLabel, type Usage } from "../lib/settings";
@@ -11,6 +11,7 @@
   import { inApp } from "../lib/native";
   import SecretBox from "./SecretBox.svelte";
   import Icon from "../components/Icon.svelte";
+  import PasswordInput from "../components/PasswordInput.svelte";
   import { locale, t } from "../lib/i18n.svelte";
 
   let devices = $state<DeviceInfo[] | null>(null);
@@ -25,6 +26,13 @@
   let nativeApp = $state<{ version_name: string; size: number; url: string } | null>(null);
   let nativePairing = $state<{ items: Usage[]; expires: number; link: string } | null>(null);
 
+  // The login password: null until known.
+  let hasPassword = $state<boolean | null>(null);
+  let pwCurrent = $state("");
+  let pwNew = $state("");
+  let pwError = $state<string | null>(null);
+  let pwDone = $state<string | null>(null);
+
   const active = $derived((devices ?? []).filter((d) => !d.revoked_at));
   const revoked = $derived((devices ?? []).filter((d) => d.revoked_at));
 
@@ -37,6 +45,10 @@
   }
   onMount(() => {
     void load();
+    api.provider().then(
+      (p) => (hasPassword = p.password),
+      () => (hasPassword = null),
+    );
     api.nativeApp().then(
       (a) => (nativeApp = a),
       () => (nativeApp = null), // 404: this server offers no app
@@ -86,6 +98,24 @@
       error = null;
     } catch (err) {
       error = app.failed(err);
+    }
+  }
+
+  async function changePassword(e: SubmitEvent) {
+    e.preventDefault();
+    pwDone = null;
+    if ([...pwNew].length < 8) {
+      pwError = t("password.short");
+      return;
+    }
+    try {
+      const res = await api.changePassword(pwCurrent, pwNew);
+      pwCurrent = pwNew = "";
+      pwError = null;
+      pwDone = t("password.changed", { count: res.sessions_closed });
+      await load();
+    } catch (err) {
+      pwError = err instanceof ApiError && err.code === "wrong_password" ? t("password.wrong") : app.failed(err);
     }
   }
 
@@ -207,6 +237,24 @@
 </section>
 {/if}
 
+{#if hasPassword !== null}
+<section>
+  <h2>{t("password.title")}</h2>
+  {#if hasPassword}
+    <p class="hint-text">{t("password.hint")}</p>
+    {#if pwError}<p class="form-error" role="alert">{pwError}</p>{/if}
+    {#if pwDone}<p class="hint-text ok" role="status">{pwDone}</p>{/if}
+    <form class="password" onsubmit={changePassword}>
+      <PasswordInput bind:value={pwCurrent} label={t("password.current")} />
+      <PasswordInput bind:value={pwNew} label={t("password.new")} autocomplete="new-password" />
+      <div><button class="btn primary" type="submit">{t("password.change")}</button></div>
+    </form>
+  {:else}
+    <p class="hint-text">{t("password.none")} <code>heraut admin password</code></p>
+  {/if}
+</section>
+{/if}
+
 <style>
   /* As the revoked tokens' toggle (TokensTab). */
   .toggle {
@@ -265,6 +313,15 @@
   .meta {
     font-size: 0.8rem;
     color: var(--text-muted);
+  }
+  .password {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 22rem;
+  }
+  .ok {
+    color: var(--ok);
   }
   .rename,
   .pair {

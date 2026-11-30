@@ -68,8 +68,13 @@ async function request<T>(method: string, path: string, body?: unknown, raw = fa
 
 export const api = {
   bootstrap: () => request<Bootstrap>("GET", "/api/v1/bootstrap"),
-  // The identity provider's name for the login button (HERAUT_OIDC_NAME), "" when not set.
-  provider: () => request<{ name: string }>("GET", "/api/v1/auth/provider"),
+  // How to log in: the OIDC provider's name for its button
+  // (HERAUT_OIDC_NAME, "" when not set), whether OIDC is configured, and
+  // whether a password is set.
+  provider: () => request<{ name: string; oidc: boolean; password: boolean }>("GET", "/api/v1/auth/provider"),
+  passwordLogin: (password: string) => request<void>("POST", "/api/v1/auth/password-login", { password }),
+  changePassword: (current: string, next: string) =>
+    request<{ sessions_closed: number }>("PUT", "/api/v1/auth/password", { current, new: next }),
 
   messages: (channelId: number, page: { before?: number; after?: number; limit?: number } = {}) => {
     const q = new URLSearchParams();

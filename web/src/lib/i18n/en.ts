@@ -595,6 +595,22 @@ export const en = {
   "error.status": "Error {status}",
   "push.test.title": "Test notification",
   "push.test.body": "Notifications work on this device.",
+  "login.password": "Password",
+  "login.or": "or",
+  "login.withOidc": "Log in with OIDC",
+  "login.wrongPassword": "Wrong password.",
+  "login.tooMany": "Too many attempts, try again in a minute.",
+  "password.show": "Show the password",
+  "password.hide": "Hide the password",
+  "password.title": "Password",
+  "password.hint": "Logs in without the identity provider. Changing it logs out the other browsers; the Android app stays paired.",
+  "password.none": "No password is set. Set one on the server with:",
+  "password.current": "Current password",
+  "password.new": "New password",
+  "password.change": "Change",
+  "password.wrong": "The current password is wrong.",
+  "password.short": "The new password must have 8 characters at least.",
+  "password.changed": { one: "Password changed; {count} other browser logged out.", other: "Password changed; {count} other browsers logged out." },
 } satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

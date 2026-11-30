@@ -2,13 +2,14 @@
   import { onMount } from "svelte";
   import { app } from "./lib/app.svelte";
   import { channelBySlug, threads, totalUnread } from "./lib/model";
-  import { api, LOGIN_URL } from "./lib/api";
+  import { api, ApiError, LOGIN_URL } from "./lib/api";
   import { inApp } from "./lib/native";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
   import Icon from "./components/Icon.svelte";
+  import PasswordInput from "./components/PasswordInput.svelte";
   import IconGlyph from "./components/IconGlyph.svelte";
   import MessageItem from "./components/MessageItem.svelte";
   import Home from "./components/Home.svelte";
@@ -17,16 +18,47 @@
   import { cssColor } from "./lib/format";
   import { t } from "./lib/i18n.svelte";
 
-  // The login button names the identity provider when the server gives
-  // its name ("Log in with Authelia"), else it just says "Log in".
-  let provider = $state("");
+  // How to log in. With a password set, its form comes first and OIDC
+  // second. The OIDC button names the identity provider when the server
+  // gives its name ("Log in with Authelia"); unnamed, it says "Log in",
+  // or "Log in with OIDC" under the form. Until the server answers (or if
+  // it does not), the OIDC button alone, as before passwords.
+  let login = $state({ name: "", oidc: true, password: false });
+  let pw = $state("");
+  let pwError = $state("");
+  let pwBusy = $state(false);
   $effect(() => {
     if (app.phase !== "login" || inApp) return;
     api
       .provider()
-      .then((p) => (provider = p.name))
+      .then((p) => (login = p))
       .catch(() => {});
   });
+  const oidcLabel = $derived(
+    login.name ? t("login.with", { provider: login.name }) : login.password ? t("login.withOidc") : t("login.do"),
+  );
+
+  async function passwordLogin(e: SubmitEvent): Promise<void> {
+    e.preventDefault();
+    pwBusy = true;
+    try {
+      await api.passwordLogin(pw);
+      pw = "";
+      pwError = "";
+      await app.loggedIn();
+    } catch (err) {
+      pwError =
+        err instanceof ApiError && err.code === "wrong_password"
+          ? t("login.wrongPassword")
+          : err instanceof ApiError && err.code === "too_many_attempts"
+            ? t("login.tooMany")
+            : err instanceof Error
+              ? err.message
+              : String(err);
+    } finally {
+      pwBusy = false;
+    }
+  }
 
   onMount(() => {
     void app.start();
@@ -88,7 +120,19 @@
         <button class="button" onclick={() => window.HerautApp?.openSettings()}>{t("login.appSettings")}</button>
       {:else}
         <p class="muted">{t("login.noSession")}</p>
-        <a class="button" href={LOGIN_URL}>{provider ? t("login.with", { provider }) : t("login.do")}</a>
+        {#if login.password}
+          <form class="pw-login" onsubmit={passwordLogin}>
+            <PasswordInput bind:value={pw} label={t("login.password")} autofocus />
+            {#if pwError}<p class="form-error" role="alert">{pwError}</p>{/if}
+            <button class="button" type="submit" disabled={pwBusy}>{t("login.do")}</button>
+          </form>
+          {#if login.oidc}
+            <div class="or"><span>{t("login.or")}</span></div>
+            <a class="button secondary" href={LOGIN_URL}>{oidcLabel}</a>
+          {/if}
+        {:else}
+          <a class="button" href={LOGIN_URL}>{oidcLabel}</a>
+        {/if}
       {/if}
     </div>
   </div>
@@ -267,6 +311,38 @@
   .button:hover {
     text-decoration: none;
     filter: brightness(1.1);
+  }
+  .button.secondary {
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-weight: 500;
+  }
+  .pw-login {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    text-align: left;
+  }
+  .pw-login .button {
+    margin-top: 0.25rem;
+  }
+  .pw-login .form-error {
+    margin: 0;
+  }
+  .or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .or::before,
+  .or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--border);
   }
 
   .peek-pane {

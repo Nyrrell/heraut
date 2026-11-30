@@ -4,6 +4,7 @@
 # Administration runs inside the container, on the same database:
 #   podman exec heraut /heraut admin channel create backups --name "Backups"
 #   podman exec heraut /heraut admin token create backup-nas --channel backups
+#   podman exec -it heraut /heraut admin password     (login password)
 #   podman exec heraut /heraut admin login-link       (if the OIDC provider is down)
 
 [Unit]
@@ -37,7 +38,8 @@ Environment=HERAUT_LOG_LEVEL=info
 #Environment=HERAUT_VAPID_CONTACT=mailto:push@example.org
 
 # Login through an OpenID Connect provider (Authelia, Authentik, Keycloak,
-# Pocket ID…). Without these settings, only rescue links
+# Pocket ID…), besides or instead of a password (heraut admin password).
+# Without either, only rescue links
 # (podman exec heraut /heraut admin login-link) can open a session.
 Environment=HERAUT_OIDC_ISSUER=https://auth.example.org
 Environment=HERAUT_OIDC_CLIENT_ID=heraut

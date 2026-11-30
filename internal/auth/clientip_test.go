@@ -5,6 +5,8 @@ import (
 	"net/netip"
 	"testing"
 	"time"
+
+	"github.com/nyrrell/heraut/internal/lang"
 )
 
 func TestClientIP(t *testing.T) {
@@ -60,10 +62,13 @@ func TestDefaultDeviceName(t *testing.T) {
 	for ua, want := range map[string]string{
 		"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0":                        "Firefox - Linux",
 		"Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36": "Chrome - Android",
-		"curl/8.0": "Navigateur",
+		"curl/8.0": "Browser",
 	} {
-		if got := defaultDeviceName(ua); got != want {
+		if got := defaultDeviceName(ua, lang.EN); got != want {
 			t.Errorf("defaultDeviceName(%q) = %q, want %q", ua, got, want)
 		}
+	}
+	if got := defaultDeviceName("curl/8.0", lang.FR); got != "Navigateur" {
+		t.Errorf("French default name = %q", got)
 	}
 }

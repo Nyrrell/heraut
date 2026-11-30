@@ -136,7 +136,7 @@ func (s *Service) handleLoginLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name == "" {
-		name = defaultDeviceName(r.UserAgent())
+		name = defaultDeviceName(r.UserAgent(), s.language)
 	}
 	dev, err := s.openWebSession(w, r, name, "")
 	if err != nil {
