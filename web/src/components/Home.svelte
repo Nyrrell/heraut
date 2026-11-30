@@ -9,6 +9,8 @@
   import { duration } from "../lib/format";
   import { home } from "../lib/home.svelte";
   import { quietText, severity, summary } from "../lib/home";
+  import { t } from "../lib/i18n.svelte";
+  import { dateFormat } from "../lib/format";
   import { channelById, effectiveMode, levelLabel } from "../lib/model";
   import { channelPath } from "../lib/router";
   import type { ChannelState, Message, Quiet } from "../lib/types";
@@ -33,15 +35,15 @@
   function when(ms: number): string {
     const d = new Date(ms);
     const now = new Date();
-    const hm = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const hm = dateFormat({ hour: "2-digit", minute: "2-digit" }).format(d);
     if (d.toDateString() === now.toDateString()) return hm;
     const y = new Date(now);
     y.setDate(now.getDate() - 1);
-    if (d.toDateString() === y.toDateString()) return "hier " + hm;
-    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    if (d.toDateString() === y.toDateString()) return t("home.yesterday", { time: hm });
+    return dateFormat({ day: "numeric", month: "short" }).format(d);
   }
 
-  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const today = $derived(dateFormat({ weekday: "long", day: "numeric", month: "long" }).format(new Date()));
 
   function messagePath(m: Message): string {
     const ch = chan(m.channel_id);
@@ -74,23 +76,23 @@
 
 <div class="home">
   <header>
-    <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons">
+    <button class="back" onclick={() => app.go(null)} aria-label={t("settings.back")}>
       <Icon name="back" size={22} />
     </button>
-    <h1>Accueil</h1>
+    <h1>{t("sidebar.home")}</h1>
     <span class="date">{today}</span>
   </header>
 
   <div class="content">
     {#if !data}
-      <p class="muted">Chargement…</p>
+      <p class="muted">{t("common.loading")}</p>
     {:else}
       <div class="top">
         <section>
-          <h2>Salons silencieux</h2>
+          <h2>{t("home.quiet.title")}</h2>
           {#if ignoreError}<p class="form-error" role="alert">{ignoreError}</p>{/if}
           {#if quiet.length === 0}
-            <p class="calm">Rien en retard : tout arrive à son rythme.</p>
+            <p class="calm">{t("home.quiet.none")}</p>
           {:else}
             <ul class="card">
               {#each quiet as q (q.channel_id + "/" + (q.thread_key ?? ""))}
@@ -107,8 +109,8 @@
                   <button
                     class="link-btn"
                     onclick={() => ignore(q)}
-                    title="Ne plus surveiller {q.thread_key ? 'ce fil' : 'ce salon'} (se rétablit dans les réglages du salon)"
-                    >Ignorer</button
+                    title={t(q.thread_key ? "home.quiet.ignore.thread" : "home.quiet.ignore.channel")}
+                    >{t("home.quiet.ignore")}</button
                   >
                 </li>
               {/each}
@@ -117,9 +119,9 @@
         </section>
 
         <section>
-          <h2>Problèmes récents <span class="sub">24 h</span></h2>
+          <h2>{t("home.problems.title")} <span class="sub">24 h</span></h2>
           {#if open.length === 0}
-            <p class="calm">Rien en cours.</p>
+            <p class="calm">{t("home.problems.none")}</p>
           {:else}
             <ul class="card">
               {#each open as p (p.message.id)}
@@ -131,8 +133,8 @@
                     <span class="title">{summary(p.message)}</span>
                     <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
                   </a>
-                  <button class="btn small ok-outline resolve" onclick={() => resolve(p.message.id, true)} title="Marquer comme résolu"
-                    ><Icon name="check" size={14} />Marquer résolu</button
+                  <button class="btn small ok-outline resolve" onclick={() => resolve(p.message.id, true)} title={t("home.resolve.title")}
+                    ><Icon name="check" size={14} />{t("home.resolve")}</button
                   >
                 </li>
               {/each}
@@ -141,7 +143,7 @@
           {#if resolved.length > 0}
             <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
               <span class="check" aria-hidden="true"><Icon name="check" size={14} /></span>
-              {resolved.length} incident{resolved.length > 1 ? "s" : ""} résolu{resolved.length > 1 ? "s" : ""}
+              {t("home.resolved.count", { count: resolved.length })}
               <span class="chevron" class:open={showResolved}><Icon name="chevron" size={14} /></span>
             </button>
             {#if showResolved}
@@ -153,15 +155,17 @@
                     <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                       <span class="title">{summary(p.message)}</span>
                       <span class="meta"
-                        ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)}{p.manual
-                          ? ` · résolu à la main${p.outage_ms != null ? ` après ${duration(p.outage_ms)}` : ""}`
+                        ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {p.manual
+                          ? p.outage_ms != null
+                            ? t("home.resolved.manualAfter", { duration: duration(p.outage_ms) })
+                            : t("home.resolved.manual")
                           : p.outage_ms != null
-                            ? ` · rétabli après ${duration(p.outage_ms)}`
-                            : " · résolu"}</span
+                            ? t("home.resolved.recovered", { duration: duration(p.outage_ms) })
+                            : t("home.resolved.plain")}</span
                       >
                     </a>
                     {#if p.manual}
-                      <button class="link-btn" onclick={() => resolve(p.message.id, false)}>Rouvrir</button>
+                      <button class="link-btn" onclick={() => resolve(p.message.id, false)}>{t("home.reopen")}</button>
                     {/if}
                   </li>
                 {/each}
@@ -173,14 +177,14 @@
 
       <section>
         <h2>
-          À lire
-          {#if unreadTotal > 0}<span class="sub">{unreadTotal} message{unreadTotal > 1 ? "s" : ""}</span>{/if}
+          {t("home.unread.title")}
+          {#if unreadTotal > 0}<span class="sub">{t("home.unread.messages", { count: unreadTotal })}</span>{/if}
           {#if unread.length > 1}
-            <button class="link-btn right" onclick={() => app.readAll()}>Tout marquer comme lu</button>
+            <button class="link-btn right" onclick={() => app.readAll()}>{t("sidebar.markAllRead")}</button>
           {/if}
         </h2>
         {#if unread.length === 0}
-          <p class="calm">Tout est lu.</p>
+          <p class="calm">{t("home.unread.none")}</p>
         {:else}
           <div class="groups">
             {#each unread as g (g.channel_id)}
@@ -190,10 +194,10 @@
                   <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span><strong>{ch.name}</strong>
                   </a>
-                  <span class="badge {ch.unread_level ?? ''}" aria-label="{ch.unread} non lus{levelLabel(ch.unread_level)}"
+                  <span class="badge {ch.unread_level ?? ''}" aria-label={t("badge.unread", { count: ch.unread }) + levelLabel(ch.unread_level)}
                     >{ch.unread}</span
                   >
-                  <button class="link-btn right" onclick={() => readAll(ch)}>Marquer comme lu</button>
+                  <button class="link-btn right" onclick={() => readAll(ch)}>{t("sidebar.menu.markRead")}</button>
                 </div>
                 <ul>
                   {#each g.messages as m (m.id)}
@@ -201,14 +205,14 @@
                       <a class="msg" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
                         <time datetime={new Date(m.created_at).toISOString()}>{when(m.created_at)}</time>
                         <span class="title">{summary(m)}</span>
-                        {#if m.priority === "urgent"}<span class="pill danger">Urgent</span>{/if}
+                        {#if m.priority === "urgent"}<span class="pill danger">{t("common.urgent")}</span>{/if}
                       </a>
                     </li>
                   {/each}
                 </ul>
                 {#if ch.unread > g.messages.length}
                   <a class="more" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}
-                    >Ouvrir le salon ({ch.unread - g.messages.length} autre{ch.unread - g.messages.length > 1 ? "s" : ""})<Icon name="forward" size={14} /></a
+                    >{t("home.openChannel", { count: ch.unread - g.messages.length })}<Icon name="forward" size={14} /></a
                   >
                 {/if}
               </div>

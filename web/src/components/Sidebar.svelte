@@ -2,6 +2,7 @@
   import IconGlyph from "./IconGlyph.svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
+  import { t } from "../lib/i18n.svelte";
   import { cssColor } from "../lib/format";
   import { channelPath, HOME_PATH, settingsPath } from "../lib/router";
   import { home } from "../lib/home.svelte";
@@ -276,7 +277,7 @@
   let menu = $state<{ x: number; y: number; items: MenuItem[]; sheet?: boolean; title?: string } | null>(null);
   let dialog = $state<MenuDialogKind | null>(null);
 
-  function openMenu(e: MouseEvent, items: MenuItem[], title = "Salons"): void {
+  function openMenu(e: MouseEvent, items: MenuItem[], title = t("sidebar.channels")): void {
     e.stopPropagation();
     // A long press (touch) is handled by the touch events: no system menu.
     if (pending?.touch || drag) {
@@ -292,22 +293,21 @@
     menu = { x: e.clientX, y: e.clientY, items };
   }
 
-  const FROM_FILE = "Déclaré dans un fichier : il se supprime en le retirant de ce fichier";
 
   function channelMenu(ch: ChannelState): MenuItem[] {
     return [
-      { label: "Modifier le salon", icon: "edit", action: () => (dialog = { kind: "channel-edit", ch }) },
+      { label: t("sidebar.menu.editChannel"), icon: "edit", action: () => (dialog = { kind: "channel-edit", ch }) },
       {
-        label: "Marquer comme lu",
+        label: t("sidebar.menu.markRead"),
         icon: "readAll",
-        disabled: ch.last_message_id <= ch.last_read_id && "Aucun message non lu",
+        disabled: ch.last_message_id <= ch.last_read_id && t("sidebar.menu.noUnread"),
         action: () => void app.markRead(ch),
       },
       {
-        label: "Supprimer le salon",
+        label: t("sidebar.menu.deleteChannel"),
         icon: "trash",
         danger: true,
-        disabled: ch.managed && FROM_FILE,
+        disabled: ch.managed && t("sidebar.menu.channelFromFile"),
         action: () => (dialog = { kind: "channel-delete", ch }),
       },
     ];
@@ -315,22 +315,22 @@
 
   function categoryMenu(cat: Category): MenuItem[] {
     return [
-      { label: "Modifier la catégorie", icon: "edit", action: () => (dialog = { kind: "category-edit", cat }) },
-      { label: "Nouveau salon ici", icon: "plus", action: () => (dialog = { kind: "channel-new", category: cat.id }) },
+      { label: t("sidebar.menu.editCategory"), icon: "edit", action: () => (dialog = { kind: "category-edit", cat }) },
+      { label: t("sidebar.menu.newChannelHere"), icon: "plus", action: () => (dialog = { kind: "channel-new", category: cat.id }) },
       {
-        label: "Supprimer la catégorie",
+        label: t("sidebar.menu.deleteCategory"),
         icon: "trash",
         danger: true,
-        disabled: cat.managed && "Déclarée dans un fichier : elle se supprime en la retirant de ce fichier",
+        disabled: cat.managed && t("sidebar.menu.categoryFromFile"),
         action: () => (dialog = { kind: "category-delete", cat }),
       },
     ];
   }
 
-  const emptyMenu: MenuItem[] = [
-    { label: "Nouveau salon", icon: "plus", action: () => (dialog = { kind: "channel-new", category: null }) },
-    { label: "Nouvelle catégorie", icon: "folder", action: () => (dialog = { kind: "category-new" }) },
-  ];
+  const emptyMenu = $derived<MenuItem[]>([
+    { label: t("sidebar.menu.newChannel"), icon: "plus", action: () => (dialog = { kind: "channel-new", category: null }) },
+    { label: t("sidebar.menu.newCategory"), icon: "folder", action: () => (dialog = { kind: "category-new" }) },
+  ]);
 
   // The "+" of a category: a new channel in it (not after a drag).
   function addTo(e: MouseEvent, id: number): void {
@@ -385,12 +385,12 @@
     app.navigate(path);
   }
 
-  const linkLabel = { live: "Temps réel connecté", connecting: "Connexion…", offline: "Hors ligne, nouvel essai bientôt" };
+  const linkLabel = $derived({ live: t("sidebar.link.live"), connecting: t("sidebar.link.connecting"), offline: t("sidebar.link.offline") });
 </script>
 
 <nav
   class="sidebar"
-  aria-label="Salons"
+  aria-label={t("sidebar.channels")}
   use:swipe={{
     dir: -1,
     enabled: () => !app.current && !app.route.settings && !!app.lastPath && !drag,
@@ -402,19 +402,19 @@
   }}
 >
   <header>
-    <a class="brand" href="/" onclick={(e) => goHome(e, "/")} title="Accueil"
+    <a class="brand" href="/" onclick={(e) => goHome(e, "/")} title={t("sidebar.home")}
       ><img src="/favicon.svg" alt="" width="22" height="22" />Héraut</a
     >
     <span class="link {app.link}" title={linkLabel[app.link]}><span class="sr-only">{linkLabel[app.link]}</span></span>
-    <button class="tool search" onclick={() => (app.searchOpen = true)} title="Rechercher (Ctrl+K)" aria-label="Rechercher">
+    <button class="tool search" onclick={() => (app.searchOpen = true)} title={t("sidebar.search.title")} aria-label={t("sidebar.search")}>
       <Icon name="search" />
     </button>
     <button
       class="tool"
       onclick={() => app.readAll()}
       disabled={unread === 0}
-      title="Tout marquer comme lu"
-      aria-label="Tout marquer comme lu"
+      title={t("sidebar.markAllRead")}
+      aria-label={t("sidebar.markAllRead")}
     >
       <Icon name="readAll" />
     </button>
@@ -436,26 +436,26 @@
       aria-current={homeShown ? "page" : undefined}
     >
       <span class="summary-body">
-        <span class="summary-title">Aperçu</span>
+        <span class="summary-title">{t("summary.title")}</span>
         <span class="chips">
           {#if summary.errors > 0}
             <span class="chip danger"
-              ><span class="chip-dot"></span>{summary.errors} erreur{summary.errors > 1 ? "s" : ""}</span
+              ><span class="chip-dot"></span>{t("summary.errors", { count: summary.errors })}</span
             >
           {/if}
           {#if summary.warnings > 0}
             <span class="chip warn"
-              ><span class="chip-dot"></span>{summary.warnings} avertissement{summary.warnings > 1 ? "s" : ""}</span
+              ><span class="chip-dot"></span>{t("summary.warnings", { count: summary.warnings })}</span
             >
           {/if}
           {#if summary.quiet > 0}
-            <span class="chip quiet"><span class="chip-dot"></span>{summary.quiet} silencieux</span>
+            <span class="chip quiet"><span class="chip-dot"></span>{t("summary.quiet", { count: summary.quiet })}</span>
           {/if}
           {#if unread > 0}
-            <span class="chip">{unread} non lu{unread > 1 ? "s" : ""}</span>
+            <span class="chip">{t("summary.unread", { count: unread })}</span>
           {/if}
           {#if summary.errors + summary.warnings + summary.quiet === 0 && unread === 0}
-            <span class="chip calm">Tout va bien</span>
+            <span class="chip calm">{t("summary.allGood")}</span>
           {/if}
         </span>
       </span>
@@ -486,8 +486,8 @@
           <button
             class="cat-add"
             onclick={(e) => addTo(e, id)}
-            title="Nouveau salon dans {cat.name}"
-            aria-label="Nouveau salon dans {cat.name}"
+            title={t("sidebar.newChannelIn", { name: cat.name })}
+            aria-label={t("sidebar.newChannelIn", { name: cat.name })}
           >
             <Icon name="plus" size={15} />
           </button>
@@ -523,10 +523,10 @@
             <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
             <span class="name">{ch.name}</span>
             <!-- The same icons as a thread's modes. -->
-            {#if mode === "silent"}<span class="mode" title="Notifications silencieuses"><Icon name="bellMinus" size={14} /></span>{/if}
-            {#if mode === "mute"}<span class="mode" title="Muet"><Icon name="bellOff" size={14} /></span>{/if}
+            {#if mode === "silent"}<span class="mode" title={t("sidebar.mode.silent")}><Icon name="bellMinus" size={14} /></span>{/if}
+            {#if mode === "mute"}<span class="mode" title={t("sidebar.mode.mute")}><Icon name="bellOff" size={14} /></span>{/if}
             {#if ch.unread > 0 && mode !== "mute"}
-              <span class="badge {ch.unread_level ?? ''}" aria-label="{ch.unread} non lus{levelLabel(ch.unread_level)}"
+              <span class="badge {ch.unread_level ?? ''}" aria-label={t("badge.unread", { count: ch.unread }) + levelLabel(ch.unread_level)}
                 >{ch.unread > 99 ? "99+" : ch.unread}</span
               >
             {/if}
@@ -537,7 +537,7 @@
     {#if catDrop !== null && catDrop === top.length}<div class="cat-drop-end" aria-hidden="true"></div>{/if}
     <!-- While a channel moves: after the list, out of any category. -->
     {#if drag?.ch}
-      <div class="loose-end" class:drop-into={drop?.top && drop.end} data-drop-end>Hors catégorie</div>
+      <div class="loose-end" class:drop-into={drop?.top && drop.end} data-drop-end>{t("sidebar.noCategory")}</div>
     {/if}
   </div>
 
@@ -554,14 +554,14 @@
   {/if}
 
   <footer class:confirming={confirmLogout}>
-    <span class="device" title="Cet appareil">{app.state.device?.name}</span>
+    <span class="device" title={t("sidebar.thisDevice")}>{app.state.device?.name}</span>
     <a
       class="tool"
       class:active={!!app.route.settings}
       href={settingsPath("channels")}
       onclick={openSettings}
-      title="Réglages : salons, tokens, appareils et notifications"
-      aria-label="Réglages"
+      title={t("sidebar.settings.title")}
+      aria-label={t("sidebar.settings")}
     >
       <Icon name="settings" />
     </a>
@@ -570,19 +570,19 @@
     <button
       class="tool logout"
       onclick={() => (confirmLogout = !confirmLogout)}
-      title="Déconnexion (ferme la session de cet appareil)"
-      aria-label="Déconnexion"
+      title={t("sidebar.logout.title")}
+      aria-label={t("sidebar.logout")}
       aria-expanded={confirmLogout}
     >
       <Icon name="logout" />
     </button>
     {#if confirmLogout}
-      <div class="confirm" role="dialog" aria-label="Confirmer la déconnexion">
-        <p>Fermer la session de cet appareil ?</p>
+      <div class="confirm" role="dialog" aria-label={t("sidebar.logout.confirmLabel")}>
+        <p>{t("sidebar.logout.confirm")}</p>
         <div class="confirm-actions">
-          <button class="cancel" onclick={() => (confirmLogout = false)}>Annuler</button>
+          <button class="cancel" onclick={() => (confirmLogout = false)}>{t("common.cancel")}</button>
           <!-- svelte-ignore a11y_autofocus -->
-          <button class="danger" onclick={() => app.logout()} autofocus>Se déconnecter</button>
+          <button class="danger" onclick={() => app.logout()} autofocus>{t("sidebar.logout.do")}</button>
         </div>
       </div>
     {/if}

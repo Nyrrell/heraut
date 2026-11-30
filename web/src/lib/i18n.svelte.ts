@@ -113,6 +113,14 @@ export function t(key: Key, params?: Params): string {
   return translate(i18n.lang, key, params);
 }
 
+// tParts splits the text of key around the parameter `at`, for a template
+// that styles it (<strong>{name}</strong>): [before, after].
+export function tParts(key: Key, at: string, params?: Params): [string, string] {
+  const mark = "\u0000";
+  const [before, after = ""] = t(key, { ...params, [at]: mark }).split(mark);
+  return [before, after];
+}
+
 // locale is the locale for dates and numbers (Intl).
 export function locale(): string {
   if (i18n.lang === "fr") return "fr-FR";

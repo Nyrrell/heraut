@@ -2,6 +2,7 @@
 // plain object so they can be tested without a browser; the app wraps the
 // object in Svelte's $state.
 
+import { t } from "./i18n.svelte";
 import type { Bootstrap, Category, ChannelState, Device, HerautEvent, Message, Mode, ReadState, ThreadMode, UnreadLevel } from "./types";
 
 export interface ChannelMessages {
@@ -338,7 +339,7 @@ export function outage(item: ThreadItem): number | null {
 
 // levelLabel completes a badge's spoken text with its colour's meaning.
 export function levelLabel(level: UnreadLevel | undefined): string {
-  if (level === "danger") return ", dont au moins une erreur";
-  if (level === "warn") return ", dont au moins un avertissement";
+  if (level === "danger") return t("badge.level.danger");
+  if (level === "warn") return t("badge.level.warn");
   return "";
 }

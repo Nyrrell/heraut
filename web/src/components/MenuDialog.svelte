@@ -19,6 +19,7 @@
   import type { ChannelFields } from "../lib/types";
   import ChannelForm from "../settings/ChannelForm.svelte";
   import Modal from "./Modal.svelte";
+  import { t, tParts } from "../lib/i18n.svelte";
 
   let { dialog, close }: { dialog: MenuDialogKind; close: () => void } = $props();
 
@@ -28,17 +29,17 @@
   const title = $derived.by(() => {
     switch (dialog.kind) {
       case "channel-new":
-        return "Nouveau salon";
+        return t("sidebar.menu.newChannel");
       case "channel-edit":
-        return `Modifier « ${dialog.ch.name} »`;
+        return t("dialog.edit", { name: dialog.ch.name });
       case "channel-delete":
-        return "Supprimer le salon";
+        return t("sidebar.menu.deleteChannel");
       case "category-new":
-        return "Nouvelle catégorie";
+        return t("sidebar.menu.newCategory");
       case "category-edit":
-        return `Modifier « ${dialog.cat.name} »`;
+        return t("dialog.edit", { name: dialog.cat.name });
       case "category-delete":
-        return "Supprimer la catégorie";
+        return t("sidebar.menu.deleteCategory");
     }
   });
 
@@ -114,11 +115,11 @@
     <form class="cat-form" onsubmit={saveCategory}>
       <div class="row">
         <div class="icon-field">
-          <span>Icône</span>
+          <span>{t("common.icon")}</span>
           <IconPicker bind:value={catIcon} fallback="" compact />
         </div>
         <label class="grow">
-          <span>Nom</span>
+          <span>{t("common.name")}</span>
           <!-- svelte-ignore a11y_autofocus -->
           <input
             bind:value={catName}
@@ -126,35 +127,35 @@
             required
             autofocus={!managed}
             disabled={managed}
-            title={managed ? "Déclarée dans un fichier : son nom se modifie dans ce fichier" : undefined}
+            title={managed ? t("dialog.category.nameFromFile") : undefined}
           />
         </label>
       </div>
       {#if managed}
-        <p class="hint-text">Déclarée dans un fichier : son nom se modifie dans ce fichier ; son icône reste libre.</p>
+        <p class="hint-text">{t("dialog.category.fromFileHint")}</p>
       {/if}
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}
       <div class="actions-row end">
-        <button class="btn ghost" type="button" onclick={close}>Annuler</button>
+        <button class="btn ghost" type="button" onclick={close}>{t("common.cancel")}</button>
         <button class="btn primary" type="submit" disabled={busy}>
-          {dialog.kind === "category-new" ? "Créer" : "Enregistrer"}
+          {dialog.kind === "category-new" ? t("common.create") : t("common.save")}
         </button>
       </div>
     </form>
   {:else}
     <p>
       {#if dialog.kind === "channel-delete"}
-        Supprimer le salon <strong>{dialog.ch.name}</strong> et tous ses messages ? Les tokens qui y envoient ne pourront
-        plus le faire.
+        {@const [before, after] = tParts("dialog.channel.deleteConfirm", "name")}
+        {before}<strong>{dialog.ch.name}</strong>{after}
       {:else}
-        Supprimer la catégorie <strong>{dialog.cat.name}</strong> ? Ses {count(dialog.cat.id)} salon(s) sont gardés, sans
-        catégorie.
+        {@const [before, after] = tParts("dialog.category.deleteConfirm", "name", { count: count(dialog.cat.id) })}
+        {before}<strong>{dialog.cat.name}</strong>{after}
       {/if}
     </p>
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <div class="actions-row end">
-      <button class="btn ghost" onclick={close}>Annuler</button>
-      <button class="btn danger" onclick={remove} disabled={busy}>Supprimer</button>
+      <button class="btn ghost" onclick={close}>{t("common.cancel")}</button>
+      <button class="btn danger" onclick={remove} disabled={busy}>{t("common.delete")}</button>
     </div>
   {/if}
 </Modal>
