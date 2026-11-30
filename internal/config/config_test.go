@@ -33,6 +33,9 @@ func TestLoadDefaults(t *testing.T) {
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("TrustedProxies = %v, want none", cfg.TrustedProxies)
 	}
+	if cfg.OIDC.Name != "" {
+		t.Errorf("OIDC.Name = %q, want empty", cfg.OIDC.Name)
+	}
 	if cfg.Language != "en" {
 		t.Errorf("Language = %q, want en", cfg.Language)
 	}

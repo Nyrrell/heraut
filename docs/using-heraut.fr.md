@@ -7,17 +7,20 @@ l'app Android. Les trois montrent la même interface.
 
 ## Se connecter
 
-Dans un navigateur, **Se connecter avec Authelia** ouvre la connexion de ton
-serveur. La session dure 90 jours, prolongés à chaque utilisation.
+Dans un navigateur, **Se connecter** ouvre la connexion de ton
+fournisseur d'identité (OIDC : Authelia, Authentik, Keycloak, Pocket
+ID…). Le bouton le nomme (« Se connecter avec Authelia ») si
+l'administrateur a réglé `HERAUT_OIDC_NAME`. La session dure 90 jours,
+prolongés à chaque utilisation.
 
-Si Authelia est indisponible, l'administrateur peut générer un lien de
+Si le fournisseur est indisponible, l'administrateur peut générer un lien de
 connexion de secours, valable 5 minutes et une seule fois :
 
 ```sh
 heraut admin login-link
 ```
 
-L'app Android, elle, n'a pas besoin d'Authelia : l'appairage suffit (voir
+L'app Android, elle, n'a pas besoin du fournisseur : l'appairage suffit (voir
 [App Android](#app-android)).
 
 ## L'accueil
@@ -531,7 +534,7 @@ en veille. Elle suit la langue du téléphone (anglais ou français).
    notifications arrivent en retard.
 
 L'app ouvre ensuite directement les messages. L'appairage tient lieu de
-connexion : pas d'Authelia dans l'app.
+connexion : l'app ne passe jamais par le fournisseur d'identité.
 
 ### Au quotidien
 

@@ -26,8 +26,8 @@ interface is in English and French.
   filters (tone, priority, sender, period).
 - **A single Go binary** with the Svelte client embedded, SQLite,
   distroless OCI image, deployment as a rootless Podman Quadlet.
-- **Authentication delegated** to an OIDC provider (Authelia), with rescue
-  login links on the command line.
+- **Authentication delegated** to an OIDC provider (Authelia, Authentik,
+  Keycloak, Pocket ID…), with rescue login links on the command line.
 
 Héraut is single-user, by design: no accounts, no chat.
 
@@ -41,9 +41,9 @@ app).
 
 ## Status
 
-The first version (server, web client, Web Push, tools) is complete and
-in daily use. The Android app (folder [android/](android/)) is in
-progress. The Gotify compatibility, used for the migration, was removed
+Héraut is in daily use: server, web client, Web Push, Android app and
+tools. Versions are still `0.x`: read the release notes before
+upgrading. The Gotify compatibility, used for the migration, was removed
 (see below); the Discord webhook format stays: it is how third-party
 tools plug in.
 
@@ -86,22 +86,35 @@ resolution. Details in
 
 ## Deployment
 
-Héraut runs behind a reverse proxy that terminates TLS. The examples in
-[deploy/](deploy/) describe the expected configuration:
+Héraut runs behind a reverse proxy that terminates TLS (Web Push and the
+login need HTTPS). Each release publishes the image
+`ghcr.io/nyrrell/heraut` (`:vX.Y.Z` and `:latest`, linux/amd64). To try
+it:
+
+```sh
+podman run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+podman exec heraut /heraut admin login-link   # opens a first session
+```
+
+Without OIDC settings, only rescue links (`admin login-link`) open a
+session; add an OIDC client to log in from any browser. The examples in
+[deploy/](deploy/) describe a complete setup:
 
 | File | Role |
 |---|---|
 | [deploy/quadlet/heraut.container](deploy/quadlet/heraut.container) | Rootless Podman Quadlet, hardened (read-only root, no capability) |
 | [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) | Caddy site: unbuffered SSE, tokens removed from the logs |
-| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | OIDC client to declare in Authelia |
+| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | OIDC client, in Authelia's syntax: confidential client, PKCE (S256), redirect URI `https://<host>/api/v1/auth/callback`, scopes `openid` and `profile`; the same for any other provider |
 
 ```sh
-make image     # builds localhost/heraut:latest
+make image     # builds localhost/heraut:latest from the sources
 ```
 
 The data (SQLite database, image cache, keys) goes in `HERAUT_DATA_DIR`
-(`/data` in the container), to include in backups. The actual deployment
-is done from the infrastructure repository.
+(`/data` in the container), to include in backups.
 
 ### Configuration
 
@@ -114,7 +127,8 @@ Everything goes through environment variables:
 | `HERAUT_DATA_DIR` | `/data` | Data folder |
 | `HERAUT_TRUSTED_PROXIES` | — | Networks whose `X-Forwarded-For` is trusted |
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | OIDC client |
-| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | The `sub` of the only allowed account |
+| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | The `sub` of the only allowed account (a wrong value is refused, and the `sub` received is logged) |
+| `HERAUT_OIDC_NAME` | — | Name of the provider on the login button ("Log in with Authelia"); unset: "Log in" |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Private networks allowed for downloading images |
 | `HERAUT_ACTION_HOSTS` | — | Hosts the [buttons of messages](docs/sending-messages.md#buttons) may call (`ha.lan:8123,nas.lan`); empty: http buttons turned off |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact given to Web Push services |

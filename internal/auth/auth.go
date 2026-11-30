@@ -1,11 +1,11 @@
 // Package auth authenticates the owner's devices.
 //
-// A browser logs in through Authelia (OIDC, authorization code + PKCE),
+// A browser logs in through an OpenID Connect provider (OIDC, authorization code + PKCE),
 // or with a rescue link made by "heraut admin login-link". Either way,
 // heraut then opens its own session for the device: an opaque 256-bit
 // token in the __Host-heraut_session cookie, hashed in the database, with a
-// sliding 90-day expiry. Heraut never asks Authelia again while the session
-// is valid, so devices keep working when Authelia is down.
+// sliding 90-day expiry. Heraut never asks the provider again while the session
+// is valid, so devices keep working when the provider is down.
 //
 // Apps without a browser (the Android app) use a Bearer
 // device token obtained with a one-time pairing code.
@@ -50,9 +50,12 @@ type Service struct {
 	publicURL *url.URL
 	trusted   []netip.Prefix
 	oidc      *oidcClient // nil when OIDC is not configured
-	pending   *pendingLogins
-	ipLimit   *ipLimiter
-	now       func() time.Time
+	// provider names the identity provider on the login pages
+	// (HERAUT_OIDC_NAME), empty when it is not given.
+	provider string
+	pending  *pendingLogins
+	ipLimit  *ipLimiter
+	now      func() time.Time
 }
 
 // New returns the authentication service.
@@ -60,6 +63,7 @@ func New(cfg config.Config, st *store.Store, logger *slog.Logger) *Service {
 	s := &Service{
 		store: st, log: logger, publicURL: cfg.PublicURL, trusted: cfg.TrustedProxies,
 		pending: newPendingLogins(), ipLimit: newIPLimiter(time.Now), now: time.Now,
+		provider: cfg.OIDC.Name,
 	}
 	if cfg.OIDC.Enabled() {
 		s.oidc = newOIDCClient(cfg.OIDC, cfg.PublicURL.String()+"/api/v1/auth/callback")
@@ -72,6 +76,7 @@ func New(cfg config.Config, st *store.Store, logger *slog.Logger) *Service {
 // Register adds the authentication routes to mux.
 func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/auth/login", s.handleLogin)
+	mux.HandleFunc("GET /api/v1/auth/provider", s.handleProvider)
 	mux.HandleFunc("GET /api/v1/auth/callback", s.handleCallback)
 	mux.HandleFunc("GET /api/v1/auth/login-link", s.handleLoginLinkPage)
 	mux.HandleFunc("POST /api/v1/auth/login-link", s.handleLoginLink)
@@ -201,7 +206,7 @@ func (s *Service) setCookie(w http.ResponseWriter, name, value string, maxAge ti
 		Name: name, Value: value, Path: "/", MaxAge: int(maxAge.Seconds()),
 		Secure: true, HttpOnly: true,
 		// Lax, not Strict: the cookie must be sent on the redirect back
-		// from Authelia, which is a cross-site top-level navigation.
+		// from the provider, which is a cross-site top-level navigation.
 		SameSite: http.SameSiteLaxMode,
 	})
 }
@@ -306,8 +311,31 @@ type page struct {
 	Link, LinkText string
 }
 
-// providerName names the identity provider on the login pages.
-const providerName = "Authelia"
+// providerName is the identity provider in a sentence: its name, or
+// "the identity provider" (capitalised at the start of a sentence).
+func (s *Service) providerName(l lang.Lang, start bool) string {
+	switch {
+	case s.provider != "":
+		return s.provider
+	case start:
+		return l.Pick("The identity provider", "Le fournisseur d'identité")
+	}
+	return l.Pick("the identity provider", "le fournisseur d'identité")
+}
+
+// loginText is the text of the login button.
+func (s *Service) loginText(l lang.Lang) string {
+	if s.provider == "" {
+		return l.Pick("Log in", "Se connecter")
+	}
+	return l.Pick("Log in with ", "Se connecter avec ") + s.provider
+}
+
+// handleProvider gives the web client the provider's name, for its login
+// button: GET /api/v1/auth/provider (no session needed).
+func (s *Service) handleProvider(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"name": s.provider})
+}
 
 func writePage(w http.ResponseWriter, r *http.Request, status int, p page) {
 	p.Lang = lang.FromRequest(r)
@@ -331,5 +359,5 @@ func (s *Service) HandleHome(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writePage(w, r, http.StatusOK, page{Title: "Héraut", Message: l.Pick("No session open.", "Aucune session ouverte."),
-		Link: "/api/v1/auth/login", LinkText: l.Pick("Log in with ", "Se connecter avec ") + providerName})
+		Link: "/api/v1/auth/login", LinkText: s.loginText(l)})
 }

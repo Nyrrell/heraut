@@ -1,20 +1,18 @@
 # Example rootless Quadlet for heraut.
 # Copy to ~/.config/containers/systemd/ then: systemctl --user daemon-reload
 #
-# The real deployment lives in the infrastructure repository; this file
-# documents the expected settings.
-#
 # Administration runs inside the container, on the same database:
-#   podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
+#   podman exec heraut /heraut admin channel create backups --name "Backups"
 #   podman exec heraut /heraut admin token create backup-nas --channel backups
-#   podman exec heraut /heraut admin login-link       (if Authelia is down)
+#   podman exec heraut /heraut admin login-link       (if the OIDC provider is down)
 
 [Unit]
 Description=heraut - personal notification hub
 After=network-online.target
 
 [Container]
-Image=localhost/heraut:latest
+# Published at each release (or build it: make image, localhost/heraut:latest).
+Image=ghcr.io/nyrrell/heraut:latest
 ContainerName=heraut
 
 # Data (database, image cache in blobs/, vapid.pem) in a bind mount, so the host
@@ -29,6 +27,8 @@ Environment=HERAUT_PUBLIC_URL=https://heraut.example.org
 # Caddy's address range on that network: X-Forwarded-For is only trusted from there.
 Environment=HERAUT_TRUSTED_PROXIES=10.89.0.0/24
 Environment=HERAUT_LOG_LEVEL=info
+# Language of the texts heraut stores itself (a button's "Done: …"): en or fr.
+#Environment=HERAUT_LANGUAGE=fr
 # Images of messages are downloaded from public addresses only. Networks
 # listed here are allowed too (e.g. a LAN whose services send their icons).
 #Environment=HERAUT_IMAGE_ALLOWED_NETS=192.168.1.0/24
@@ -36,10 +36,13 @@ Environment=HERAUT_LOG_LEVEL=info
 # Keep it neutral; the default names no one (mailto:push@heraut.invalid).
 #Environment=HERAUT_VAPID_CONTACT=mailto:push@example.org
 
-# Login through Authelia (OIDC). Without these settings, only rescue links
+# Login through an OpenID Connect provider (Authelia, Authentik, Keycloak,
+# Pocket ID…). Without these settings, only rescue links
 # (podman exec heraut /heraut admin login-link) can open a session.
 Environment=HERAUT_OIDC_ISSUER=https://auth.example.org
 Environment=HERAUT_OIDC_CLIENT_ID=heraut
+# Its name on the login button ("Log in with Authelia"); unset: "Log in".
+#Environment=HERAUT_OIDC_NAME=Authelia
 # The "sub" claim of your account. At the first login with a wrong value,
 # heraut refuses it and logs the sub it received ("login refused").
 Environment=HERAUT_OIDC_ALLOWED_SUBJECT=REPLACE_WITH_YOUR_SUB

@@ -26,8 +26,9 @@ chaque appareil. L'interface existe en anglais et en français.
   avec filtres (tonalité, priorité, expéditeur, période).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
   distroless, déploiement en Quadlet Podman rootless.
-- **Authentification déléguée** à un fournisseur OIDC (Authelia), avec liens
-  de connexion de secours en ligne de commande.
+- **Authentification déléguée** à un fournisseur OIDC (Authelia, Authentik,
+  Keycloak, Pocket ID…), avec liens de connexion de secours en ligne de
+  commande.
 
 Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
 
@@ -41,9 +42,9 @@ Android).
 
 ## État
 
-La première version (serveur, client web, Web Push, outils) est terminée et
-sert au quotidien. L'app Android (dossier [android/](android/)) est en
-cours. La compatibilité Gotify, qui a servi à la migration, a été retirée
+Héraut sert au quotidien : serveur, client web, Web Push, app Android et
+outils. Les versions sont encore en `0.x` : lis les notes de version avant
+une mise à jour. La compatibilité Gotify, qui a servi à la migration, a été retirée
 (voir plus bas) ; le format webhook Discord, lui, reste : c'est par lui que
 se branchent les outils tiers.
 
@@ -86,22 +87,36 @@ résolution. Détails dans
 
 ## Déploiement
 
-Héraut tourne derrière un reverse proxy qui termine le TLS. Les exemples de
-[deploy/](deploy/) décrivent la configuration attendue :
+Héraut tourne derrière un reverse proxy qui termine le TLS (Web Push et la
+connexion exigent HTTPS). Chaque release publie l'image
+`ghcr.io/nyrrell/heraut` (`:vX.Y.Z` et `:latest`, linux/amd64). Pour
+l'essayer :
+
+```sh
+podman run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+podman exec heraut /heraut admin login-link   # ouvre une première session
+```
+
+Sans réglages OIDC, seuls les liens de secours (`admin login-link`)
+ouvrent une session ; ajoute un client OIDC pour te connecter depuis
+n'importe quel navigateur. Les exemples de [deploy/](deploy/) décrivent
+une installation complète :
 
 | Fichier | Rôle |
 |---|---|
 | [deploy/quadlet/heraut.container](deploy/quadlet/heraut.container) | Quadlet Podman rootless, durci (racine en lecture seule, aucune capability) |
 | [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) | Site Caddy : SSE sans tampon, tokens retirés des logs |
-| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | Client OIDC à déclarer dans Authelia |
+| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | Client OIDC, dans la syntaxe d'Authelia : client confidentiel, PKCE (S256), URI de redirection `https://<hôte>/api/v1/auth/callback`, scopes `openid` et `profile` ; pareil pour tout autre fournisseur |
 
 ```sh
-make image     # construit localhost/heraut:latest
+make image     # construit localhost/heraut:latest depuis les sources
 ```
 
 Les données (base SQLite, cache d'images, clés) vont dans `HERAUT_DATA_DIR`
-(`/data` dans le conteneur), à inclure dans les sauvegardes. Le déploiement
-réel se fait depuis le dépôt d'infrastructure.
+(`/data` dans le conteneur), à inclure dans les sauvegardes.
 
 ### Configuration
 
@@ -114,7 +129,8 @@ Tout passe par des variables d'environnement :
 | `HERAUT_DATA_DIR` | `/data` | Dossier des données |
 | `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` |
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
-| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé |
+| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé (une mauvaise valeur est refusée, et le `sub` reçu est écrit dans les logs) |
+| `HERAUT_OIDC_NAME` | — | Nom du fournisseur sur le bouton de connexion (« Se connecter avec Authelia ») ; absent : « Se connecter » |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
 | `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/sending-messages.fr.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |

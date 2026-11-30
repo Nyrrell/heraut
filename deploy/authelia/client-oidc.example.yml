@@ -8,7 +8,7 @@
 # the hash goes here.
 #
 # heraut only lets in the account whose "sub" claim equals
-# HERAUT_OIDC_ALLOWED_SUBJECT; other lldap accounts are refused with 403.
+# HERAUT_OIDC_ALLOWED_SUBJECT; other accounts are refused with 403.
 # heraut asks for the openid and profile scopes.
 
 identity_providers:

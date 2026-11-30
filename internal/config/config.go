@@ -54,7 +54,7 @@ type Config struct {
 	// (HERAUT_LANGUAGE, en by default). Pages and notifications follow
 	// each browser or phone instead.
 	Language lang.Lang
-	// OIDC is the login through Authelia. When it is not configured, only
+	// OIDC is the login through an OpenID Connect provider. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
 }
@@ -66,6 +66,9 @@ type OIDC struct {
 	ClientSecret string
 	// AllowedSubject is the "sub" claim of the only account let in.
 	AllowedSubject string
+	// Name names the provider on the login button ("Log in with
+	// Authelia"); empty, the button says "Log in" (HERAUT_OIDC_NAME).
+	Name string
 }
 
 // Enabled reports whether OIDC login is configured.
@@ -138,6 +141,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Issuer:         strings.TrimSuffix(getenv("HERAUT_OIDC_ISSUER"), "/"),
 		ClientID:       getenv("HERAUT_OIDC_CLIENT_ID"),
 		ClientSecret:   getenv("HERAUT_OIDC_CLIENT_SECRET"),
+		Name:           strings.TrimSpace(getenv("HERAUT_OIDC_NAME")),
 		AllowedSubject: getenv("HERAUT_OIDC_ALLOWED_SUBJECT"),
 	}
 	errs = append(errs, validateOIDC(cfg.OIDC)...)

@@ -567,6 +567,7 @@ export const en = {
   "login.reconnecting": "Reconnecting to the server…",
   "login.appSettings": "App settings",
   "login.noSession": "No session open on this device.",
+  "login.do": "Log in",
   "login.with": "Log in with {provider}",
   "error.title": "Error",
   "app.noSuchChannel": "This channel does not exist (any more).",

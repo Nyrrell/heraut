@@ -68,6 +68,8 @@ async function request<T>(method: string, path: string, body?: unknown, raw = fa
 
 export const api = {
   bootstrap: () => request<Bootstrap>("GET", "/api/v1/bootstrap"),
+  // The identity provider's name for the login button (HERAUT_OIDC_NAME), "" when not set.
+  provider: () => request<{ name: string }>("GET", "/api/v1/auth/provider"),
 
   messages: (channelId: number, page: { before?: number; after?: number; limit?: number } = {}) => {
     const q = new URLSearchParams();

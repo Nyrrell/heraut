@@ -545,6 +545,7 @@ export const fr: Record<Key, Message> = {
   "login.reconnecting": "Reconnexion au serveur…",
   "login.appSettings": "Réglages de l'app",
   "login.noSession": "Aucune session ouverte sur cet appareil.",
+  "login.do": "Se connecter",
   "login.with": "Se connecter avec {provider}",
   "error.title": "Erreur",
   "app.noSuchChannel": "Ce salon n'existe pas (ou plus).",

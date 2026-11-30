@@ -1,10 +1,12 @@
 # For each version tag, attaches to the tag's release:
 #   notify, notify.py           the sending tools (tools/notify), so that a
 #                               deployment fetches them at the version it runs
-#   heraut.apk, version.json    the Android app, built and signed. The
-#                               deployment (nrl-srv, role heraut) downloads
-#                               them into $HERAUT_DATA_DIR/android, from where
-#                               the server offers the app and its updates.
+#   heraut.apk, version.json    the Android app, built and signed. A
+#                               deployment downloads them into
+#                               $HERAUT_DATA_DIR/android, from where the
+#                               server offers the app and its updates.
+# and publishes the server's image: ghcr.io/nyrrell/heraut:<tag>, and
+# :latest for a pushed tag (not for a rebuild of an older one).
 #
 # Repository secrets (make android-secrets prints them):
 #   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
@@ -22,6 +24,7 @@ on:
 
 permissions:
   contents: write # create the release, upload its files
+  packages: write # push the image to ghcr.io
 
 jobs:
   release:
@@ -70,3 +73,43 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" "$RUNNER_TEMP/out/heraut.apk" "$RUNNER_TEMP/out/version.json" --clobber
+
+  image:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      IMAGE: ghcr.io/nyrrell/heraut
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0 # git describe for the version
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Tags
+        id: tags
+        run: |
+          tags="$IMAGE:$TAG"
+          if [ "${{ github.event_name }}" = push ]; then tags="$tags,$IMAGE:latest"; fi
+          echo "tags=$tags" >>"$GITHUB_OUTPUT"
+          echo "version=$(git describe --tags)" >>"$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: VERSION=${{ steps.tags.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Nyrrell/heraut
+            org.opencontainers.image.version=${{ env.TAG }}
+            org.opencontainers.image.licenses=MIT

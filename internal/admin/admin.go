@@ -70,7 +70,7 @@ const usage = `usage: heraut admin <command>
                     new token secret and its secret_sha256, for that file
 
   login-link [--device-name NAME]   one-time login URL, valid 5 minutes,
-                                    for when Authelia is unavailable
+                                    for when the OIDC provider is unavailable
   device list
   device revoke <id>
 

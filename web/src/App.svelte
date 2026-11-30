@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { app } from "./lib/app.svelte";
   import { channelBySlug, threads, totalUnread } from "./lib/model";
-  import { LOGIN_URL } from "./lib/api";
+  import { api, LOGIN_URL } from "./lib/api";
   import { inApp } from "./lib/native";
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
@@ -16,6 +16,17 @@
   import { channelPath, parseRoute } from "./lib/router";
   import { cssColor } from "./lib/format";
   import { t } from "./lib/i18n.svelte";
+
+  // The login button names the identity provider when the server gives
+  // its name ("Log in with Authelia"), else it just says "Log in".
+  let provider = $state("");
+  $effect(() => {
+    if (app.phase !== "login" || inApp) return;
+    api
+      .provider()
+      .then((p) => (provider = p.name))
+      .catch(() => {});
+  });
 
   onMount(() => {
     void app.start();
@@ -77,7 +88,7 @@
         <button class="button" onclick={() => window.HerautApp?.openSettings()}>{t("login.appSettings")}</button>
       {:else}
         <p class="muted">{t("login.noSession")}</p>
-        <a class="button" href={LOGIN_URL}>{t("login.with", { provider: "Authelia" })}</a>
+        <a class="button" href={LOGIN_URL}>{provider ? t("login.with", { provider }) : t("login.do")}</a>
       {/if}
     </div>
   </div>

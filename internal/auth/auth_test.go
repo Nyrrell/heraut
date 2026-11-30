@@ -315,6 +315,29 @@ func TestOIDCDisabled(t *testing.T) {
 	}
 }
 
+// TestProviderName: the login button names the provider only when
+// HERAUT_OIDC_NAME gives it.
+func TestProviderName(t *testing.T) {
+	st, _ := store.Open(context.Background(), filepath.Join(t.TempDir(), store.FileName))
+	defer st.Close()
+	u, _ := url.Parse(publicURL)
+	for name, want := range map[string]string{"": "the identity provider", "Pocket ID": "Pocket ID"} {
+		cfg := config.Config{PublicURL: u}
+		cfg.OIDC.Name = name
+		h := server.New(cfg, logging.New(&bytes.Buffer{}, slog.LevelInfo), st)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/auth/provider", nil))
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"name":"`+name+`"`) {
+			t.Errorf("provider %q: %d %s", name, rec.Code, rec.Body)
+		}
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/auth/login-link?code=x", nil))
+		if !strings.Contains(rec.Body.String(), "without going through "+want+".") {
+			t.Errorf("rescue page with provider %q: %s", name, rec.Body)
+		}
+	}
+}
+
 func TestSessionRequired(t *testing.T) {
 	e := newEnv(t)
 	b := e.browser()

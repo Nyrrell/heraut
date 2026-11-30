@@ -7,17 +7,19 @@ Android app. All three show the same interface.
 
 ## Logging in
 
-In a browser, **Log in with Authelia** opens your server's login. The
-session lasts 90 days, extended each time it is used.
+In a browser, **Log in** opens the login of your identity provider
+(OIDC: Authelia, Authentik, Keycloak, Pocket ID…). The button names it
+("Log in with Authelia") when the administrator set `HERAUT_OIDC_NAME`.
+The session lasts 90 days, extended each time it is used.
 
-If Authelia is unavailable, the administrator can make a rescue login
+If the provider is unavailable, the administrator can make a rescue login
 link, valid for 5 minutes and only once:
 
 ```sh
 heraut admin login-link
 ```
 
-The Android app does not need Authelia: pairing is enough (see
+The Android app does not need the provider: pairing is enough (see
 [Android app](#android-app)).
 
 ## The home page
@@ -520,7 +522,7 @@ French).
    arrive late.
 
 The app then opens the messages directly. Pairing stands for logging in:
-no Authelia in the app.
+the app never goes through the identity provider.
 
 ### Day to day
 

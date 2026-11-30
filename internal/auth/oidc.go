@@ -18,7 +18,7 @@ import (
 )
 
 // oidcClient discovers the provider on first use rather than at startup:
-// heraut must start, and existing sessions must work, while Authelia is
+// heraut must start, and existing sessions must work, while the provider is
 // down. A failed discovery is retried on the next login.
 type oidcClient struct {
 	cfg         config.OIDC
@@ -60,7 +60,7 @@ func (c *oidcClient) setup(ctx context.Context) (*oauth2.Config, *oidc.IDTokenVe
 }
 
 // pendingLogins keeps the PKCE verifier and nonce between the redirect to
-// Authelia and the callback. It is in memory: a restart during a login
+// the provider and the callback. It is in memory: a restart during a login
 // only means logging in again. The size is capped because /login is
 // reachable without authentication.
 type pendingLogins struct {
@@ -119,7 +119,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Error("oidc setup", "error", err)
 		l := lang.FromRequest(r)
-		writePage(w, r, http.StatusBadGateway, page{Title: l.Pick(providerName+" unreachable", providerName+" injoignable"),
+		writePage(w, r, http.StatusBadGateway, page{Title: l.Pick(s.providerName(l, true)+" unreachable", s.providerName(l, true)+" injoignable"),
 			Message: l.Pick("The identity provider does not answer. Try again later, or use a rescue link.",
 				"Le fournisseur d'identité ne répond pas. Réessaie plus tard, ou utilise un lien de secours.")})
 		return
@@ -164,7 +164,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("login refused by the provider", "error", e)
 		l := lang.FromRequest(r)
 		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Login refused", "Connexion refusée"),
-			Message: l.Pick(providerName+" refused the login ("+e+").", providerName+" a refusé la connexion ("+e+")."),
+			Message: l.Pick(s.providerName(l, true)+" refused the login ("+e+").", s.providerName(l, true)+" a refusé la connexion ("+e+")."),
 			Link:    "/api/v1/auth/login", LinkText: l.Pick("Try again", "Réessayer")})
 		return
 	}

@@ -28,7 +28,7 @@ func deviceJSON(d store.Device, current int64) map[string]any {
 	}
 }
 
-// handleLogout closes the current session. The Authelia session is not
+// handleLogout closes the current session. The provider's session is not
 // touched.
 func (s *Service) handleLogout(w http.ResponseWriter, r *http.Request) {
 	p, _ := FromContext(r.Context())
@@ -106,8 +106,8 @@ func (s *Service) handleLoginLinkPage(w http.ResponseWriter, r *http.Request) {
 	}
 	l := lang.FromRequest(r)
 	writePage(w, r, http.StatusOK, page{Title: l.Pick("Rescue link", "Lien de secours"),
-		Message: l.Pick("This link opens a session without going through "+providerName+". It works only once.",
-			"Ce lien ouvre une session sans passer par "+providerName+". Il ne marche qu'une fois."), Code: code})
+		Message: l.Pick("This link opens a session without going through "+s.providerName(l, false)+". It works only once.",
+			"Ce lien ouvre une session sans passer par "+s.providerName(l, false)+". Il ne marche qu'une fois."), Code: code})
 }
 
 // handleLoginLink consumes a rescue code made by "heraut admin login-link".

@@ -12,7 +12,7 @@ import (
 )
 
 // The app's APK is not built with the server: GitHub Actions builds and
-// signs it for each tag, and the deployment (nrl-srv) puts the release's
+// signs it for each tag, and the deployment puts the release's
 // heraut.apk and version.json in $HERAUT_DATA_DIR/android. Without them,
 // heraut offers no app.
 

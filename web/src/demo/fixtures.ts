@@ -25,7 +25,7 @@ export function samples(origin: string): Sample[] {
       message: msg({ tone: "success", title: "Sauvegarde NAS", content: "Terminée en **3 min**, 12 Go." }),
     },
     { label: "", message: msg({ tone: "info", title: "Mise à jour disponible", content: "Jellyfin 10.11.4" }) },
-    { label: "", message: msg({ tone: "warning", title: "Disque à 85 %", content: "`/srv` sur nrl-srv" }) },
+    { label: "", message: msg({ tone: "warning", title: "Disque à 85 %", content: "`/srv` sur nas" }) },
     { label: "", message: msg({ tone: "error", title: "Sauvegarde échouée", content: "restic : dépôt verrouillé" }) },
     {
       label: "Urgent sans teinte (rouge par défaut), puis urgent teinté",
@@ -79,7 +79,7 @@ export function samples(origin: string): Sample[] {
         embeds: [
           {
             color: 0x2ecc71,
-            author: { name: "nrl-srv", url: "https://example.org/nrl-srv", icon_url: icon },
+            author: { name: "nas", url: "https://example.org/nas", icon_url: icon },
             title: "Sauvegarde **terminée**",
             url: "https://example.org/backups/42",
             description: "Instantané `a1b2c3d4` créé en **4 min 12 s**.\nAucune erreur.",
