@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/store"
 )
 
@@ -29,7 +30,7 @@ func TestActions(t *testing.T) {
 	}))
 	defer ha.Close()
 	hu, _ := url.Parse(ha.URL)
-	e := newEnvConfig(t, nil, func(c *config.Config) { c.ActionHosts = []string{hu.Host} })
+	e := newEnvConfig(t, nil, func(c *config.Config) { c.ActionHosts = []string{hu.Host}; c.Language = lang.FR })
 	ctx := context.Background()
 
 	c, err := e.st.CreateMessage(ctx, store.NewMessage{ChannelID: e.a.ID, Priority: store.PriorityNormal,

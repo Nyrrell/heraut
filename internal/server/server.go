@@ -89,7 +89,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	clientAPI.SetIcons(ic)
 	clientAPI.SetPush(o.push)
 	clientAPI.SetVersion(o.version)
-	clientAPI.SetActions(actions.NewRunner(cfg.ActionHosts))
+	clientAPI.SetActions(actions.NewRunner(cfg.ActionHosts, cfg.Language))
 	clientAPI.Register(mux)
 	nativeApp := native.New(st, authSvc, o.hub, logger, cfg.DataDir)
 	if o.ping > 0 {

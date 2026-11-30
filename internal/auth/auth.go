@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -287,23 +288,29 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 // The login flow happens in the browser, before the web client exists:
 // its pages are minimal server-rendered HTML.
 var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} - Héraut</title>
 <style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5}
 button,a.button{font:inherit;padding:.5rem 1rem;cursor:pointer}</style></head>
 <body><h1>{{.Title}}</h1><p>{{.Message}}</p>
 {{if .Code}}<form method="post" action="/api/v1/auth/login-link"><input type="hidden" name="code" value="{{.Code}}">
-<button type="submit">Ouvrir une session</button></form>{{end}}
+<button type="submit">{{.Lang.Pick "Open a session" "Ouvrir une session"}}</button></form>{{end}}
 {{if .Link}}<p><a class="button" href="{{.Link}}">{{.LinkText}}</a></p>{{end}}
 </body></html>`))
 
+// page is a page of the login flow, in the browser's language (lang.FromRequest).
 type page struct {
+	Lang           lang.Lang
 	Title, Message string
 	Code           string // rescue login: confirmation form
 	Link, LinkText string
 }
 
-func writePage(w http.ResponseWriter, status int, p page) {
+// providerName names the identity provider on the login pages.
+const providerName = "Authelia"
+
+func writePage(w http.ResponseWriter, r *http.Request, status int, p page) {
+	p.Lang = lang.FromRequest(r)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
@@ -317,11 +324,12 @@ func writePage(w http.ResponseWriter, status int, p page) {
 
 // HandleHome is a placeholder for "/" until the web client (step 6).
 func (s *Service) HandleHome(w http.ResponseWriter, r *http.Request) {
+	l := lang.FromRequest(r)
 	if p, ok := s.Lookup(w, r); ok {
-		writePage(w, http.StatusOK, page{Title: "Connecté",
-			Message: "Session ouverte sur l'appareil « " + p.Device.Name + " ». Le client web arrive à une prochaine étape."})
+		writePage(w, r, http.StatusOK, page{Title: l.Pick("Logged in", "Connecté"),
+			Message: l.Pick("Session open on the device “"+p.Device.Name+"”.", "Session ouverte sur l'appareil « "+p.Device.Name+" ».")})
 		return
 	}
-	writePage(w, http.StatusOK, page{Title: "Héraut", Message: "Aucune session ouverte.",
-		Link: "/api/v1/auth/login", LinkText: "Se connecter avec Authelia"})
+	writePage(w, r, http.StatusOK, page{Title: "Héraut", Message: l.Pick("No session open.", "Aucune session ouverte."),
+		Link: "/api/v1/auth/login", LinkText: l.Pick("Log in with ", "Se connecter avec ") + providerName})
 }

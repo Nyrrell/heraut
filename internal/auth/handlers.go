@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
@@ -100,11 +101,13 @@ func (s *Service) ConsumePairingCode(ctx context.Context, kind, typed string) (s
 func (s *Service) handleLoginLinkPage(w http.ResponseWriter, r *http.Request) {
 	code := r.URL.Query().Get("code")
 	if code == "" {
-		s.loginFailed(w, http.StatusBadRequest)
+		s.loginFailed(w, r, http.StatusBadRequest)
 		return
 	}
-	writePage(w, http.StatusOK, page{Title: "Lien de secours",
-		Message: "Ce lien ouvre une session sans passer par Authelia. Il ne marche qu'une fois.", Code: code})
+	l := lang.FromRequest(r)
+	writePage(w, r, http.StatusOK, page{Title: l.Pick("Rescue link", "Lien de secours"),
+		Message: l.Pick("This link opens a session without going through "+providerName+". It works only once.",
+			"Ce lien ouvre une session sans passer par "+providerName+". Il ne marche qu'une fois."), Code: code})
 }
 
 // handleLoginLink consumes a rescue code made by "heraut admin login-link".
@@ -113,7 +116,9 @@ func (s *Service) handleLoginLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.sameOrigin(r) {
-		writePage(w, http.StatusForbidden, page{Title: "Requête refusée", Message: "Origine inattendue."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Request refused", "Requête refusée"),
+			Message: l.Pick("Unexpected origin.", "Origine inattendue.")})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -124,8 +129,10 @@ func (s *Service) handleLoginLink(w http.ResponseWriter, r *http.Request) {
 			s.log.Error("login link", "error", err)
 		}
 		s.log.Warn("rescue login refused", "ip", ClientIP(r, s.trusted).String())
-		writePage(w, http.StatusUnauthorized, page{Title: "Lien invalide",
-			Message: "Ce lien a déjà servi, a expiré ou n'existe pas. Génère-en un autre."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusUnauthorized, page{Title: l.Pick("Invalid link", "Lien invalide"),
+			Message: l.Pick("This link was already used, has expired or does not exist. Make another one.",
+				"Ce lien a déjà servi, a expiré ou n'existe pas. Génère-en un autre.")})
 		return
 	}
 	if name == "" {
@@ -134,7 +141,7 @@ func (s *Service) handleLoginLink(w http.ResponseWriter, r *http.Request) {
 	dev, err := s.openWebSession(w, r, name, "")
 	if err != nil {
 		s.log.Error("open session", "error", err)
-		s.loginFailed(w, http.StatusInternalServerError)
+		s.loginFailed(w, r, http.StatusInternalServerError)
 		return
 	}
 	s.log.Info("login", "method", "rescue_link", "device", dev.ID, "device_name", dev.Name, "ip", ClientIP(r, s.trusted).String())

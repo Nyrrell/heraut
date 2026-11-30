@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"github.com/nyrrell/heraut/internal/lang"
 )
 
 // ClientIP returns the address of the client. X-Forwarded-For is only
@@ -107,6 +109,8 @@ func (s *Service) allowAttempt(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	w.Header().Set("Retry-After", "60")
-	writePage(w, http.StatusTooManyRequests, page{Title: "Trop de tentatives", Message: "Réessaie dans une minute."})
+	l := lang.FromRequest(r)
+	writePage(w, r, http.StatusTooManyRequests, page{Title: l.Pick("Too many attempts", "Trop de tentatives"),
+		Message: l.Pick("Try again in a minute.", "Réessaie dans une minute.")})
 	return false
 }

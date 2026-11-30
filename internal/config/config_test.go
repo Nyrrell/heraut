@@ -33,6 +33,9 @@ func TestLoadDefaults(t *testing.T) {
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("TrustedProxies = %v, want none", cfg.TrustedProxies)
 	}
+	if cfg.Language != "en" {
+		t.Errorf("Language = %q, want en", cfg.Language)
+	}
 }
 
 func TestLoadAllSettings(t *testing.T) {
@@ -101,11 +104,12 @@ func TestLoadReportsAllErrors(t *testing.T) {
 		"HERAUT_LISTEN":          "no-port",
 		"HERAUT_TRUSTED_PROXIES": "not-an-ip",
 		"HERAUT_LOG_LEVEL":       "verbose",
+		"HERAUT_LANGUAGE":        "de",
 	}))
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	for _, name := range []string{"HERAUT_LISTEN", "HERAUT_PUBLIC_URL", "HERAUT_TRUSTED_PROXIES", "HERAUT_LOG_LEVEL"} {
+	for _, name := range []string{"HERAUT_LISTEN", "HERAUT_PUBLIC_URL", "HERAUT_TRUSTED_PROXIES", "HERAUT_LOG_LEVEL", "HERAUT_LANGUAGE"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error does not mention %s: %v", name, err)
 		}

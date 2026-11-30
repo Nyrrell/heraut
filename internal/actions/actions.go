@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/store"
 )
 
@@ -42,12 +43,15 @@ func (h Hosts) Allows(u *url.URL) bool {
 type Runner struct {
 	Hosts  Hosts
 	Client *http.Client
+	// Lang is the language of the reasons Run gives (HERAUT_LANGUAGE):
+	// they are stored with the button.
+	Lang lang.Lang
 }
 
 // NewRunner returns a runner that follows no redirect (it could lead
 // outside the allowed hosts).
-func NewRunner(hosts Hosts) *Runner {
-	return &Runner{Hosts: hosts, Client: &http.Client{
+func NewRunner(hosts Hosts, l lang.Lang) *Runner {
+	return &Runner{Hosts: hosts, Lang: l, Client: &http.Client{
 		Timeout:       Timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
@@ -57,11 +61,11 @@ func NewRunner(hosts Hosts) *Runner {
 var ErrNotAllowed = errors.New("host not allowed")
 
 // Run makes the call of a. It returns "" when it succeeded (a 2xx), else
-// a short reason for the reader, in French as the client is.
+// a short reason for the reader, in the server's language (r.Lang).
 func (r *Runner) Run(ctx context.Context, a store.Action) string {
 	u, err := url.Parse(a.URL)
 	if err != nil || !r.Hosts.Allows(u) {
-		return "hôte non autorisé (HERAUT_ACTION_HOSTS)"
+		return r.Lang.Pick("host not allowed", "hôte non autorisé") + " (HERAUT_ACTION_HOSTS)"
 	}
 	var body *strings.Reader
 	if a.Body != "" {
@@ -78,7 +82,7 @@ func (r *Runner) Run(ctx context.Context, a store.Action) string {
 		req, err = http.NewRequestWithContext(ctx, method, a.URL, nil)
 	}
 	if err != nil {
-		return "requête invalide"
+		return r.Lang.Pick("invalid request", "requête invalide")
 	}
 	req.Header.Set("User-Agent", "heraut-action")
 	if body != nil && looksJSON(a.Body) {
@@ -91,9 +95,9 @@ func (r *Runner) Run(ctx context.Context, a store.Action) string {
 	if err != nil {
 		var ne net.Error
 		if errors.As(err, &ne) && ne.Timeout() {
-			return fmt.Sprintf("pas de réponse en %d s", int(Timeout.Seconds()))
+			return fmt.Sprintf(r.Lang.Pick("no answer in %d s", "pas de réponse en %d s"), int(Timeout.Seconds()))
 		}
-		return "injoignable"
+		return r.Lang.Pick("unreachable", "injoignable")
 	}
 	res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {

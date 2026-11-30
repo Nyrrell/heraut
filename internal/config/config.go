@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/nyrrell/heraut/internal/lang"
 )
 
 const (
@@ -47,6 +49,11 @@ type Config struct {
 	// for any port, or "host:port"), lowercase (HERAUT_ACTION_HOSTS).
 	// Empty: no http action.
 	ActionHosts []string
+	// Language is the language of the texts heraut stores itself: the
+	// "Done: …" follow-up of a button, the reasons a button failed
+	// (HERAUT_LANGUAGE, en by default). Pages and notifications follow
+	// each browser or phone instead.
+	Language lang.Lang
 	// OIDC is the login through Authelia. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
@@ -114,6 +121,12 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		cfg.VAPIDContact = raw
 	}
+
+	language, err := lang.Parse(getenv("HERAUT_LANGUAGE"))
+	if err != nil {
+		errs = append(errs, fmt.Errorf("HERAUT_LANGUAGE: %w", err))
+	}
+	cfg.Language = language
 
 	if raw := getenv("HERAUT_LOG_LEVEL"); raw != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {

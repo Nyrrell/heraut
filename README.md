@@ -116,6 +116,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
 | `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/envoyer-des-messages.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
+| `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |
 | `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
 
 ### Administration

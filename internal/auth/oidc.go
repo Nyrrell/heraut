@@ -13,6 +13,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/tokens"
 )
 
@@ -108,15 +109,19 @@ func (p *pendingLogins) take(state string, now time.Time) (pendingLogin, bool) {
 // handleLogin starts the OIDC flow: GET /api/v1/auth/login?device_name=
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if s.oidc == nil {
-		writePage(w, http.StatusServiceUnavailable, page{Title: "Connexion indisponible",
-			Message: "OIDC n'est pas configuré. Utilise un lien de secours : heraut admin login-link."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusServiceUnavailable, page{Title: l.Pick("Login unavailable", "Connexion indisponible"),
+			Message: l.Pick("OIDC is not configured. Use a rescue link: heraut admin login-link.",
+				"OIDC n'est pas configuré. Utilise un lien de secours : heraut admin login-link.")})
 		return
 	}
 	oauth, _, err := s.oidc.setup(r.Context())
 	if err != nil {
 		s.log.Error("oidc setup", "error", err)
-		writePage(w, http.StatusBadGateway, page{Title: "Authelia injoignable",
-			Message: "Le fournisseur d'identité ne répond pas. Réessaie plus tard, ou utilise un lien de secours."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusBadGateway, page{Title: l.Pick(providerName+" unreachable", providerName+" injoignable"),
+			Message: l.Pick("The identity provider does not answer. Try again later, or use a rescue link.",
+				"Le fournisseur d'identité ne répond pas. Réessaie plus tard, ou utilise un lien de secours.")})
 		return
 	}
 	name := r.URL.Query().Get("device_name")
@@ -129,7 +134,9 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 		deviceName: name, expires: s.now().Add(loginTTL),
 	}
 	if !s.pending.put(state, l, s.now()) {
-		writePage(w, http.StatusTooManyRequests, page{Title: "Trop de connexions en cours", Message: "Réessaie dans quelques minutes."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusTooManyRequests, page{Title: l.Pick("Too many logins in progress", "Trop de connexions en cours"),
+			Message: l.Pick("Try again in a few minutes.", "Réessaie dans quelques minutes.")})
 		return
 	}
 	// The state is also kept in a cookie, so the callback can check that
@@ -155,38 +162,41 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 
 	if e := q.Get("error"); e != "" {
 		s.log.Warn("login refused by the provider", "error", e)
-		writePage(w, http.StatusForbidden, page{Title: "Connexion refusée", Message: "Authelia a refusé la connexion (" + e + ").",
-			Link: "/api/v1/auth/login", LinkText: "Réessayer"})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Login refused", "Connexion refusée"),
+			Message: l.Pick(providerName+" refused the login ("+e+").", providerName+" a refusé la connexion ("+e+")."),
+			Link:    "/api/v1/auth/login", LinkText: l.Pick("Try again", "Réessayer")})
 		return
 	}
 	state := q.Get("state")
 	if cookie == nil || state == "" || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(state)) != 1 {
 		s.log.Warn("login callback with a state that does not match the browser")
-		s.loginFailed(w, http.StatusBadRequest)
+		s.loginFailed(w, r, http.StatusBadRequest)
 		return
 	}
 	l, ok := s.pending.take(state, s.now())
 	if !ok {
-		s.loginFailed(w, http.StatusBadRequest)
+		s.loginFailed(w, r, http.StatusBadRequest)
 		return
 	}
 
 	sub, err := s.exchange(r.Context(), q.Get("code"), l)
 	if errors.Is(err, errLoginRefused) {
-		writePage(w, http.StatusForbidden, page{Title: "Compte non autorisé",
-			Message: "Ce compte n'a pas accès à Héraut."})
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Account not allowed", "Compte non autorisé"),
+			Message: l.Pick("This account has no access to Héraut.", "Ce compte n'a pas accès à Héraut.")})
 		return
 	}
 	if err != nil {
 		s.log.Warn("login failed", "error", err)
-		s.loginFailed(w, http.StatusBadGateway)
+		s.loginFailed(w, r, http.StatusBadGateway)
 		return
 	}
 
 	dev, err := s.openWebSession(w, r, l.deviceName, sub)
 	if err != nil {
 		s.log.Error("open session", "error", err)
-		s.loginFailed(w, http.StatusInternalServerError)
+		s.loginFailed(w, r, http.StatusInternalServerError)
 		return
 	}
 	s.log.Info("login", "method", "oidc", "device", dev.ID, "device_name", dev.Name, "ip", ClientIP(r, s.trusted).String())
@@ -225,7 +235,9 @@ func (s *Service) exchange(ctx context.Context, code string, l pendingLogin) (st
 	return idt.Subject, nil
 }
 
-func (s *Service) loginFailed(w http.ResponseWriter, status int) {
-	writePage(w, status, page{Title: "Connexion échouée", Message: "La connexion n'a pas abouti ou a expiré.",
-		Link: "/api/v1/auth/login", LinkText: "Recommencer"})
+func (s *Service) loginFailed(w http.ResponseWriter, r *http.Request, status int) {
+	l := lang.FromRequest(r)
+	writePage(w, r, status, page{Title: l.Pick("Login failed", "Connexion échouée"),
+		Message: l.Pick("The login did not go through or has expired.", "La connexion n'a pas abouti ou a expiré."),
+		Link:    "/api/v1/auth/login", LinkText: l.Pick("Start again", "Recommencer")})
 }

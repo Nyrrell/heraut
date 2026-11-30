@@ -301,6 +301,18 @@ func TestOIDCDisabled(t *testing.T) {
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "login-link") {
 		t.Errorf("status %d: %s", rec.Code, rec.Body)
 	}
+	// The page speaks the browser's language: English by default, French
+	// when the browser prefers it.
+	if body := rec.Body.String(); !strings.Contains(body, `lang="en"`) || !strings.Contains(body, "Login unavailable") {
+		t.Errorf("default page: %s", body)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/login", nil)
+	req.Header.Set("Accept-Language", "fr-FR,fr;q=0.9,en;q=0.8")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if body := rec.Body.String(); !strings.Contains(body, `lang="fr"`) || !strings.Contains(body, "Connexion indisponible") {
+		t.Errorf("French page: %s", body)
+	}
 }
 
 func TestSessionRequired(t *testing.T) {
