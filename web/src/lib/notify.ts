@@ -1,7 +1,7 @@
 // What the service worker shows for a push. Pure functions, shared by
 // nothing else (the service worker is bundled on its own).
 
-import { duration } from "./format";
+import { duration, translate, type Lang } from "./i18n/core";
 
 export type Level = "silent" | "normal" | "urgent";
 
@@ -47,10 +47,10 @@ export function messageURL(slug: string, id: number): string {
 // notificationFor turns a payload into a notification. One notification
 // per channel (tag): a new message replaces the previous one, and the
 // title counts the unread messages.
-export function notificationFor(p: PushPayload): { title: string; options: ShowOptions } {
+export function notificationFor(p: PushPayload, lang: Lang): { title: string; options: ShowOptions } {
   const name = p.ch ?? "Héraut";
   const title = p.unread && p.unread > 1 ? `${name} (${p.unread})` : name;
-  const body = [p.t, p.b].filter((s) => s).join("\n") || "Nouveau message";
+  const body = [p.t, p.b].filter((s) => s).join("\n") || translate(lang, "push.newMessage");
   const tag = p.cid ? `channel:${p.cid}` : p.test ? "test" : undefined;
   return {
     title,
@@ -94,11 +94,11 @@ export function isStale(m: { actions?: { done_at?: number | null }[] | null }, r
 
 // fromMessage completes a signal payload with the message fetched from
 // the server (same choices as delivery.BuildPayload).
-export function fromMessage(p: PushPayload, m: MessageLike, channel?: { name: string; slug: string }): PushPayload {
+export function fromMessage(p: PushPayload, m: MessageLike, lang: Lang, channel?: { name: string; slug: string }): PushPayload {
   const e = m.embeds?.[0];
   const title = m.title || e?.title || m.author_name || "";
   let raw = m.content || e?.description || "";
-  if (m.outage_ms !== undefined) raw = `Rétabli après ${duration(m.outage_ms)}\n${raw}`;
+  if (m.outage_ms !== undefined) raw = translate(lang, "push.recoveredAfter", { duration: duration(lang, m.outage_ms) }) + "\n" + raw;
   const body = raw
     .split("\n")
     .map((l) => l.split(/\s+/).filter(Boolean).join(" "))

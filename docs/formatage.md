@@ -63,8 +63,8 @@ affiché tel quel. Les liens ne marchent qu'en `http`, `https` et `mailto`.
 
 ## Dates
 
-`<t:HORODATAGE:STYLE>` affiche une date dans le fuseau et la langue de
-l'appareil qui lit. `HORODATAGE` est un temps Unix en secondes
+`<t:HORODATAGE:STYLE>` affiche une date dans le fuseau, la langue et le
+format d'heure (24 h ou 12 h, Réglages → Apparence) de l'appareil qui lit. `HORODATAGE` est un temps Unix en secondes
 (`date +%s`). Le survol donne la date complète.
 
 Avec `1795267800` (21 novembre 2026, 14 h 30 à Paris) :

@@ -15,6 +15,8 @@
   } from "../lib/appearance";
   import type { Message } from "../lib/types";
   import MessageItem from "../components/MessageItem.svelte";
+  import { i18n, setClock, setLanguage, systemClock, systemLanguage, t, type ClockPref, type LangPref } from "../lib/i18n.svelte";
+  import { inApp } from "../lib/native";
 
   let a = $state<Appearance>(load());
 
@@ -33,21 +35,40 @@
     set({ ...DEFAULT_APPEARANCE, tones: {} });
   }
 
-  const tinted: { id: Tinted; label: string }[] = [
-    { id: "flush", label: "Collés" },
-    { id: "spaced", label: "Espacés" },
-    { id: "cards", label: "Cartes" },
-  ];
-  const density: { id: Density; label: string }[] = [
-    { id: "compact", label: "Compacte" },
-    { id: "normal", label: "Normale" },
-    { id: "airy", label: "Aérée" },
-  ];
-  const text: { id: TextSize; label: string }[] = [
-    { id: "small", label: "Petit" },
-    { id: "normal", label: "Normal" },
-    { id: "large", label: "Grand" },
-  ];
+  // English and Français stay in their own language: anyone finds them.
+  const languages = $derived<{ id: LangPref; label: string }[]>([
+    { id: "auto", label: t("appearance.language.auto") },
+    { id: "en", label: "English" },
+    { id: "fr", label: "Français" },
+  ]);
+  const autoHint = $derived(
+    t(inApp ? "appearance.language.autoHint.phone" : "appearance.language.autoHint.browser", {
+      language: t(systemLanguage() === "fr" ? "appearance.language.name.fr" : "appearance.language.name.en"),
+    }),
+  );
+  const clocks = $derived<{ id: ClockPref; label: string }[]>([
+    { id: "auto", label: t("appearance.language.auto") },
+    { id: "24", label: "24 h" },
+    { id: "12", label: "12 h" },
+  ]);
+  const clockHint = $derived(
+    t(inApp ? "appearance.clock.autoHint.phone" : "appearance.clock.autoHint.browser", { clock: systemClock() + " h" }),
+  );
+  const tinted = $derived<{ id: Tinted; label: string }[]>([
+    { id: "flush", label: t("appearance.tinted.flush") },
+    { id: "spaced", label: t("appearance.tinted.spaced") },
+    { id: "cards", label: t("appearance.tinted.cards") },
+  ]);
+  const density = $derived<{ id: Density; label: string }[]>([
+    { id: "compact", label: t("appearance.density.compact") },
+    { id: "normal", label: t("appearance.density.normal") },
+    { id: "airy", label: t("appearance.density.airy") },
+  ]);
+  const text = $derived<{ id: TextSize; label: string }[]>([
+    { id: "small", label: t("appearance.text.small") },
+    { id: "normal", label: t("appearance.text.normal") },
+    { id: "large", label: t("appearance.text.large") },
+  ]);
   const tones = Object.entries(TONE_VARS) as [ToneName, (typeof TONE_VARS)[ToneName]][];
 
   // A few messages to see the effect.
@@ -63,79 +84,101 @@
     embeds: null,
     created_at: now - (10 - id) * 60_000,
   });
-  const preview = [
-    sample(1, "Température salon", "20 °C"),
-    sample(2, "Disque /data à 91 %", "Seuil d'alerte : 90 %", "warning"),
-    sample(3, "api.lan injoignable", "Délai dépassé après 10 s", "error", "urgent"),
-    sample(4, "api.lan rétabli", "Rétabli après 17 min", "success"),
-    sample(5, "Sauvegarde NAS", "Démarrée, 412 Go à traiter", "info"),
-  ];
+  const preview = $derived([
+    sample(1, t("appearance.sample.temperature.title"), "20 °C"),
+    sample(2, t("appearance.sample.disk.title"), t("appearance.sample.disk.content"), "warning"),
+    sample(3, t("appearance.sample.down.title"), t("appearance.sample.down.content"), "error", "urgent"),
+    sample(4, t("appearance.sample.recovered.title"), t("appearance.sample.recovered.content"), "success"),
+    sample(5, t("appearance.sample.started.title"), t("appearance.sample.started.content"), "info"),
+  ]);
 </script>
 
 <section>
-  <h2>Apparence</h2>
-  <p class="hint-text">Propre à cet appareil, appliquée tout de suite.</p>
+  <h2>{t("appearance.title")}</h2>
+  <p class="hint-text">{t("appearance.hint")}</p>
+
+  <div class="field">
+    <span>{t("appearance.language")}</span>
+    <div class="seg" role="group" aria-label={t("appearance.language")}>
+      {#each languages as o (o.id)}
+        <button type="button" lang={o.id === "auto" ? undefined : o.id} aria-pressed={i18n.pref === o.id} onclick={() => setLanguage(o.id)}
+          >{o.label}</button
+        >
+      {/each}
+    </div>
+    <small>{autoHint}</small>
+  </div>
+
+  <div class="field">
+    <span>{t("appearance.clock")}</span>
+    <div class="seg" role="group" aria-label={t("appearance.clock")}>
+      {#each clocks as o (o.id)}
+        <button type="button" aria-pressed={i18n.clock === o.id} onclick={() => setClock(o.id)}>{o.label}</button>
+      {/each}
+    </div>
+    <small>{clockHint}</small>
+  </div>
 
   <div class="grid">
     <div class="field">
-      <span>Messages teintés</span>
-      <div class="seg" role="group" aria-label="Messages teintés">
+      <span>{t("appearance.tinted")}</span>
+      <div class="seg" role="group" aria-label={t("appearance.tinted")}>
         {#each tinted as o (o.id)}
           <button type="button" aria-pressed={a.tinted === o.id} onclick={() => set({ tinted: o.id })}>{o.label}</button>
         {/each}
       </div>
-      <small>Comment les messages colorés se suivent.</small>
+      <small>{t("appearance.tinted.hint")}</small>
     </div>
     <div class="field">
-      <span>Densité</span>
-      <div class="seg" role="group" aria-label="Densité">
+      <span>{t("appearance.density")}</span>
+      <div class="seg" role="group" aria-label={t("appearance.density")}>
         {#each density as o (o.id)}
           <button type="button" aria-pressed={a.density === o.id} onclick={() => set({ density: o.id })}>{o.label}</button>
         {/each}
       </div>
-      <small>L'espace autour du texte de chaque message.</small>
+      <small>{t("appearance.density.hint")}</small>
     </div>
     <div class="field">
-      <span>Taille du texte</span>
-      <div class="seg" role="group" aria-label="Taille du texte">
+      <span>{t("appearance.text")}</span>
+      <div class="seg" role="group" aria-label={t("appearance.text")}>
         {#each text as o (o.id)}
           <button type="button" aria-pressed={a.text === o.id} onclick={() => set({ text: o.id })}>{o.label}</button>
         {/each}
       </div>
-      <small>Toute l'interface.</small>
+      <small>{t("appearance.text.hint")}</small>
     </div>
   </div>
 
   <div class="field tones">
-    <span>Couleurs des tonalités</span>
+    <span>{t("appearance.tones")}</span>
     <ul>
-      {#each tones as [name, t] (name)}
+      {#each tones as [name, tone] (name)}
         <li>
           <input
             id="tone-{name}"
             type="color"
-            value={a.tones[name] ?? t.color}
+            value={a.tones[name] ?? tone.color}
             oninput={(e) => setTone(name, e.currentTarget.value)}
           />
-          <label for="tone-{name}">{t.label}</label>
+          <label for="tone-{name}">{t(`appearance.tone.${name}`)}</label>
           {#if a.tones[name]}
-            <button class="btn ghost small" type="button" onclick={() => setTone(name, null)}>Par défaut</button>
+            <button class="btn ghost small" type="button" onclick={() => setTone(name, null)}>{t("appearance.tones.default")}</button>
           {/if}
         </li>
       {/each}
     </ul>
-    <small>Messages, pastilles de l'accueil et de l'aperçu, filtres de la recherche. Le reste de l'interface garde ses couleurs.</small>
+    <small>{t("appearance.tones.hint")}</small>
   </div>
 
   <div class="field">
-    <span>Aperçu</span>
+    <span>{t("appearance.preview")}</span>
     <div class="preview">
       {#each preview as m (m.id)}<MessageItem message={m} readonly />{/each}
     </div>
   </div>
 
   <div class="actions-row">
-    <button class="btn ghost" type="button" onclick={reset}>Tout remettre par défaut</button>
+    <button class="btn ghost" type="button" onclick={reset}>{t("appearance.reset")}</button>
   </div>
 </section>
 

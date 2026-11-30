@@ -28,5 +28,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // The tests read the interface in French unless they switch.
+    setupFiles: ["src/test-setup.ts"],
   },
 });

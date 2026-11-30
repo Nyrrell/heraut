@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cssColor, dayLabel, discordTime, duration, relativeTime, shortDate } from "./format";
+import { i18n } from "./i18n.svelte";
 import { channelPath, parseRoute, settingsPath, threadPath } from "./router";
 
 describe("format", () => {
@@ -11,6 +12,15 @@ describe("format", () => {
     expect(shortDate(new Date(2025, 2, 3, 14, 0).getTime(), now)).toBe("3 mars 2025 à 14:00");
     expect(dayLabel(new Date(2026, 10, 22, 0, 1).getTime(), now)).toBe("Aujourd'hui");
     expect(dayLabel(new Date(2026, 10, 21).getTime(), now)).toBe("Hier");
+  });
+  it("formats dates in English", () => {
+    i18n.lang = "en";
+    expect(shortDate(new Date(2026, 10, 21, 23, 59).getTime(), now)).toBe("yesterday at 23:59");
+    i18n.clock = "12";
+    expect(shortDate(new Date(2026, 10, 21, 23, 59).getTime(), now)).toBe("yesterday at 11:59 PM");
+    expect(shortDate(new Date(2026, 2, 3, 14, 0).getTime(), now)).toBe("March 3 at 2:00 PM");
+    expect(dayLabel(new Date(2026, 10, 22, 0, 1).getTime(), now)).toBe("Today");
+    expect(duration(3 * 86_400_000 + 4 * 3_600_000)).toBe("3 d 4 h");
   });
   it("formats colors", () => {
     expect(cssColor(0xe67e22)).toBe("#e67e22");

@@ -1,9 +1,33 @@
-// Date and color formatting, in French.
+// Date and color formatting, in the interface's language (lib/i18n).
 
-const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
-const dayMonthYear = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const full = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "medium" });
+import { hour12, i18n, locale, t } from "./i18n.svelte";
+import { duration as durationIn } from "./i18n/core";
+
+// dateFormat is an Intl formatter for the current locale and clock (kept:
+// making one is slow). The clock is the device's choice (Apparence →
+// Heure), not the language's.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const loc = locale();
+  if (options.hour || options.timeStyle) {
+    const h12 = hour12();
+    options = { ...options, hourCycle: h12 ? "h12" : "h23" };
+    // "2:05 PM", not "02:05 PM".
+    if (h12 && options.hour === "2-digit") options.hour = "numeric";
+  }
+  const key = loc + JSON.stringify(options);
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(loc, options);
+    formatters.set(key, f);
+  }
+  return f;
+}
+
+const time = () => dateFormat({ hour: "2-digit", minute: "2-digit" });
+const dayMonth = () => dateFormat({ day: "numeric", month: "long" });
+const dayMonthYear = () => dateFormat({ day: "numeric", month: "long", year: "numeric" });
+const full = () => dateFormat({ dateStyle: "full", timeStyle: "medium" });
 
 function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -13,24 +37,25 @@ function startOfDay(d: Date): number {
 export function shortDate(ms: number, now: Date = new Date()): string {
   const d = new Date(ms);
   const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
-  if (days === 0) return time.format(d);
-  if (days === 1) return "hier à " + time.format(d);
-  const day = d.getFullYear() === now.getFullYear() ? dayMonth.format(d) : dayMonthYear.format(d);
-  return day + " à " + time.format(d);
+  const hm = time().format(d);
+  if (days === 0) return hm;
+  if (days === 1) return t("date.yesterdayAt", { time: hm });
+  const day = d.getFullYear() === now.getFullYear() ? dayMonth().format(d) : dayMonthYear().format(d);
+  return t("date.dayAt", { day, time: hm });
 }
 
 // fullDate is shown on hover.
 export function fullDate(ms: number): string {
-  return full.format(new Date(ms));
+  return full().format(new Date(ms));
 }
 
 // dayLabel separates messages of different days: "Aujourd'hui", "Hier", "3 mars 2025".
 export function dayLabel(ms: number, now: Date = new Date()): string {
   const d = new Date(ms);
   const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
-  if (days === 0) return "Aujourd'hui";
-  if (days === 1) return "Hier";
-  return dayMonthYear.format(d);
+  if (days === 0) return t("date.today");
+  if (days === 1) return t("date.yesterday");
+  return dayMonthYear().format(d);
 }
 
 export function sameDay(a: number, b: number): boolean {
@@ -46,16 +71,15 @@ export function cssColor(c: number | null | undefined, fallback = "var(--accent)
 // Discord timestamp styles (<t:unix:style>).
 export type TimeStyle = "t" | "T" | "d" | "D" | "f" | "F" | "R";
 
-const timeStyles: Record<Exclude<TimeStyle, "R">, Intl.DateTimeFormat> = {
-  t: time,
-  T: new Intl.DateTimeFormat("fr-FR", { timeStyle: "medium" }),
-  d: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }),
-  D: dayMonthYear,
-  f: new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }),
-  F: new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short" }),
+const timeStyles: Record<Exclude<TimeStyle, "R">, Intl.DateTimeFormatOptions> = {
+  t: { hour: "2-digit", minute: "2-digit" },
+  T: { timeStyle: "medium" },
+  d: { dateStyle: "short" },
+  D: { day: "numeric", month: "long", year: "numeric" },
+  f: { dateStyle: "long", timeStyle: "short" },
+  F: { dateStyle: "full", timeStyle: "short" },
 };
 
-const relative = new Intl.RelativeTimeFormat("fr-FR", { numeric: "auto" });
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * 86_400_000],
   ["month", 30 * 86_400_000],
@@ -69,25 +93,20 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 export function relativeTime(ms: number, now: number = Date.now()): string {
   const diff = ms - now;
   for (const [unit, size] of units) {
-    if (Math.abs(diff) >= size || unit === "second") return relative.format(Math.round(diff / size), unit);
+    if (Math.abs(diff) >= size || unit === "second")
+      return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(Math.round(diff / size), unit);
   }
   return "";
 }
 
 // discordTime gives the shown text and the full date for the tooltip.
 export function discordTime(ms: number, style: TimeStyle, now: number = Date.now()): { text: string; title: string } {
-  const text = style === "R" ? relativeTime(ms, now) : timeStyles[style].format(new Date(ms));
+  const text = style === "R" ? relativeTime(ms, now) : dateFormat(timeStyles[style]).format(new Date(ms));
   return { text, title: fullDate(ms) };
 }
 
-// duration writes a length of time briefly: "moins d'une minute",
-// "12 min", "2 h 05", "3 j 4 h".
+// duration writes a length of time briefly, in the interface's language
+// (lib/i18n/core).
 export function duration(ms: number): string {
-  const min = Math.floor(ms / 60_000);
-  if (min < 1) return "moins d'une minute";
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `${h} h ${String(min % 60).padStart(2, "0")}`;
-  const d = Math.floor(h / 24);
-  return h % 24 ? `${d} j ${h % 24} h` : `${d} j`;
+  return durationIn(i18n.lang, ms);
 }

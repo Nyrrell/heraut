@@ -3,6 +3,7 @@
 // notifications, click on a notification. Built on its own as /sw.js.
 
 import { fromMessage, isStale, notificationFor, safePath, type PushPayload } from "./lib/notify";
+import { detect, LANG_CACHE, LANG_ENTRY, translate, type Lang } from "./lib/i18n/core";
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
@@ -18,7 +19,7 @@ sw.addEventListener("install", (event) => {
 sw.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) if (name !== SHELL) await caches.delete(name);
+      for (const name of await caches.keys()) if (name !== SHELL && name !== LANG_CACHE) await caches.delete(name);
       await sw.clients.claim();
     })(),
   );
@@ -100,7 +101,7 @@ async function show(data: PushMessageData | null): Promise<void> {
     if (checked === "stale") return discard();
     p = checked;
   }
-  const { title, options } = notificationFor(p);
+  const { title, options } = notificationFor(p, await language());
   await sw.registration.showNotification(title, options as NotificationOptions);
 }
 
@@ -122,10 +123,23 @@ async function check(p: PushPayload): Promise<PushPayload | "stale"> {
     if (isStale(message, read)) return "stale";
     if (!signal) return p;
     const channels: { id: number; name: string; slug: string }[] = cr?.ok ? (await cr.json()).channels : [];
-    return fromMessage(p, message, channels.find((c) => c.id === message.channel_id));
+    return fromMessage(p, message, await language(), channels.find((c) => c.id === message.channel_id));
   } catch {
     return p;
   }
+}
+
+// language is the interface's language on this device, kept by the page
+// (lib/i18n.svelte.ts); the browser's languages before the page ran.
+async function language(): Promise<Lang> {
+  try {
+    const res = await (await caches.open(LANG_CACHE)).match(LANG_ENTRY);
+    const v = res ? await res.text() : "";
+    if (v === "en" || v === "fr") return v;
+  } catch {
+    // no cache: as the browser
+  }
+  return detect(sw.navigator.languages ?? []);
 }
 
 // discard drops a stale push. Browsers require each push to show a
@@ -135,7 +149,7 @@ async function check(p: PushPayload): Promise<PushPayload | "stale"> {
 async function discard(): Promise<void> {
   const tag = "stale";
   await sw.registration.showNotification("Héraut", {
-    body: "Déjà lu",
+    body: translate(await language(), "push.alreadyRead"),
     tag,
     silent: true,
     icon: "/icons/icon-192.png",

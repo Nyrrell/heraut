@@ -393,6 +393,11 @@ C'est aussi là que se télécharge et s'appaire l'app Android.
 **Réglages → Apparence** règle l'interface de cet appareil, tout de suite
 et sans rien changer aux autres :
 
+- **Langue** : automatique (celle du navigateur, ou du téléphone dans
+  l'app : français s'il est en français, anglais sinon), English ou
+  Français. Les notifications push de l'appareil suivent ce choix ;
+- **Heure** : automatique (le format de la région du système, quelle que
+  soit la langue), 24 h ou 12 h (« 2:05 PM ») ;
 - **Messages teintés** : collés les uns aux autres, espacés (par défaut)
   ou en cartes arrondies ;
 - **Densité** : compacte, normale ou aérée, l'espace autour du texte de
@@ -405,7 +410,8 @@ et sans rien changer aux autres :
   l'interface (boutons, état de la connexion) garde ses couleurs.
 
 Un aperçu montre l'effet au fur et à mesure. Ces choix sont gardés par
-le navigateur (ou l'app) ; **Tout remettre par défaut** les efface.
+le navigateur (ou l'app) ; **Tout remettre par défaut** les efface
+(sauf la langue et l'heure).
 
 ## Notifications
 

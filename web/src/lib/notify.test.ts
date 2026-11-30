@@ -9,7 +9,7 @@ describe("notificationFor", () => {
   it("shows a message, one notification per channel", () => {
     const n = notificationFor({
       v: 1, mid: 12, cid: 3, level: "normal", ch: "Sauvegardes", t: "NAS", b: "Terminée", url: "/c/backups/m/12", unread: 1, ts: 5,
-    });
+    }, "fr");
     expect(n.title).toBe("Sauvegardes");
     expect(n.options).toMatchObject({
       body: "NAS\nTerminée", tag: "channel:3", silent: false, renotify: true, requireInteraction: false,
@@ -17,16 +17,17 @@ describe("notificationFor", () => {
     });
   });
   it("counts unread messages and applies the level", () => {
-    const silent = notificationFor({ v: 1, cid: 3, level: "silent", ch: "Infra", b: "x", unread: 4 });
+    const silent = notificationFor({ v: 1, cid: 3, level: "silent", ch: "Infra", b: "x", unread: 4 }, "fr");
     expect(silent.title).toBe("Infra (4)");
     expect(silent.options.silent).toBe(true);
     expect(silent.options.renotify).toBe(false);
-    expect(notificationFor({ v: 1, cid: 3, level: "urgent" }).options.requireInteraction).toBe(true);
+    expect(notificationFor({ v: 1, cid: 3, level: "urgent" }, "fr").options.requireInteraction).toBe(true);
   });
   it("has a fallback for an empty or unreadable push", () => {
-    const n = notificationFor({ v: 1, level: "normal" });
+    const n = notificationFor({ v: 1, level: "normal" }, "fr");
     expect(n.title).toBe("Héraut");
     expect(n.options.body).toBe("Nouveau message");
+    expect(notificationFor({ v: 1, level: "normal" }, "en").options.body).toBe("New message");
     expect(n.options.tag).toBeUndefined();
     expect(n.options.data.url).toBe("/");
   });
@@ -47,6 +48,7 @@ describe("fromMessage", () => {
     const p = fromMessage(
       { v: 1, mid: 7, cid: 2, level: "urgent" },
       { id: 7, channel_id: 2, content: "", embeds: [{ title: "Disque", description: "  plein \n\n à  95 % " + "é".repeat(300) }], created_at: 9 },
+      "fr",
       { name: "Infra", slug: "infra" },
     );
     expect(p).toMatchObject({ ch: "Infra", t: "Disque", url: "/c/infra/m/7", ts: 9, level: "urgent" });
@@ -54,11 +56,13 @@ describe("fromMessage", () => {
     expect([...p.b!].length).toBe(200);
   });
   it("says how long a resolved outage lasted", () => {
-    const p = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, title: "NAS", content: "ok", outage_ms: 12 * 60_000 });
+    const p = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, title: "NAS", content: "ok", outage_ms: 12 * 60_000 }, "fr");
     expect(p.b).toBe("Rétabli après 12 min\nok");
+    const en = fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, content: "ok", outage_ms: 26 * 3_600_000 }, "en");
+    expect(en.b).toBe("Recovered after 1 d 2 h\nok");
   });
   it("works without the channel", () => {
-    expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }).url).toBe("/");
+    expect(fromMessage({ v: 1, mid: 7, level: "normal" }, { id: 7, channel_id: 2, author_name: "Bot" }, "fr").url).toBe("/");
   });
 });
 
