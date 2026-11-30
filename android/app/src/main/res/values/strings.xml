@@ -15,7 +15,7 @@
     <string name="setup_server_hint">Server address (https://…)</string>
     <string name="setup_code_hint">Pairing code</string>
     <string name="setup_pair">Pair this phone</string>
-    <string name="setup_battery">Battery optimization is on: in standby, Android cuts the connection and notifications arrive late.</string>
+    <string name="setup_battery">Battery optimization is on: when asleep, Android cuts the connection and notifications arrive late.</string>
     <string name="setup_battery_button">Turn off battery optimization</string>
     <string name="setup_notif_settings">Sounds and vibration per level</string>
     <string name="setup_open_web">Back to the messages</string>

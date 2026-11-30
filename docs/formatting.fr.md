@@ -1,5 +1,7 @@
 # Formater un message
 
+*[English](formatting.md) · Français*
+
 Un message se compose, de haut en bas :
 
 1. de l'**expéditeur** et de son avatar (`sender`, `avatar`), s'il y en a
@@ -12,7 +14,7 @@ La **tonalité** (`tone`) teinte l'ensemble.
 
 Pour voir le rendu de messages de référence, ouvre la page `/demo` de ton
 serveur. Pour tester le tien avant de l'envoyer, colle-le dans
-**Réglages → Aperçu** (voir [Aperçu d'un message](utiliser-heraut.md#aperçu-dun-message)).
+**Réglages → Aperçu** (voir [Aperçu d'un message](using-heraut.fr.md#aperçu-dun-message)).
 
 ## Markdown
 
@@ -126,7 +128,7 @@ pour Discord l'est pour Héraut.
 - Le texte de tous les embeds d'un message ne dépasse pas 6 000
   caractères au total (titres, descriptions, champs, auteurs et pieds).
 - Les images sont téléchargées par Héraut, voir
-  [Images](envoyer-des-messages.md#images).
+  [Images](sending-messages.fr.md#images).
 - Les champs inconnus de Discord (`video`, `provider`…) sont ignorés.
 
 Avec `notify`, les options `-d`, `--color`, `--field`, `--image`,
@@ -146,13 +148,13 @@ d'œil dans la liste :
 | `error` | rouge | un échec |
 
 Sans `tone`, le message prend la tonalité par défaut de son token, s'il
-en a une (voir [Le token d'envoi](envoyer-des-messages.md#le-token-denvoi)).
-Au format [webhook Discord](envoyer-des-messages.md#outils-tiers--le-webhook-discord),
+en a une (voir [Le token d'envoi](sending-messages.fr.md#le-token-denvoi)).
+Au format [webhook Discord](sending-messages.fr.md#outils-tiers--le-webhook-discord),
 la couleur du premier embed la donne d'abord : rouge pour `error`, orange
 ou jaune pour `warning`, vert pour `success`, bleu pour `info`.
 
 `tone` à `auto` donne `success` au message qui résout l'alerte de son
-[fil](envoyer-des-messages.md#messages-liés) (« below threshold »,
+[fil](sending-messages.fr.md#messages-liés) (« below threshold »,
 « is up », « rétabli »…), et laisse sinon la couleur ou le token décider.
 `tone` à `none` enregistre le message sans tonalité : ni la couleur de
 l'embed (qui reste affichée sur l'embed) ni le défaut du token ne
@@ -161,7 +163,7 @@ plus bas).
 
 Un message `urgent` sans tonalité est teinté en rouge. La tonalité ne
 change rien à la notification : c'est le rôle de la
-[priorité](envoyer-des-messages.md#priorité).
+[priorité](sending-messages.fr.md#priorité).
 
 ## Expéditeur et avatar
 
@@ -176,7 +178,7 @@ utile quand plusieurs tâches écrivent dans le même salon.
 - un **nom d'icône** : `mdi-backup-restore` ou `si-proxmox` (icône au
   trait, en blanc sur la pastille), `sh-gatus` ou `gatus` (logo en
   couleur). Les familles sont celles des [icônes de
-  salon](utiliser-heraut.md#salons-et-catégories) ; un nom inconnu laisse
+  salon](using-heraut.fr.md#salons-et-catégories) ; un nom inconnu laisse
   le message sans avatar.
 
 Sans `avatar`, l'initiale de l'expéditeur sert d'avatar.

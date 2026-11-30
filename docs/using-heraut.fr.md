@@ -1,5 +1,7 @@
 # Utiliser Héraut
 
+*[English](using-heraut.md) · Français*
+
 Héraut se lit dans un navigateur, en application installée (PWA) ou dans
 l'app Android. Les trois montrent la même interface.
 
@@ -81,7 +83,7 @@ Sous le formulaire, **Rythme des fils** liste les fils ignorés ou réglés
 déclaré que rien n'a encore alimenté ; **Rythme appris** les remet par
 défaut. Le rythme se déclare aussi dans le fichier appliqué par
 l'administrateur (`expect_every`, `grace` et `threads`, voir le
-[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)).
+[README](../README.fr.md#déclarer-salons-et-tokens-dans-un-fichier)).
 
 ## Lire les messages
 
@@ -119,7 +121,7 @@ avec les mois (ou les jours, sur moins de trois mois) et un point par jour.
   droit : fais-la glisser, le salon suit le doigt et les dates
   s'affichent.
 
-Un message peut porter jusqu'à trois [boutons](envoyer-des-messages.md#boutons),
+Un message peut porter jusqu'à trois [boutons](sending-messages.fr.md#boutons),
 sous son contenu : fermer le portail, relancer un service… Un bouton à
 confirmer demande un second clic (« Fermer le portail ? »). Pendant
 l'appel, il tourne ; réussi, il se grise avec l'heure (« Fait à 10:32 »)
@@ -153,7 +155,7 @@ Chaque message a une adresse propre, `/c/<salon>/m/<id>` : c'est elle
 qu'ouvre une notification. Le message visé (notification, accueil,
 recherche) clignote quelques instants, en gardant sa couleur.
 
-Les [messages liés](envoyer-des-messages.md#messages-liés), une alerte
+Les [messages liés](sending-messages.fr.md#messages-liés), une alerte
 puis son retour à la normale, forment un **fil** : le salon n'en montre
 que le plus récent, avec en bas de son bloc le bouton du fil, relié à son
 avatar. Quand le dernier message annonce la résolution, ce bouton donne
@@ -283,7 +285,7 @@ alors vers la droite, et seuls restent visibles le salon ouvert et ceux qui ont 
 non-lus (hors salons muets). Le repli est retenu sur l'appareil.
 
 Deux salons se **fusionnent** en ligne de commande, par l'administrateur
-(`heraut admin channel merge`, voir le [README](../README.md#administration)) :
+(`heraut admin channel merge`, voir le [README](../README.fr.md#administration)) :
 les messages de l'un passent dans l'autre, avec leur date, et ses non-lus
 le restent. Un salon ouvert à l'écran pendant la fusion laisse place au
 salon qui l'a reçu.
@@ -291,11 +293,11 @@ salon qui l'a reçu.
 ## Tokens d'envoi
 
 **Réglages → Tokens**. Un token permet à un script d'envoyer des messages
-(voir [Envoyer des messages](envoyer-des-messages.md#le-token-denvoi)).
+(voir [Envoyer des messages](sending-messages.fr.md#le-token-denvoi)).
 
 - **Type** : Héraut pour l'API et `notify` ; **webhook Discord** pour
   les outils tiers qui savent écrire à un webhook Discord (voir
-  [Outils tiers](envoyer-des-messages.md#outils-tiers--le-webhook-discord)).
+  [Outils tiers](sending-messages.fr.md#outils-tiers--le-webhook-discord)).
   Un ancien token Gotify est marqué « refusé » : régénère-le.
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.
 - **Débit maximal** : messages par minute.
@@ -321,7 +323,7 @@ Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
 Un salon, une catégorie ou un token marqué **fichier** est déclaré dans un
 fichier appliqué par l'administrateur (`heraut admin apply`, voir le
-[README](../README.md#déclarer-salons-et-tokens-dans-un-fichier)).
+[README](../README.fr.md#déclarer-salons-et-tokens-dans-un-fichier)).
 
 - Un **salon** se modifie dans les réglages et se range dans la barre
   latérale comme les autres, sauf son slug, qui le relie au fichier. Ce
@@ -358,7 +360,7 @@ n'est enregistré ni notifié.
   clic sur **Confirmer** (un clic ailleurs annule).
 
 Au-dessus de l'éditeur, une ligne donne **Message valide**, ou l'erreur
-que l'API renverrait, en français, avec le champ en cause (le dernier
+que l'API renverrait, dans la langue de l'interface, avec le champ en cause (le dernier
 rendu valide reste affiché, grisé). L'API elle-même répond en anglais. En face, au-dessus du rendu, sont listés le salon du
 token et les **champs ignorés**, que Héraut ne lit pas : une faute de
 frappe s'y voit. Un texte trop long est coupé, en entier au survol.
@@ -433,7 +435,7 @@ Le mode par défaut vient du salon ; tu le changes ici pour cet appareil,
 ou pour un autre appareil choisi dans la liste. Par exemple : un salon
 `backups` muet sur le téléphone mais normal sur l'ordinateur.
 
-Croisé avec la [priorité](envoyer-des-messages.md#priorité) du message :
+Croisé avec la [priorité](sending-messages.fr.md#priorité) du message :
 
 | | `silent` | `normal` | `urgent` |
 |---|---|---|---|
@@ -452,7 +454,7 @@ long sur téléphone, ou en haut du fil ouvert) propose **Défaut**,
 
 Le réglage vise les **messages à venir** du fil : ceux qui arriveront avec
 la même clé (`thread_key`, ou celle que lit `thread_from`, voir
-[messages liés](envoyer-des-messages.md#messages-liés)). C'est pourquoi la
+[messages liés](sending-messages.fr.md#messages-liés)). C'est pourquoi la
 cloche n'apparaît que sur les messages envoyés avec une clé : un message
 isolé n'a pas de suite à reconnaître. Pour faire taire ces messages-là,
 règle le salon, ou fais envoyer une clé par le script ou l'outil.
@@ -513,7 +515,7 @@ Héraut s'installe comme une application, avec son icône et sa fenêtre :
 
 L'app Android affiche Héraut en plein écran et reçoit les notifications
 par sa propre connexion au serveur, sans services Google, même téléphone
-en veille.
+en veille. Elle suit la langue du téléphone (anglais ou français).
 
 ### Installation
 
@@ -534,7 +536,7 @@ connexion : pas d'Authelia dans l'app.
 ### Au quotidien
 
 - Une notification ouvre le message dans l'app.
-- Les [boutons](envoyer-des-messages.md#boutons) d'un message figurent
+- Les [boutons](sending-messages.fr.md#boutons) d'un message figurent
   sur sa notification : un appui lance l'action sans ouvrir l'app, et la
   notification disparaît quand c'est fait. Un échec affiche une
   notification avec la raison, qui ouvre le message pour réessayer. Un

@@ -1,9 +1,11 @@
 # notify
 
-Envoyer un message à Héraut depuis un script. Deux versions, mêmes options :
+*English · [Français](README.fr.md)*
 
-- `notify` : bash et curl ;
-- `notify.py` : Python 3, bibliothèque standard seulement (aussi importable :
+Send a message to Héraut from a script. Two versions, same options:
+
+- `notify`: bash and curl;
+- `notify.py`: Python 3, standard library only (also importable:
   `notify.send(title=..., message=...)`).
 
 ## Installation
@@ -15,9 +17,9 @@ install -m 600 /dev/null ~/.config/heraut/notify.conf
 $EDITOR ~/.config/heraut/notify.conf
 ```
 
-Chaque release du dépôt porte `notify` et `notify.py` : un déploiement
-peut les télécharger à la version du serveur, plutôt que d'en garder une
-copie qui prend du retard.
+Each release of the repository carries `notify` and `notify.py`: a
+deployment can download them at the server's version, rather than keep a
+copy that falls behind.
 
 ```sh
 gh release download v0.3.0 --repo Nyrrell/heraut --pattern notify --dir ~/.local/bin --clobber
@@ -25,47 +27,47 @@ chmod 755 ~/.local/bin/notify
 ```
 
 ```sh
-# ~/.config/heraut/notify.conf (mode 600 obligatoire)
+# ~/.config/heraut/notify.conf (mode 600 required)
 HERAUT_URL=https://heraut.example.org
-HERAUT_TOKEN=nt_xxxxxxxx_...   # heraut admin token create <nom> --channel <salon>
+HERAUT_TOKEN=nt_xxxxxxxx_...   # heraut admin token create <name> --channel <channel>
 ```
 
-Les variables d'environnement `HERAUT_URL` et `HERAUT_TOKEN` passent avant le
-fichier. Le token n'apparaît jamais sur la ligne de commande de curl.
+The `HERAUT_URL` and `HERAUT_TOKEN` environment variables take precedence
+over the file. The token never appears on curl's command line.
 
-## Exemples
+## Examples
 
 ```sh
-notify "Sauvegarde terminée"
-notify -c backups -p silent -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
-       --color green --field "Taille=12 Go" --field "Durée=3m" --url https://nas.lan
-journalctl -u restic --since today | tail -20 | notify -c backups -t "Log restic" -m -
-notify.py --channel alerts --priority urgent --title "Disque plein" \
-          --description "/srv à 97 %" --field "Hôte=nas:inline"
+notify "Backup done"
+notify -c backups -p silent -t "NAS backup" -d "Done in **3 min**" \
+       --color green --field "Size=12 GB" --field "Duration=3m" --url https://nas.lan
+journalctl -u restic --since today | tail -20 | notify -c backups -t "restic log" -m -
+notify.py --channel alerts --priority urgent --title "Disk full" \
+          --description "/srv at 97%" --field "Host=nas:inline"
 ```
 
-`--tone success|info|warning|error` teinte le message (bordure et fond),
-comme un message urgent ; `--tone auto` donne `success` au message qui
-résout l'alerte de son `--thread`, `--tone none` n'en met aucune (pas même
-celle par défaut du token). `--sender NOM --avatar 💾` affiche un expéditeur avec
-son avatar (emoji, une ou deux lettres, URL d'image ou nom d'icône comme
-`mdi-backup-restore`) : pratique pour
-distinguer deux tâches qui écrivent dans le même salon. `--thread CLÉ` lie
-le message aux précédents de même clé dans le salon : une alerte, puis son
-retour à la normale, qui la remplace avec sa notification. `--action "LIBELLÉ=URL"` ajoute un bouton qui fait appeler l'URL
-(POST) par le serveur Héraut, `--confirm-action` le même avec
-confirmation, `--link` un bouton qui ouvre un lien ; trois au plus (voir
-[Boutons](../../docs/envoyer-des-messages.md#boutons)). `notify --help`
-liste toutes les options. Une des options `--description`,
-`--color`, `--field`, `--image`, `--thumbnail`, `--author`, `--footer` ou
-`--timestamp` produit un message riche (embed).
+`--tone success|info|warning|error` tints the message (border and
+background), as an urgent message is; `--tone auto` gives `success` to
+the message that resolves the alert of its `--thread`, `--tone none` sets
+none (not even the token's default). `--sender NAME --avatar 💾` shows a
+sender with its avatar (emoji, one or two letters, image URL or icon name
+such as `mdi-backup-restore`): handy to tell apart two jobs that write to
+the same channel. `--thread KEY` links the message to the earlier ones
+with the same key in the channel: an alert, then its recovery, which
+replaces it along with its notification. `--action "LABEL=URL"` adds a
+button that makes the Héraut server call the URL (POST),
+`--confirm-action` the same with a confirmation, `--link` a button that
+opens a link; three at most (see
+[Buttons](../../docs/sending-messages.md#buttons)). `notify --help` lists
+all the options. Any of `--description`, `--color`, `--field`, `--image`,
+`--thumbnail`, `--author`, `--footer` or `--timestamp` makes a rich
+message (embed).
 
-Réseau : 3 nouvelles tentatives (5 s, 15 s, 40 s) si le serveur est
-injoignable, en erreur 5xx ou limité (429). Pas de nouvelle tentative pour
-une erreur du message (4xx).
+Network: 3 retries (5 s, 15 s, 40 s) if the server is unreachable,
+answers a 5xx error or is rate limited (429). No retry for an error in the
+message (4xx).
 
-Code de sortie : 0 envoyé, 1 non envoyé, 2 erreur d'option ou de
-configuration. Par défaut, `sent (id N)` est affiché ; `-q` pour un cron
-silencieux.
+Exit code: 0 sent, 1 not sent, 2 option or configuration error. By
+default, `sent (id N)` is printed; `-q` for a quiet cron.
 
-Tests : `make tools-test`.
+Tests: `make tools-test`.

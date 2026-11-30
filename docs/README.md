@@ -1,29 +1,31 @@
-# Documentation d'Héraut
+# Héraut documentation
 
-Héraut reçoit les messages de tes scripts et services, les range dans des
-salons et te notifie sur tes appareils.
+*English · [Français](README.fr.md)*
 
-| Page | Contenu |
+Héraut receives the messages of your scripts and services, files them in
+channels and notifies you on your devices.
+
+| Page | Content |
 |---|---|
-| [Envoyer des messages](envoyer-des-messages.md) | Tokens, API `POST /api/v1/messages`, tous les champs, messages liés, boutons (exemple Home Assistant), réponses et erreurs, outil `notify`, outils tiers par webhook Discord |
-| [Formater un message](formatage.md) | Markdown, embeds, couleurs, images, dates, tonalité, expéditeur et avatar |
-| [Utiliser Héraut](utiliser-heraut.md) | L'accueil (salons silencieux, problèmes, non-lus), lire et rechercher les messages, salons et catégories, tokens, aperçu d'un message, appareils, apparence, notifications, PWA et app Android |
+| [Sending messages](sending-messages.md) | Tokens, the `POST /api/v1/messages` API, every field, linked messages, buttons (Home Assistant example), answers and errors, the `notify` tool, third-party tools through the Discord webhook |
+| [Formatting a message](formatting.md) | Markdown, embeds, colours, images, dates, tone, sender and avatar |
+| [Using Héraut](using-heraut.md) | The home page (quiet channels, problems, unread), reading and searching messages, channels and categories, tokens, message preview, devices, appearance, notifications, PWA and Android app |
 
-L'installation et la configuration du serveur sont décrites dans le
-[README du dépôt](../README.md).
+Installing and configuring the server is described in the
+[repository's README](../README.md).
 
-## En bref
+## In short
 
-1. Crée un salon et un token d'envoi (Réglages → Salons, puis Réglages →
-   Tokens).
-2. Envoie un message :
+1. Create a channel and a sending token (Settings → Channels, then
+   Settings → Tokens).
+2. Send a message:
 
    ```sh
    curl -H "Authorization: Bearer $HERAUT_TOKEN" \
         -H "Content-Type: application/json" \
-        -d '{"title": "Sauvegarde terminée", "content": "Durée : **3 min**", "tone": "success"}' \
+        -d '{"title": "Backup done", "content": "Duration: **3 min**", "tone": "success"}' \
         https://heraut.example.org/api/v1/messages
    ```
 
-3. Lis-le dans l'application web ou dans l'app Android, et reçois-en la
+3. Read it in the web app or in the Android app, and get its
    notification.

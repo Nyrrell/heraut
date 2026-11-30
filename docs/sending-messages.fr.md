@@ -1,9 +1,11 @@
 # Envoyer des messages
 
+*[English](sending-messages.md) · Français*
+
 Un message part d'un script ou d'un service, avec un **token d'envoi**, et
 arrive dans un **salon**. Pour voir son rendu sans l'envoyer, colle son
 JSON dans **Réglages → Aperçu** (voir
-[Aperçu d'un message](utiliser-heraut.md#aperçu-dun-message)).
+[Aperçu d'un message](using-heraut.fr.md#aperçu-dun-message)).
 
 ## Le token d'envoi
 
@@ -77,13 +79,13 @@ ou un embed.
 | Champ | Type | Rôle | Limite |
 |---|---|---|---|
 | `title` | texte | Titre du message, et de sa notification | 1 024 caractères |
-| `content` | texte | Corps du message, en [Markdown](formatage.md#markdown) | 20 000 caractères |
-| `embeds` | liste | Blocs riches façon Discord, voir [Embeds](formatage.md#embeds) | 10 embeds |
+| `content` | texte | Corps du message, en [Markdown](formatting.fr.md#markdown) | 20 000 caractères |
+| `embeds` | liste | Blocs riches façon Discord, voir [Embeds](formatting.fr.md#embeds) | 10 embeds |
 | `priority` | `silent`, `normal`, `urgent` | Force de la notification, voir plus bas | `normal` par défaut |
 | `tone` | `success`, `info`, `warning`, `error`, `auto`, `none` | Teinte du message dans la liste ; `auto`, voir [Messages liés](#messages-liés) ; `none` : aucune teinte, pas même celle par défaut du token | aucune par défaut |
 | `sender` | texte | Nom de l'expéditeur, affiché au-dessus du message | 80 caractères |
-| `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, une URL d'image ou un nom d'icône (`mdi-server`, `sh-gatus`…), voir [Expéditeur et avatar](formatage.md#expéditeur-et-avatar) | |
-| `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatage.md#lien-du-message) | URL http(s) |
+| `avatar` | texte | Avatar de l'expéditeur : un emoji, 1 ou 2 lettres, une URL d'image ou un nom d'icône (`mdi-server`, `sh-gatus`…), voir [Expéditeur et avatar](formatting.fr.md#expéditeur-et-avatar) | |
+| `click_url` | URL | Lien vers une page externe, ouvrable depuis le message, voir [Lien du message](formatting.fr.md#lien-du-message) | URL http(s) |
 | `channel` | slug | Autre salon que celui du token, s'il y est autorisé | |
 | `dedupe_key` | texte | Envoi unique : un second message avec la même clé est ignoré | 128 caractères |
 | `thread_key` | texte | Lie le message aux précédents de même clé dans le salon, voir [Messages liés](#messages-liés) | 128 caractères |
@@ -104,7 +106,7 @@ La priorité dit à quel point le message doit se faire remarquer :
 | `urgent` | Insistante ; le message est teinté en rouge s'il n'a pas de `tone` |
 
 Le **mode du salon** sur chaque appareil s'applique ensuite (voir
-[Notifications](utiliser-heraut.md#notifications)) : un salon en mode
+[Notifications](using-heraut.fr.md#notifications)) : un salon en mode
 silencieux rend les messages discrets, sauf les urgents, et un salon muet
 ne notifie jamais. Un fil peut aussi être rendu silencieux ou muet à part,
 sur tous les appareils.
@@ -142,7 +144,7 @@ le nouveau message **remplace** les précédents de même clé dans le salon.
   navigateur : seule celle du nouveau reste.
 - La clé est propre au salon, pas au token : deux scripts peuvent
   alimenter le même fil.
-- Chaque fil a son propre rythme sur l'[accueil](utiliser-heraut.md#laccueil) :
+- Chaque fil a son propre rythme sur l'[accueil](using-heraut.fr.md#laccueil) :
   dans un salon de rapports, un `thread_key` par tâche (`restic-check`,
   `sauvegarde-nas`) fait signaler celle qui ne passe plus, même si les
   autres continuent d'écrire.
@@ -342,7 +344,7 @@ tentative un peu plus tard.
 
 ## L'outil `notify`
 
-Pour les scripts shell, [tools/notify](../tools/notify/README.md) évite
+Pour les scripts shell, [tools/notify](../tools/notify/README.fr.md) évite
 d'écrire du JSON. Deux versions aux mêmes options : `notify` (bash et
 curl) et `notify.py` (Python 3, bibliothèque standard seulement).
 
@@ -436,7 +438,7 @@ que l'URL.
    l'outil passent avant.
 
 Héraut lit `content`, `username`, `avatar_url` et `embeds` (voir
-[Embeds](formatage.md#embeds)). Les autres champs du format Discord sont
+[Embeds](formatting.fr.md#embeds)). Les autres champs du format Discord sont
 ignorés.
 
 **Tonalité** : la couleur du premier embed la donne. Rouge : `error`,

@@ -4,294 +4,296 @@
 
 <h1 align="center">Héraut</h1>
 
-Système de notifications personnel auto-hébergé. Les scripts et services
-envoient des messages dans des **salons** thématiques ; on les lit dans
-l'application web (PWA) ou dans l'app Android, avec des notifications sur
-chaque appareil.
+<p align="center">English · <a href="README.fr.md">Français</a></p>
 
-- **Messages riches** : Markdown, embeds façon Discord (couleur, champs,
-  auteur, images, horodatages), tonalité (succès, avertissement, erreur…),
-  expéditeur avec avatar, lien au clic.
-- **Deux transports de notification**, par appareil : Web Push pour la PWA
-  (chiffré de bout en bout), ou l'app Android, qui garde sa propre connexion
-  ouverte et reçoit les notifications même téléphone en veille, sans services
-  Google.
-- **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
-  appareil (normal, silencieux, muet), et par fil.
-- **Accueil** : les salons et tâches qui se sont tus (un rapport de
-  sauvegarde qui ne vient plus), les problèmes du jour et les non-lus.
-- **Recherche** plein texte dans tous les salons, insensible aux accents,
-  avec filtres (tonalité, priorité, expéditeur, période).
-- **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI
-  distroless, déploiement en Quadlet Podman rootless.
-- **Authentification déléguée** à un fournisseur OIDC (Authelia), avec liens
-  de connexion de secours en ligne de commande.
+Self-hosted personal notification system. Scripts and services send
+messages to themed **channels**; you read them in the web application
+(PWA) or in the Android app, with notifications on each device. The
+interface is in English and French.
 
-Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
+- **Rich messages**: Markdown, Discord-style embeds (colour, fields,
+  author, images, timestamps), tone (success, warning, error…), sender
+  with an avatar, click-through link.
+- **Two notification transports**, per device: Web Push for the PWA
+  (end-to-end encrypted), or the Android app, which keeps its own
+  connection open and receives notifications even with the phone asleep,
+  without Google services.
+- **Priorities** (`silent`, `normal`, `urgent`) and settings per channel
+  and per device (normal, silent, muted), and per thread.
+- **Home page**: the channels and jobs that went quiet (a backup report
+  that no longer comes), the day's problems and the unread messages.
+- **Full-text search** across all channels, accent-insensitive, with
+  filters (tone, priority, sender, period).
+- **A single Go binary** with the Svelte client embedded, SQLite,
+  distroless OCI image, deployment as a rootless Podman Quadlet.
+- **Authentication delegated** to an OIDC provider (Authelia), with rescue
+  login links on the command line.
+
+Héraut is single-user, by design: no accounts, no chat.
 
 ## Documentation
 
-Le guide d'utilisation est dans [docs/](docs/README.md) :
-[envoyer des messages](docs/envoyer-des-messages.md),
-[les formater](docs/formatage.md) (Markdown, embeds, dates…) et
-[utiliser Héraut](docs/utiliser-heraut.md) (salons, notifications, app
-Android).
+The user guide is in [docs/](docs/README.md):
+[sending messages](docs/sending-messages.md),
+[formatting them](docs/formatting.md) (Markdown, embeds, dates…) and
+[using Héraut](docs/using-heraut.md) (channels, notifications, Android
+app).
 
-## État
+## Status
 
-La première version (serveur, client web, Web Push, outils) est terminée et
-sert au quotidien. L'app Android (dossier [android/](android/)) est en
-cours. La compatibilité Gotify, qui a servi à la migration, a été retirée
-(voir plus bas) ; le format webhook Discord, lui, reste : c'est par lui que
-se branchent les outils tiers.
+The first version (server, web client, Web Push, tools) is complete and
+in daily use. The Android app (folder [android/](android/)) is in
+progress. The Gotify compatibility, used for the migration, was removed
+(see below); the Discord webhook format stays: it is how third-party
+tools plug in.
 
-## Envoyer un message
+## Sending a message
 
-Avec un token d'envoi (`heraut admin token create <nom> --channel <salon>`) :
+With a sending token (`heraut admin token create <name> --channel <channel>`):
 
 ```sh
 curl -H "Authorization: Bearer $HERAUT_TOKEN" \
      -H "Content-Type: application/json" \
-     -d '{"title": "Sauvegarde terminée", "content": "Durée : **3 min**",
+     -d '{"title": "Backup done", "content": "Duration: **3 min**",
           "tone": "success", "priority": "silent"}' \
      https://heraut.example.org/api/v1/messages
 ```
 
-Ou avec l'outil [tools/notify](tools/notify/README.md) (bash + curl, ou
-Python sans dépendance) :
+Or with the [tools/notify](tools/notify/README.md) tool (bash + curl, or
+Python without dependencies):
 
 ```sh
-notify -c backups -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
-       --tone success --field "Taille=12 Go" --field "Durée=3m"
+notify -c backups -t "NAS backup" -d "Done in **3 min**" \
+       --tone success --field "Size=12 GB" --field "Duration=3m"
 ```
 
-Champs acceptés par `POST /api/v1/messages` : `channel` (si le token y est
-autorisé), `priority` (`silent`, `normal`, `urgent`), `tone`, `title`,
-`sender`, `avatar`, `content` (Markdown), `embeds` (format Discord),
-`click_url`, `dedupe_key` (ignore un message déjà reçu avec la même clé) et
-`thread_key` (lie une alerte et son retour à la normale : le nouveau
-message remplace l'ancien, et sa notification), ou `thread_from` (lit
-cette clé dans le message : titre, passage en gras, champ d'embed…).
+Fields accepted by `POST /api/v1/messages`: `channel` (if the token is
+allowed there), `priority` (`silent`, `normal`, `urgent`), `tone`,
+`title`, `sender`, `avatar`, `content` (Markdown), `embeds` (Discord
+format), `click_url`, `dedupe_key` (ignores a message already received
+with the same key) and `thread_key` (links an alert and its recovery: the
+new message replaces the old one, and its notification), or `thread_from`
+(reads that key in the message: title, bold passage, embed field…).
 
-### Outils tiers
+### Third-party tools
 
-Sonarr, Diun, Gatus, Uptime Kuma, Home Assistant, shoutrrr… savent
-envoyer à un webhook Discord. Un token de type webhook Discord leur donne
-une URL `/api/webhooks/{id}/{token}` qui accepte ce format ; la tonalité
-vient de la couleur de l'embed, et `?thread_from=` relie l'alerte à sa
-résolution. Détails dans
-[Envoyer des messages](docs/envoyer-des-messages.md#outils-tiers--le-webhook-discord).
+Sonarr, Diun, Gatus, Uptime Kuma, Home Assistant, shoutrrr… can send to a
+Discord webhook. A token of the Discord webhook kind gives them a
+`/api/webhooks/{id}/{token}` URL that accepts this format; the tone comes
+from the embed's colour, and `?thread_from=` links the alert to its
+resolution. Details in
+[Sending messages](docs/sending-messages.md#third-party-tools-the-discord-webhook).
 
-## Déploiement
+## Deployment
 
-Héraut tourne derrière un reverse proxy qui termine le TLS. Les exemples de
-[deploy/](deploy/) décrivent la configuration attendue :
+Héraut runs behind a reverse proxy that terminates TLS. The examples in
+[deploy/](deploy/) describe the expected configuration:
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| [deploy/quadlet/heraut.container](deploy/quadlet/heraut.container) | Quadlet Podman rootless, durci (racine en lecture seule, aucune capability) |
-| [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) | Site Caddy : SSE sans tampon, tokens retirés des logs |
-| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | Client OIDC à déclarer dans Authelia |
+| [deploy/quadlet/heraut.container](deploy/quadlet/heraut.container) | Rootless Podman Quadlet, hardened (read-only root, no capability) |
+| [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) | Caddy site: unbuffered SSE, tokens removed from the logs |
+| [deploy/authelia/client-oidc.example.yml](deploy/authelia/client-oidc.example.yml) | OIDC client to declare in Authelia |
 
 ```sh
-make image     # construit localhost/heraut:latest
+make image     # builds localhost/heraut:latest
 ```
 
-Les données (base SQLite, cache d'images, clés) vont dans `HERAUT_DATA_DIR`
-(`/data` dans le conteneur), à inclure dans les sauvegardes. Le déploiement
-réel se fait depuis le dépôt d'infrastructure.
+The data (SQLite database, image cache, keys) goes in `HERAUT_DATA_DIR`
+(`/data` in the container), to include in backups. The actual deployment
+is done from the infrastructure repository.
 
 ### Configuration
 
-Tout passe par des variables d'environnement :
+Everything goes through environment variables:
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Role |
 |---|---|---|
-| `HERAUT_PUBLIC_URL` | — | URL publique (obligatoire) |
-| `HERAUT_LISTEN` | `:8080` | Adresse d'écoute |
-| `HERAUT_DATA_DIR` | `/data` | Dossier des données |
-| `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` |
-| `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
-| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé |
-| `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
-| `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/envoyer-des-messages.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
-| `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
-| `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |
-| `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
+| `HERAUT_PUBLIC_URL` | — | Public URL (required) |
+| `HERAUT_LISTEN` | `:8080` | Listen address |
+| `HERAUT_DATA_DIR` | `/data` | Data folder |
+| `HERAUT_TRUSTED_PROXIES` | — | Networks whose `X-Forwarded-For` is trusted |
+| `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | OIDC client |
+| `HERAUT_OIDC_ALLOWED_SUBJECT` | — | The `sub` of the only allowed account |
+| `HERAUT_IMAGE_ALLOWED_NETS` | — | Private networks allowed for downloading images |
+| `HERAUT_ACTION_HOSTS` | — | Hosts the [buttons of messages](docs/sending-messages.md#buttons) may call (`ha.lan:8123,nas.lan`); empty: http buttons turned off |
+| `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact given to Web Push services |
+| `HERAUT_LANGUAGE` | `en` | Language of the texts Héraut stores itself (`en` or `fr`): a button's "Done: …", the reason of a failure. The interface, login pages and notifications follow the language of each browser or phone |
+| `HERAUT_LOG_LEVEL` | `info` | Log level |
 
 ### Administration
 
-Les commandes tournent dans le conteneur, sur la même base :
+The commands run in the container, on the same database:
 
 ```sh
-podman exec heraut /heraut admin channel create backups --name "Sauvegardes"
+podman exec heraut /heraut admin channel create backups --name "Backups"
 podman exec heraut /heraut admin token create backup-nas --channel backups
-podman exec heraut /heraut admin channel merge ancien nouveau --dry-run   # fusionner deux salons
-podman exec heraut /heraut admin login-link          # si le fournisseur OIDC est indisponible
-podman exec heraut /heraut admin help                # toutes les commandes
+podman exec heraut /heraut admin channel merge old new --dry-run   # merge two channels
+podman exec heraut /heraut admin login-link          # if the OIDC provider is unavailable
+podman exec heraut /heraut admin help                # all the commands
 ```
 
-La plupart de ces opérations existent aussi dans les réglages de
-l'application web.
+Most of these operations also exist in the web application's settings.
 
-`channel merge <source> <cible>` déplace les messages d'un salon dans un
-autre, avec leur date, puis supprime la source. Les compteurs de non-lus
-suivent : ce qui était lu des deux côtés reste lu. La fusion est refusée
-tant qu'un token actif écrit dans la source (par défaut ou comme salon
-autorisé), et pour une source déclarée dans un fichier `apply`. Les
-tokens révoqués passent sur la cible. `--dry-run` compte les messages et
-dit ce qui bloque. La rétention de la cible s'applique ensuite aux
-messages déplacés.
+`channel merge <source> <target>` moves the messages of a channel into
+another, with their date, then deletes the source. Unread counters
+follow: what was read on both sides stays read. The merge is refused
+while an active token writes to the source (by default or as an allowed
+channel), and for a source declared in an `apply` file. Revoked tokens
+move to the target. `--dry-run` counts the messages and tells what
+blocks. The target's retention then applies to the moved messages.
 
-### Déclarer salons et tokens dans un fichier
+### Declaring channels and tokens in a file
 
-Pour gérer salons et tokens depuis un dépôt (Ansible, sops…), décris-les
-dans un fichier YAML et applique-le :
+To manage channels and tokens from a repository (Ansible, sops…),
+describe them in a YAML file and apply it:
 
 ```yaml
 categories:
   - name: Infra
-    icon: mdi-server          # un emoji, ou une icône : mdi-…, si-…, sh-… (docs/utiliser-heraut.md)
+    icon: mdi-server          # an emoji, or an icon: mdi-…, si-…, sh-… (docs/using-heraut.md)
 channels:
-  - slug: alertes
-    name: Alertes
+  - slug: alerts
+    name: Alerts
     category: Infra
     icon: "🚨"
     color: "#e74c3c"
-    mode: normal              # normal, silent ou mute
+    mode: normal              # normal, silent or mute
     retention_days: 30
-    expect_every: none        # jamais signalé silencieux (alertes au hasard)
-  - slug: rapports
-    name: Rapports
-    expect_every: 1d          # rythme attendu : 90m, 12h, 1d, 1w, 1mo
-    grace: 6h                 # marge avant de le signaler
-    threads:                  # par fil (thread_key)
+    expect_every: none        # never reported as quiet (random alerts)
+  - slug: reports
+    name: Reports
+    expect_every: 1d          # expected rhythm: 90m, 12h, 1d, 1w, 1mo
+    grace: 6h                 # grace before reporting it
+    threads:                  # per thread (thread_key)
       restic-check: 1mo
-      sauvegarde-nas: {every: 1d, grace: 12h}
+      nas-backup: {every: 1d, grace: 12h}
 tokens:
   - name: gatus
-    kind: discord             # native (par défaut) ou discord
-    secret_sha256: 9f86d08…   # donné par « heraut admin secret »
+    kind: discord             # native (default) or discord
+    secret_sha256: 9f86d08…   # given by "heraut admin secret"
     webhook_id: "1234567890123456789"
-    channel: alertes
-    allow: [infra]            # ou ["*"]
+    channel: alerts
+    allow: [infra]            # or ["*"]
     rate: 60
     defaults: {sender: Gatus, avatar: "🩺", priority: normal, tone: info}
 ```
 
 ```sh
-podman exec heraut /heraut admin secret --kind discord   # nouveau secret et son hash
+podman exec heraut /heraut admin secret --kind discord   # new secret and its hash
 podman exec -i heraut /heraut admin apply - --dry-run < heraut.yaml
 podman exec -i heraut /heraut admin apply - < heraut.yaml
 ```
 
-- Le fichier fait foi pour ce qu'il déclare : un champ absent prend sa
-  valeur par défaut. Les tokens déclarés passent en lecture seule dans
-  l'application web, sauf **Révoquer** (un secret qui a fuité se coupe
-  tout de suite, sans attendre le fichier).
-- Les salons déclarés restent modifiables dans l'application, sauf leur
-  slug ; les catégories déclarées aussi, sauf leur nom (icône et ordre
-  restent libres). Un réglage changé dans l'application y reste tant que le fichier
-  ne change pas ce réglage : `apply` ne réécrit un champ que si le fichier
-  l'a modifié depuis l'application précédente (`= channel …: kept as
-  changed in the app` le signale, de même pour une catégorie). La position d'un salon ou d'une
-  catégorie n'est prise du fichier que s'il l'écrit, et suit la même
-  règle ; sinon, l'ordre vient de l'application (un nouvel élément prend
-  son rang dans le fichier). Les catégories et les salons sans catégorie
-  partagent un même ordre : leurs positions se comparent entre elles (à
-  position égale, le salon passe avant la catégorie).
-- `expect_every`, `grace` et `threads` règlent quand l'accueil signale un
-  salon, ou un fil, comme silencieux (voir [le rythme d'un
-  salon](docs/utiliser-heraut.md#le-rythme-dun-salon)) : un intervalle,
-  `none` pour ne jamais le signaler, ou rien pour l'apprendre de
-  l'historique. `grace` remplace la marge par défaut (la moitié de
-  l'intervalle, un jour au plus), avec ou sans `expect_every`. Un salon ou
-  un fil déclaré qui n'a encore rien envoyé compte depuis l'`apply` qui l'a
-  déclaré (« jamais reçu »). Ils suivent
-  la règle ci-dessus : « Ignorer » dans l'application tient tant que le
-  fichier ne change pas ce rythme (`~ rhythm …` signale ce qui change).
-- Seul le hash du secret est dans le fichier ; le secret va à l'outil qui
-  envoie. Changer le hash change le secret.
-- Les éléments sont reconnus par nom de catégorie, slug de salon et nom de
-  token. Un élément existant de même nom est repris, avec son historique.
-  Un token l'est aussi par son secret.
-- Un élément retiré du fichier redevient modifiable à la main ; avec
-  `--prune`, il est supprimé (un salon avec ses messages). Les éléments
-  jamais déclarés ne sont pas touchés.
-- Les commandes `category delete`, `channel delete` et `token delete`
-  refusent aussi un élément déclaré, sauf avec `--force`. Le prochain
-  `apply` recrée ce qui est encore déclaré.
-- Un token déclaré se révoque comme un autre (`token revoke`, ou dans
-  l'application). Le prochain `apply` le laisse révoqué tant que le
-  fichier garde son secret (`! token …: revoked`) ; un nouveau
-  `secret_sha256` dans le fichier le réactive, avec son nom et son
-  historique. L'ancien secret reste refusé.
-- `apply` est d'abord essayé sur une copie de la base : un fichier en
-  erreur ne change rien. `--dry-run` montre les changements sans les
-  faire. Relancé sans changement, il ne fait rien.
+- The file is authoritative for what it declares: a missing field takes
+  its default value. Declared tokens turn read-only in the web
+  application, except **Revoke** (a leaked secret is cut at once, without
+  waiting for the file).
+- Declared channels stay editable in the application, except their slug;
+  declared categories too, except their name (icon and order stay free).
+  A setting changed in the application stays as long as the file does not
+  change that setting: `apply` rewrites a field only if the file changed
+  it since the previous apply (`= channel …: kept as changed in the app`
+  says so, likewise for a category). The position of a channel or
+  category is taken from the file only if it writes it, and follows the
+  same rule; otherwise, the order comes from the application (a new item
+  takes its rank in the file). Categories and channels without a category
+  share one order: their positions compare with each other (at an equal
+  position, the channel comes before the category).
+- `expect_every`, `grace` and `threads` set when the home page reports a
+  channel, or a thread, as quiet (see [the rhythm of a
+  channel](docs/using-heraut.md#the-rhythm-of-a-channel)): an interval,
+  `none` to never report it, or nothing to learn it from the history.
+  `grace` replaces the default grace (half the interval, one day at most),
+  with or without `expect_every`. A declared channel or thread that has
+  sent nothing yet counts from the `apply` that declared it ("never
+  received"). They follow the rule above: "Ignore" in the application
+  holds as long as the file does not change that rhythm (`~ rhythm …`
+  says what changes).
+- Only the secret's hash is in the file; the secret goes to the tool that
+  sends. Changing the hash changes the secret.
+- Items are recognised by category name, channel slug and token name. An
+  existing item with the same name is taken over, with its history. A
+  token is also recognised by its secret.
+- An item removed from the file becomes editable by hand again; with
+  `--prune`, it is deleted (a channel with its messages). Items never
+  declared are not touched.
+- The `category delete`, `channel delete` and `token delete` commands
+  also refuse a declared item, unless `--force`. The next `apply`
+  recreates what is still declared.
+- A declared token is revoked like any other (`token revoke`, or in the
+  application). The next `apply` leaves it revoked as long as the file
+  keeps its secret (`! token …: revoked`); a new `secret_sha256` in the
+  file turns it back on, with its name and history. The old secret stays
+  refused.
+- `apply` is first tried on a copy of the database: a file with an error
+  changes nothing. `--dry-run` shows the changes without making them. Run
+  again without changes, it does nothing.
 
-### Ancienne compatibilité Gotify
+### Former Gotify compatibility
 
-Elle a servi à la migration et a été retirée en v0.6.0 : plus d'import,
-plus d'envoi au format Gotify (`POST /message`), plus d'app Android
-Gotify. Les messages importés restent. Un token de type Gotify encore
-présent est refusé : au démarrage, Héraut le signale dans ses logs, et
-« Régénérer » (Réglages, Tokens) en fait un token Héraut, avec le même
-salon et les mêmes réglages. Le fichier `blob.key` du dossier des données
-ne sert plus et peut être supprimé.
+It was used for the migration and was removed in v0.6.0: no more import,
+no more sending in the Gotify format (`POST /message`), no more Gotify
+Android app. Imported messages stay. A Gotify-kind token still present
+is refused: at startup, Héraut reports it in its logs, and "Regenerate"
+(Settings, Tokens) makes it a Héraut token, with the same channel and
+settings. The `blob.key` file of the data folder is no longer used and
+can be deleted.
 
-## App Android
+## Android app
 
-L'app ([android/](android/)) affiche l'interface d'Héraut en plein écran,
-dans une WebView. Elle s'appuie sur la WebView système, basée sur Chromium,
-et n'a pas besoin de Chrome ni des services Google. En plus :
+The app ([android/](android/)) shows Héraut's interface full screen, in a
+WebView. It relies on the system WebView, based on Chromium, and needs
+neither Chrome nor Google services. On top of that:
 
-- **Notifications** : un service au premier plan garde une connexion
-  ouverte avec le serveur. Un appui ouvre le message dans l'app. Rien ne
-  s'affiche tant que l'app est à l'écran.
-- **Connexion** : l'appairage sert de connexion, sans passer par le
-  fournisseur OIDC. L'interface tourne comme le même appareil que l'app, avec
-  les mêmes réglages par salon. Révoquer l'appareil ferme les deux.
-- **Liens** : ceux des messages s'ouvrent dans le navigateur.
-- **Réglages de l'app** : les sons par niveau et l'optimisation de
-  batterie sont dans Réglages → Notifications ; la connexion, la version,
-  les mises à jour et le désappairage dans l'onglet Réglages → App.
+- **Notifications**: a foreground service keeps a connection open with
+  the server. A tap opens the message in the app. Nothing shows while the
+  app is on screen.
+- **Login**: pairing stands for logging in, without going through the
+  OIDC provider. The interface runs as the same device as the app, with
+  the same per-channel settings. Revoking the device closes both.
+- **Links**: those in messages open in the browser.
+- **App settings**: the sounds per level and battery optimization are in
+  Settings → Notifications; the connection, version, updates and
+  unpairing in the Settings → App tab.
+- **Language**: the app follows the phone's (English or French).
 
-Elle s'installe depuis **Réglages → Appareils** dans un navigateur, et se met
-à jour seule à partir de l'APK servi par Héraut.
+It installs from **Settings → Devices** in a browser, and updates itself
+from the APK served by Héraut.
 
-Les releases sont construites et signées par GitHub Actions à chaque tag
-`v*` ([.github/workflows/release.yml](.github/workflows/release.yml)).
-Chaque release porte aussi `notify` et `notify.py`, pour qu'un déploiement
-récupère l'outil à la version du serveur.
-Les cibles `make android-*` servent aux essais en local et à la gestion de
-la clé de signature : voir les commentaires du [Makefile](Makefile).
+Releases are built and signed by GitHub Actions at each `v*` tag
+([.github/workflows/release.yml](.github/workflows/release.yml)). Each
+release also carries `notify` and `notify.py`, so a deployment can fetch
+the tool at the server's version. The `make android-*` targets are for
+local tries and for managing the signing key: see the comments of the
+[Makefile](Makefile).
 
-## Développement
+## Development
 
-Ni Go ni Node ne sont nécessaires sur la machine : chaque commande tourne
-dans un conteneur Podman.
+Neither Go nor Node is needed on the machine: each command runs in a
+Podman container.
 
 ```sh
-make dev        # serveur sur :8080 (données dans ./data) + Vite sur :5173
+make dev        # server on :8080 (data in ./data) + Vite on :5173
 make dev-admin ARGS='login-link'
-make check      # gofmt, go vet, tests Go, svelte-check, tests web et outils
-make build      # binaire dans bin/heraut
+make check      # gofmt, go vet, Go tests, svelte-check, web and tools tests
+make build      # binary in bin/heraut
 ```
 
-Organisation du code :
+Code layout:
 
-| Dossier | Contenu |
+| Folder | Content |
 |---|---|
-| `cmd/heraut` | Point d'entrée : `serve`, `admin`, `healthcheck`, `version` |
-| `internal/ingest` | Réception des messages (API native, webhook Discord pour les outils tiers) |
-| `internal/delivery`, `internal/transport/*` | File de livraison et transports (Web Push, app Android) |
-| `internal/store` | SQLite et migrations |
-| `internal/api`, `internal/auth` | API du client, OIDC, sessions |
-| `web/` | Client Svelte 5 + TypeScript (PWA) |
-| `android/` | App Android |
-| `tools/notify` | Envoi depuis un script |
+| `cmd/heraut` | Entry point: `serve`, `admin`, `healthcheck`, `version` |
+| `internal/ingest` | Receiving messages (native API, Discord webhook for third-party tools) |
+| `internal/delivery`, `internal/transport/*` | Delivery queue and transports (Web Push, Android app) |
+| `internal/store` | SQLite and migrations |
+| `internal/api`, `internal/auth` | Client API, OIDC, sessions |
+| `internal/lang` | Language of the texts the server writes (`HERAUT_LANGUAGE`, browser's language) |
+| `web/` | Svelte 5 + TypeScript client (PWA) |
+| `android/` | Android app |
+| `tools/notify` | Sending from a script |
 
-## Licence
+## License
 
 [MIT](LICENSE)
