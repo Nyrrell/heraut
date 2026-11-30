@@ -9,6 +9,7 @@
   import Settings from "./settings/Settings.svelte";
   import Search from "./components/Search.svelte";
   import Icon from "./components/Icon.svelte";
+  import IconGlyph from "./components/IconGlyph.svelte";
   import MessageItem from "./components/MessageItem.svelte";
   import Home from "./components/Home.svelte";
   import { swipe } from "./lib/swipe";
@@ -112,7 +113,7 @@
         <!-- Swiping from the list: the channel it goes back to. -->
         <div class="peek-pane">
           <div class="peek-head">
-            <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}>{lastChannel.icon || "#"}</span>
+            <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}><IconGlyph icon={lastChannel.icon} fallback="#" /></span>
             {lastChannel.name}
           </div>
           <div class="peek-list">
