@@ -52,7 +52,7 @@ class SetupActivity : Activity() {
         Notifier(this).createChannels()
 
         findViewById<TextView>(R.id.version).text =
-            "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+            getString(R.string.setup_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         server.setText(prefs.server)
         pairButton.setOnClickListener { pair() }
         findViewById<Button>(R.id.batteryButton).setOnClickListener {
@@ -112,15 +112,15 @@ class SetupActivity : Activity() {
         val url = Api.normalizeServer(server.text.toString())
         val typed = code.text.toString().trim()
         if (typed.isEmpty() || url == "https://") {
-            detail.text = "Saisis l'adresse du serveur et le code."
+            detail.setText(R.string.setup_missing)
             return
         }
         pairButton.isEnabled = false
-        detail.text = "Appairage…"
+        detail.setText(R.string.setup_pairing)
         val model = listOf(Build.MANUFACTURER, Build.MODEL).distinct().joinToString(" ")
         thread {
             val result = try {
-                Result.success(Api.pair(url, typed, model))
+                Result.success(Api.pair(this, url, typed, model))
             } catch (e: IOException) {
                 Result.failure(e)
             }
@@ -144,7 +144,7 @@ class SetupActivity : Activity() {
                     return@runOnUiThread
                 }.onFailure {
                     detail.text = (it as? Api.ApiException)?.message
-                        ?: "Serveur injoignable : ${it.message}"
+                        ?: getString(R.string.setup_unreachable, it.message)
                 }
                 render()
             }
@@ -153,7 +153,7 @@ class SetupActivity : Activity() {
 
     private fun unpair() {
         unpair(this)
-        detail.text = "Téléphone déconnecté et révoqué sur le serveur."
+        detail.setText(R.string.setup_unpaired)
         render()
     }
 
@@ -172,21 +172,21 @@ class SetupActivity : Activity() {
         val host = prefs.server.substringAfter("://")
         val (text, color) = when {
             !paired && st.state == StreamService.State.REVOKED ->
-                "Appareil révoqué sur le serveur" to R.color.danger
-            !paired -> "Pas encore appairé" to R.color.warn
-            st.state == StreamService.State.CONNECTED -> "Connecté à $host" to R.color.ok
-            st.state == StreamService.State.WAITING -> "Hors ligne (${st.detail})" to R.color.danger
-            else -> "Connexion à $host…" to R.color.warn
+                getString(R.string.status_revoked) to R.color.danger
+            !paired -> getString(R.string.status_not_paired) to R.color.warn
+            st.state == StreamService.State.CONNECTED -> getString(R.string.status_connected, host) to R.color.ok
+            st.state == StreamService.State.WAITING -> getString(R.string.status_offline, st.detail) to R.color.danger
+            else -> getString(R.string.status_connecting_to, host) to R.color.warn
         }
         status.text = "●  $text"
         status.setTextColor(getColor(color))
-        if (paired) detail.text = "Appareil : ${prefs.deviceName}"
+        if (paired) detail.text = getString(R.string.status_device, prefs.deviceName)
 
         val latest = Updater.latest
         findViewById<TextView>(R.id.update).text = when {
             latest == null -> ""
-            latest.versionCode > BuildConfig.VERSION_CODE -> "Mise à jour ${latest.versionName} en cours d'installation…"
-            else -> "À jour (le serveur propose la version ${latest.versionName})."
+            latest.versionCode > BuildConfig.VERSION_CODE -> getString(R.string.update_installing, latest.versionName)
+            else -> getString(R.string.update_up_to_date, latest.versionName)
         }
     }
 }

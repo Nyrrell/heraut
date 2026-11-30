@@ -57,7 +57,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Première connexion : dans Héraut, depuis un navigateur, va dans Réglages → Appareils → Connecter l'app Héraut, puis saisis l'adresse du serveur et le code ici." />
+                android:text="@string/setup_intro" />
 
             <EditText
                 android:id="@+id/server"
@@ -65,14 +65,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:autofillHints="url"
-                android:hint="Adresse du serveur (https://…)"
+                android:hint="@string/setup_server_hint"
                 android:inputType="textUri" />
 
             <EditText
                 android:id="@+id/code"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Code d'appairage"
+                android:hint="@string/setup_code_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapCharacters|textNoSuggestions" />
 
@@ -81,7 +81,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Appairer ce téléphone" />
+                android:text="@string/setup_pair" />
         </LinearLayout>
 
         <!-- Paired: settings and actions. -->
@@ -96,26 +96,26 @@
                 android:id="@+id/battery"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="⚠ L'optimisation de batterie est active : en veille, Android coupe la connexion et les notifications arrivent en retard." />
+                android:text="@string/setup_battery" />
 
             <Button
                 android:id="@+id/batteryButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Désactiver l'optimisation de batterie" />
+                android:text="@string/setup_battery_button" />
 
             <Button
                 android:id="@+id/notifSettings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Sons et vibrations par niveau" />
+                android:text="@string/setup_notif_settings" />
 
             <Button
                 android:id="@+id/openWeb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Retour aux messages" />
+                android:text="@string/setup_open_web" />
 
             <TextView
                 android:id="@+id/update"
@@ -129,7 +129,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Déconnecter ce téléphone" />
+                android:text="@string/setup_unpair" />
         </LinearLayout>
 
         <TextView

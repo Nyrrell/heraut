@@ -35,7 +35,7 @@ class ActionReceiver : BroadcastReceiver() {
         val notifier = Notifier(context.applicationContext)
         notifier.clearActionFailure(mid)
         Thread {
-            val reason = Api.runAction(prefs.server, prefs.token, mid, index)
+            val reason = Api.runAction(context, prefs.server, prefs.token, mid, index)
             if (reason != null) notifier.actionFailed(mid, label, reason, url)
         }.start()
     }
@@ -63,9 +63,9 @@ class ReadReceiver : BroadcastReceiver() {
         val notifier = Notifier(context.applicationContext)
         notifier.clearActionFailure(mid)
         Thread {
-            val reason = Api.markRead(prefs.server, prefs.token, cid, mid)
+            val reason = Api.markRead(context, prefs.server, prefs.token, cid, mid)
             if (reason == null) notifier.dismiss(JSONObject().put("cid", cid).put("up_to", mid))
-            else notifier.actionFailed(mid, "Marquer comme lu", reason, url)
+            else notifier.actionFailed(mid, context.getString(R.string.mark_read), reason, url)
         }.start()
     }
 }

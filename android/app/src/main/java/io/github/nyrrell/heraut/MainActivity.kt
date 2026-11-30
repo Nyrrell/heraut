@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         val token = prefs.token
         thread {
             val cookie = try {
-                Api.webSession(server, token).cookie
+                Api.webSession(this, server, token).cookie
             } catch (_: IOException) {
                 null
             }

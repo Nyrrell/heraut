@@ -108,8 +108,8 @@ object Updater {
         if (!context.packageManager.canRequestPackageInstalls()) {
             // Once: allow Héraut to install apps (its own updates).
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-            notify(context, "Mise à jour ${info.versionName} disponible",
-                "Touche pour autoriser Héraut à installer ses mises à jour (une seule fois).", intent)
+            notify(context, context.getString(R.string.update_permission_title, info.versionName),
+                context.getString(R.string.update_permission_text), intent)
             state = "needs_permission"
             return
         }
@@ -189,7 +189,8 @@ class InstallReceiver : BroadcastReceiver() {
                 // Not yet the installer of record, or Android < 12: one tap.
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                Updater.notify(context, "Mise à jour d'Héraut prête", "Touche pour l'installer.", confirm)
+                Updater.notify(context, context.getString(R.string.update_ready_title),
+                    context.getString(R.string.update_ready_text), confirm)
             }
             PackageInstaller.STATUS_SUCCESS -> Log.i("heraut-update", "installed")
             else -> Log.w("heraut-update", "install failed ($status): " +

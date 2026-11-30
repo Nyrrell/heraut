@@ -30,22 +30,27 @@ class Notifier(private val context: Context) {
         private const val TAG_SUMMARY = "sum"
     }
 
+    private fun str(id: Int): String = context.getString(id)
+
+    /**
+     * Creates the channels, or renames them in the phone's language (called
+     * at each start: a language change shows in the system settings).
+     */
     fun createChannels() {
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(CH_URGENT, "Urgent", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Messages urgents : son, vibration et bandeau, même en mode silencieux du salon."
+                NotificationChannel(CH_URGENT, str(R.string.channel_urgent), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = str(R.string.channel_urgent_desc)
                     enableVibration(true)
                 },
-                NotificationChannel(CH_NORMAL, "Normal", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Messages ordinaires."
+                NotificationChannel(CH_NORMAL, str(R.string.channel_normal), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = str(R.string.channel_normal_desc)
                 },
-                NotificationChannel(CH_SILENT, "Silencieux", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Affichés sans son ni vibration."
+                NotificationChannel(CH_SILENT, str(R.string.channel_silent), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = str(R.string.channel_silent_desc)
                 },
-                NotificationChannel(CH_SERVICE, "Connexion au serveur", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "Notification permanente exigée par Android pour garder la connexion ouverte. " +
-                        "Tu peux la masquer ici sans rien perdre."
+                NotificationChannel(CH_SERVICE, str(R.string.channel_service), NotificationManager.IMPORTANCE_MIN).apply {
+                    description = str(R.string.channel_service_desc)
                     setShowBadge(false)
                 },
             )
@@ -142,7 +147,7 @@ class Notifier(private val context: Context) {
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.accent))
             .setContentTitle(channelName)
-            .setContentText(if (unread > 1) "$unread non lus" else title)
+            .setContentText(if (unread > 1) context.resources.getQuantityString(R.plurals.unread, unread, unread) else title)
             .setSubText(channelName)
             .setGroup(group)
             .setGroupSummary(true)
@@ -194,7 +199,7 @@ class Notifier(private val context: Context) {
                 .putExtra(ReadReceiver.EXTRA_URL, url),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return Notification.Action.Builder(null, "Marquer comme lu", pi).build()
+        return Notification.Action.Builder(null, str(R.string.mark_read), pi).build()
     }
 
     /**
@@ -208,7 +213,7 @@ class Notifier(private val context: Context) {
             Notification.Builder(context, CH_NORMAL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(context.getColor(R.color.danger))
-                .setContentTitle("$label : échec")
+                .setContentTitle(context.getString(R.string.action_failed, label))
                 .setContentText(reason)
                 .setAutoCancel(true)
                 .setContentIntent(open(url, -(mid * 4 + 3).toInt()))

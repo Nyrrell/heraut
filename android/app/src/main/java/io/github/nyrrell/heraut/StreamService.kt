@@ -109,7 +109,7 @@ class StreamService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val n = notifier.serviceNotification("Connexion…")
+        val n = notifier.serviceNotification(getString(R.string.service_connecting))
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(Notifier.SERVICE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -163,7 +163,7 @@ class StreamService : Service() {
         val gen = generation
         val server = prefs.server
         publish(Status(State.CONNECTING))
-        notifier.updateService("Connexion à ${host(server)}…")
+        notifier.updateService(getString(R.string.status_connecting_to, host(server)))
 
         val req = Request.Builder().url("$server/api/v1/native/stream")
             .header("Authorization", "Bearer ${prefs.token}")
@@ -179,7 +179,7 @@ class StreamService : Service() {
                 lastActivity = SystemClock.elapsedRealtime()
                 if (wakeLock.isHeld) wakeLock.release()
                 publish(Status(State.CONNECTED))
-                notifier.updateService("Connecté à ${host(server)}")
+                notifier.updateService(getString(R.string.status_connected, host(server)))
             }
 
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) = onMain(gen) {
@@ -200,7 +200,7 @@ class StreamService : Service() {
 
             override fun onClosed(eventSource: EventSource) = onMain(gen) {
                 Log.i(TAG, "stream closed by the server")
-                scheduleReconnect("Connexion fermée par le serveur")
+                scheduleReconnect(getString(R.string.stream_closed))
             }
 
             override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) = onMain(gen) {
@@ -208,7 +208,7 @@ class StreamService : Service() {
                 Log.w(TAG, "stream failure: ${code ?: t?.message}")
                 when (code) {
                     401, 403 -> revoked()
-                    null -> scheduleReconnect(t?.message ?: "réseau indisponible")
+                    null -> scheduleReconnect(t?.message ?: getString(R.string.network_unavailable))
                     else -> scheduleReconnect("HTTP $code")
                 }
             }
@@ -227,7 +227,7 @@ class StreamService : Service() {
         val delay = BACKOFF_S[minOf(attempt, BACKOFF_S.size - 1)]
         attempt++
         publish(Status(State.WAITING, reason))
-        notifier.updateService("Hors ligne, nouvel essai dans $delay s")
+        notifier.updateService(getString(R.string.service_retry, delay))
         // Allowed in Doze for an app exempt from battery optimization: the
         // timer must run even if the screen is off.
         wakeLock.acquire((delay + 10) * 1000)
@@ -240,8 +240,8 @@ class StreamService : Service() {
         MainActivity.clearWebSession()
         publish(Status(State.REVOKED))
         notifier.state(
-            "Héraut : appareil déconnecté",
-            "Ce téléphone a été révoqué sur le serveur. Ouvre l'app pour l'appairer à nouveau.",
+            getString(R.string.revoked_title),
+            getString(R.string.revoked_text),
         )
         stopSelf()
     }
