@@ -6,6 +6,7 @@
   // The server checks the name when the form is saved.
   import IconGlyph from "./IconGlyph.svelte";
   import Portal from "./Portal.svelte";
+  import Icon from "./Icon.svelte";
   import { api, errorText } from "../lib/api";
   import { ICON_GRID, ICON_SETS, iconKey, iconURL, parseIcon, probeIcon } from "../lib/icons";
   import { t } from "../lib/i18n.svelte";
@@ -196,7 +197,7 @@
     {#if !isURL(value)}<IconGlyph icon={value} {fallback} />{:else if valuePath}<img src={valuePath} alt="" />{/if}
   </span>
   {#if !compact}<span class="name">{value || t("channelForm.category.none")}</span>{/if}
-  <span class="chevron" aria-hidden="true">▾</span>
+  <span class="chevron" aria-hidden="true"><Icon name="chevron" size={14} /></span>
 </button>
 
 {#if open}
@@ -320,8 +321,8 @@
     color: var(--text-muted);
   }
   .chevron {
+    display: inline-flex;
     margin-left: auto;
-    font-size: 0.75rem;
     color: var(--text-faint);
   }
   .icon-panel {

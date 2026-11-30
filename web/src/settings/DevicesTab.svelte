@@ -10,6 +10,7 @@
   import type { DeviceInfo } from "../lib/types";
   import { inApp } from "../lib/native";
   import SecretBox from "./SecretBox.svelte";
+  import Icon from "../components/Icon.svelte";
   import { locale, t } from "../lib/i18n.svelte";
 
   let devices = $state<DeviceInfo[] | null>(null);
@@ -157,8 +158,9 @@
   </ul>
 
   {#if revoked.length > 0}
-    <button class="btn ghost small" onclick={() => (showRevoked = !showRevoked)}>
-      {showRevoked ? "▾" : "▸"} {t("devices.revoked", { count: revoked.length })}
+    <button class="btn ghost small toggle" onclick={() => (showRevoked = !showRevoked)}>
+      <span class="chevron" class:folded={!showRevoked}><Icon name="chevron" size={14} /></span>
+      {t("devices.revoked", { count: revoked.length })}
     </button>
     {#if showRevoked}
       <ul class="list">
@@ -206,6 +208,25 @@
 {/if}
 
 <style>
+  /* As the revoked tokens' toggle (TokensTab). */
+  .toggle {
+    margin-top: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .chevron {
+    display: inline-flex;
+    transition: transform 150ms ease-out;
+  }
+  .chevron.folded {
+    transform: rotate(-90deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
+    }
+  }
   section + section {
     margin-top: 2rem;
   }

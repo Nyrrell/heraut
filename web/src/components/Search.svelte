@@ -155,7 +155,7 @@
     {/if}
     <button class="filters-toggle" class:on={filters > 0} aria-expanded={showFilters} onclick={() => (showFilters = !showFilters)}>
       {t("search.filters")}{filters > 0 ? ` (${filters})` : ""}
-      {showFilters ? "▴" : "▾"}
+      <span class="chevron" class:open={showFilters}><Icon name="chevron" size={14} /></span>
     </button>
   </div>
 
@@ -330,11 +330,26 @@
     color: var(--text-strong);
   }
   .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     margin-left: auto;
     font-size: 0.85rem;
     color: var(--text-muted);
     padding: 0.25rem 0.5rem;
     border-radius: 6px;
+  }
+  .chevron {
+    display: inline-flex;
+    transition: transform 150ms ease-out;
+  }
+  .chevron.open {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
+    }
   }
   .filters-toggle.on {
     color: var(--accent);
