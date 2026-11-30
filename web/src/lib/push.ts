@@ -1,6 +1,7 @@
 // Web Push in the page: service worker registration, subscription, and
 // presence reports (no push while the app is on screen).
 
+import { t } from "./i18n.svelte";
 import { api } from "./api";
 import type { PayloadMode, Transport } from "./types";
 
@@ -61,13 +62,11 @@ export class PushError extends Error {}
 // enable asks for the permission (from a click), subscribes and registers
 // the subscription. fresh drops an existing subscription first (expired).
 export async function enable(mode?: PayloadMode, fresh = false): Promise<Transport> {
-  if (!supported()) throw new PushError("Ce navigateur ne gère pas les notifications push.");
+  if (!supported()) throw new PushError(t("push.error.unsupported"));
   const perm = await Notification.requestPermission();
   if (perm !== "granted") {
     throw new PushError(
-      perm === "denied"
-        ? "Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur."
-        : "Permission non accordée.",
+      perm === "denied" ? t("push.error.blocked") : t("push.error.notGranted"),
     );
   }
   const reg = await navigator.serviceWorker.ready;

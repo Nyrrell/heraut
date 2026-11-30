@@ -1,27 +1,26 @@
 // Pure helpers of the settings pages (tested without a browser).
 
 import type { Channel, ChannelFields, Mode, TokenKind } from "./types";
+import { t } from "./i18n.svelte";
 
-export const MODE_LABELS: Record<Mode, string> = {
-  normal: "Normal",
-  silent: "Silencieux",
-  mute: "Muet",
-};
+export const MODES: Mode[] = ["normal", "silent", "mute"];
 
-export const MODE_HINTS: Record<Mode, string> = {
-  normal: "notifie selon la priorité du message",
-  silent: "notification discrète, sauf les messages urgents",
-  mute: "aucune notification (le badge de non-lus est masqué)",
-};
+export function modeLabel(m: Mode): string {
+  return t(`mode.${m}`);
+}
 
-export const KIND_LABELS: Record<TokenKind, string> = {
-  native: "Héraut",
-  gotify: "Gotify (ancien)",
-  discord: "Webhook Discord",
-};
+export function modeHint(m: Mode): string {
+  return t(`mode.${m}.hint`);
+}
+
+export function kindLabel(k: TokenKind): string {
+  return k === "native" ? "Héraut" : t(`kind.${k}`);
+}
 
 export function deviceKindLabel(kind: string): string {
-  return { web: "Navigateur", android: "App Android" }[kind] ?? kind;
+  if (kind === "web") return t("device.kind.web");
+  if (kind === "android") return t("device.kind.android");
+  return kind;
 }
 
 export function channelFields(ch: Channel): ChannelFields {
@@ -86,9 +85,9 @@ export function optionalInt(s: string | number | null | undefined): number | nul
 
 export function retentionLabel(days: number | null, count: number | null): string {
   const parts: string[] = [];
-  if (days) parts.push(days === 1 ? "1 jour" : `${days} jours`);
-  if (count) parts.push(`${count} messages`);
-  return parts.length ? parts.join(" ou ") : "illimitée";
+  if (days) parts.push(t("retention.days", { count: days }));
+  if (count) parts.push(t("home.unread.messages", { count }));
+  return parts.length ? parts.join(t("retention.or")) : t("retention.unlimited");
 }
 
 export interface Usage {
@@ -108,14 +107,14 @@ export function tokenUsage(kind: TokenKind, origin: string, secret: string, webh
       return [
         { label: "Token", text: secret },
         {
-          label: "Exemple",
+          label: t("token.usage.example"),
           text:
             `curl -H "Authorization: Bearer ${secret}" -H 'Content-Type: application/json' ` +
             `-d '{"content":"Hello **Héraut**"}' ${origin}/api/v1/messages`,
         },
       ];
     case "discord":
-      return [{ label: "URL du webhook", text: `${origin}/api/webhooks/${webhookId ?? ""}/${secret}` }];
+      return [{ label: t("token.usage.webhook"), text: `${origin}/api/webhooks/${webhookId ?? ""}/${secret}` }];
     default:
       return [{ label: "Token", text: secret }];
   }

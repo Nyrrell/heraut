@@ -7,12 +7,13 @@
   import { onMount } from "svelte";
   import { app } from "../lib/app.svelte";
   import { appInfo, bridge, type AppInfo } from "../lib/native";
+  import { t } from "../lib/i18n.svelte";
 
   let info = $state<AppInfo | null>(appInfo());
   let confirming = $state(false);
   onMount(() => {
-    const t = setInterval(() => (info = appInfo()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => (info = appInfo()), 1000);
+    return () => clearInterval(timer);
   });
 
   const host = $derived(info?.server.replace(/^https?:\/\//, "") ?? "");
@@ -20,15 +21,18 @@
   const connection = $derived.by((): { text: string; tone: "ok" | "warn" | "bad" } => {
     switch (info?.connection) {
       case "connected":
-        return { text: `Connecté à ${host}`, tone: "ok" };
+        return { text: t("app.connected", { host }), tone: "ok" };
       case "waiting":
-        return { text: `Hors ligne${info.connection_detail ? ` (${info.connection_detail})` : ""}, nouvel essai bientôt`, tone: "bad" };
+        return {
+          text: info.connection_detail ? t("app.offline.detail", { detail: info.connection_detail }) : t("app.offline"),
+          tone: "bad",
+        };
       case "revoked":
-        return { text: "Appareil révoqué sur le serveur", tone: "bad" };
+        return { text: t("app.revoked"), tone: "bad" };
       case "stopped":
-        return { text: "Connexion arrêtée", tone: "warn" };
+        return { text: t("app.stopped"), tone: "warn" };
       default:
-        return { text: `Connexion à ${host}…`, tone: "warn" };
+        return { text: t("app.connecting", { host }), tone: "warn" };
     }
   });
 
@@ -37,59 +41,59 @@
     const latest = info.latest_version_name;
     switch (info.update) {
       case "checking":
-        return "Recherche…";
+        return t("search.searching");
       case "up_to_date":
-        return "À jour.";
+        return t("app.update.upToDate");
       case "installing":
-        return `Version ${latest} en cours d'installation…`;
+        return t("app.update.installing", { version: latest ?? "" });
       case "needs_permission":
-        return `Version ${latest} disponible : touche la notification pour autoriser Héraut à installer ses mises à jour (une seule fois).`;
+        return t("app.update.permission", { version: latest ?? "" });
       case "no_apk":
-        return "Le serveur ne propose pas l'app.";
+        return t("app.update.noApk");
       case "error":
-        return "La recherche a échoué (serveur injoignable ?).";
+        return t("app.update.error");
       default:
-        return "Pas encore vérifiée.";
+        return t("app.update.notYet");
     }
   });
 </script>
 
 {#if !info}
-  <p class="hint-text">Ces réglages ne sont disponibles que dans l'app Android.</p>
+  <p class="hint-text">{t("app.onlyInApp")}</p>
 {:else}
   <section>
-    <h2>Connexion</h2>
+    <h2>{t("app.connection")}</h2>
     <p class="status {connection.tone}"><span class="dot" aria-hidden="true"></span>{connection.text}</p>
     <dl>
-      <dt>Appareil</dt>
+      <dt>{t("notifications.device")}</dt>
       <dd>{info.device_name || "—"}</dd>
-      <dt>Serveur</dt>
+      <dt>{t("app.server")}</dt>
       <dd>{host}{app.serverVersion ? ` · ${app.serverVersion}` : ""}</dd>
     </dl>
   </section>
 
   <section>
-    <h2>Version de l'app</h2>
+    <h2>{t("app.version")}</h2>
     <dl>
-      <dt>Installée</dt>
+      <dt>{t("app.installed")}</dt>
       <dd>{info.version_name} <span class="muted">(code {info.version_code})</span></dd>
-      <dt>Mise à jour</dt>
+      <dt>{t("app.update")}</dt>
       <dd>{update}</dd>
     </dl>
-    <p class="hint-text">L'app se met à jour toute seule depuis le serveur, quand il en propose une nouvelle version.</p>
+    <p class="hint-text">{t("app.update.hint")}</p>
     <div class="actions-row">
       <button class="btn" disabled={info.update === "checking"} onclick={() => bridge?.checkUpdate?.()}>
-        Rechercher une mise à jour
+        {t("app.update.check")}
       </button>
-      <button class="btn ghost" onclick={() => bridge?.openAppSettings?.()}>Réglages Android de l'app</button>
+      <button class="btn ghost" onclick={() => bridge?.openAppSettings?.()}>{t("app.androidSettings")}</button>
     </div>
   </section>
 
   <section>
-    <h2>Ce téléphone</h2>
+    <h2>{t("app.thisPhone")}</h2>
     <div class="actions-row">
       <ConfirmButton
-        label="Déconnecter ce téléphone"
+        label={t("app.unpair")}
         small={false}
         armed={confirming}
         onarm={() => (confirming = true)}
@@ -99,8 +103,7 @@
       {#if confirming}
         <ConfirmText>
           <p>
-            Il ne recevra plus de notifications et sera révoqué sur le serveur ; pour le reconnecter, il faudra un
-            nouveau code d'appairage.
+            {t("app.unpair.confirm")}
           </p>
         </ConfirmText>
       {/if}

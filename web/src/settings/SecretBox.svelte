@@ -2,6 +2,7 @@
   // A secret shown once (new token, pairing code), with copy buttons.
   import type { Usage } from "../lib/settings";
   import Icon from "../components/Icon.svelte";
+  import { t } from "../lib/i18n.svelte";
 
   let { title, items, note, close }: { title: string; items: Usage[]; note: string; close: () => void } = $props();
 
@@ -27,13 +28,13 @@
       <div class="value">
         <code class="mono">{u.text}</code>
         <button class="btn small" onclick={() => copy(i, u.text)}
-          >{#if copied === i}<Icon name="check" size={14} />Copié{:else}Copier{/if}</button
+          >{#if copied === i}<Icon name="check" size={14} />{t("common.copied")}{:else}{t("common.copy")}{/if}</button
         >
       </div>
     </div>
   {/each}
   <div class="actions-row">
-    <button class="btn primary" onclick={close}>C'est noté</button>
+    <button class="btn primary" onclick={close}>{t("secret.done")}</button>
   </div>
 </div>
 

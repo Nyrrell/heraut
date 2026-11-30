@@ -1,29 +1,31 @@
 // The search panel's pure parts (Search.svelte), kept apart to be tested.
 
 import type { Priority, SearchParams, Tone } from "./types";
+import type { Key } from "./i18n.svelte";
 
 export type Period = "any" | "day" | "week" | "month" | "custom";
 
-export const PERIODS: { value: Period; label: string }[] = [
-  { value: "any", label: "Toutes dates" },
-  { value: "day", label: "24 dernières heures" },
-  { value: "week", label: "7 derniers jours" },
-  { value: "month", label: "30 derniers jours" },
-  { value: "custom", label: "Entre deux dates…" },
+// The labels are translation keys (lib/i18n).
+export const PERIODS: { value: Period; label: Key }[] = [
+  { value: "any", label: "search.period.any" },
+  { value: "day", label: "search.period.day" },
+  { value: "week", label: "search.period.week" },
+  { value: "month", label: "search.period.month" },
+  { value: "custom", label: "search.period.custom" },
 ];
 
-export const TONE_FILTERS: { value: Tone | "none"; label: string }[] = [
-  { value: "error", label: "Erreur" },
-  { value: "warning", label: "Avertissement" },
-  { value: "success", label: "Succès" },
-  { value: "info", label: "Info" },
-  { value: "none", label: "Sans tonalité" },
+export const TONE_FILTERS: { value: Tone | "none"; label: Key }[] = [
+  { value: "error", label: "tone.error" },
+  { value: "warning", label: "tone.warning" },
+  { value: "success", label: "tone.success" },
+  { value: "info", label: "tone.info" },
+  { value: "none", label: "tone.none" },
 ];
 
-export const PRIORITY_FILTERS: { value: Priority; label: string }[] = [
-  { value: "urgent", label: "Urgent" },
-  { value: "normal", label: "Normal" },
-  { value: "silent", label: "Silencieux" },
+export const PRIORITY_FILTERS: { value: Priority; label: Key }[] = [
+  { value: "urgent", label: "common.urgent" },
+  { value: "normal", label: "priority.normal" },
+  { value: "silent", label: "message.silent" },
 ];
 
 export interface SearchForm {

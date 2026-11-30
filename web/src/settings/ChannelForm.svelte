@@ -1,7 +1,7 @@
 <script lang="ts">
   // Create or edit a channel. save() returns an error sentence, or null.
   import IconPicker from "../components/IconPicker.svelte";
-  import { hexColor, MODE_HINTS, MODE_LABELS, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
+  import { hexColor, modeHint, modeLabel, MODES, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
   import type { Category, ChannelFields, Expectation, Mode } from "../lib/types";
   import { app } from "../lib/app.svelte";
   import { threadModeInfo } from "../lib/threadmode";
@@ -9,6 +9,7 @@
   import { home } from "../lib/home.svelte";
   import { declaredLabel, graceLabel } from "../lib/home";
   import { onMount } from "svelte";
+  import { t, tParts } from "../lib/i18n.svelte";
 
   let {
     initial,
@@ -85,9 +86,9 @@
   );
   function rhythmValue(): { every: string; grace: string } | string {
     if (rhythmKind === "none") return { every: "none", grace: "" };
-    if (rhythmKind === "every" && !DURATION.test(every)) return "Le rythme attendu s'écrit comme 90m, 12h, 1d, 1w ou 1mo.";
+    if (rhythmKind === "every" && !DURATION.test(every)) return t("channelForm.error.every");
     if (grace.trim() && (!DURATION.test(grace) || grace.trim().endsWith("mo")))
-      return "La marge s'écrit comme 90m, 12h, 1d ou 1w.";
+      return t("channelForm.error.grace");
     return { every: rhythmKind === "every" ? every.trim() : "", grace: grace.trim() };
   }
   async function forgetThread(e: Expectation) {
@@ -106,14 +107,15 @@
   });
 
   const slugChanged = $derived(!creating && slug !== start.slug);
+  const slugWarning = $derived(tParts("channelForm.slugChanged", "param"));
 
   function validate(): ChannelFields | string {
-    if (!name.trim()) return "Le nom est obligatoire.";
-    if (!SLUG_PATTERN.test(slug)) return "Le slug ne peut contenir que des minuscules, des chiffres et des tirets (64 au plus), sans tiret au début.";
+    if (!name.trim()) return t("channelForm.error.name");
+    if (!SLUG_PATTERN.test(slug)) return t("channelForm.error.slug");
     const d = optionalInt(days);
     const c = optionalInt(count);
-    if (d === undefined || c === undefined) return "Les durées de rétention doivent être des entiers positifs, ou vides pour illimité.";
-    if ([...icon].length > 64) return "L'icône est trop longue (64 caractères au plus).";
+    if (d === undefined || c === undefined) return t("channelForm.error.retention");
+    if ([...icon].length > 64) return t("channelForm.error.icon");
     return {
       name: name.trim(),
       slug,
@@ -163,79 +165,81 @@
 <form class="panel channel-form" onsubmit={submit}>
   <div class="grid">
     <label class="field">
-      <span>Nom</span>
+      <span>{t("common.name")}</span>
       <input bind:value={name} maxlength="100" required />
     </label>
     <label class="field">
       <span>Slug</span>
       <input class="mono" bind:value={slug} oninput={() => (slugTouched = true)} maxlength="64" required disabled={managed} />
       {#if managed}
-        <small>Défini par le fichier appliqué avec <span class="mono">heraut admin apply</span>, qui reconnaît le salon par son slug.</small>
+        {@const [before, after] = tParts("channelForm.slug.fromFile", "command")}
+        <small>{before}<span class="mono">heraut admin apply</span>{after}</small>
       {:else}
-        <small>Utilisé par les scripts (<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>).</small>
+        {@const [before, after] = tParts("channelForm.slug.hint", "params")}
+        <small>{before}<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>{after}</small>
       {/if}
     </label>
     <div class="field">
-      <span>Icône</span>
+      <span>{t("common.icon")}</span>
       <span><IconPicker bind:value={icon} /></span>
-      <small>Une icône de la grille, un nom d'icône (mdi-…, si-…, sh-…) ou un emoji ; # sans icône.</small>
+      <small>{t("channelForm.icon.hint")}</small>
     </div>
     <div class="field">
-      <span>Couleur</span>
+      <span>{t("channelForm.color")}</span>
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={hasColor} /> Personnalisée</label>
-        {#if hasColor}<input type="color" bind:value={color} aria-label="Couleur" />{/if}
+        <label class="check"><input type="checkbox" bind:checked={hasColor} /> {t("channelForm.color.custom")}</label>
+        {#if hasColor}<input type="color" bind:value={color} aria-label={t("channelForm.color")} />{/if}
       </div>
     </div>
     <label class="field">
-      <span>Catégorie</span>
+      <span>{t("channelForm.category")}</span>
       <select bind:value={categoryId}>
-        <option value="">Aucune</option>
+        <option value="">{t("channelForm.category.none")}</option>
         {#each categories as c (c.id)}<option value={String(c.id)}>{c.name}</option>{/each}
       </select>
     </label>
     <label class="field">
-      <span>Notifications par défaut</span>
+      <span>{t("channelForm.mode")}</span>
       <select bind:value={mode}>
-        {#each Object.entries(MODE_LABELS) as [m, label] (m)}<option value={m}>{label}</option>{/each}
+        {#each MODES as m (m)}<option value={m}>{modeLabel(m)}</option>{/each}
       </select>
-      <small>{MODE_HINTS[mode]} ; chaque appareil peut le changer.</small>
+      <small>{t("channelForm.mode.hint", { hint: modeHint(mode) })}</small>
     </label>
     <div class="field">
-      <span>Rétention</span>
+      <span>{t("channelForm.retention")}</span>
       <div class="row">
         <label class="inline" for="days-{uid}">
-          <input id="days-{uid}" type="number" min="1" step="1" bind:value={days} placeholder="∞" /> jours
+          <input id="days-{uid}" type="number" min="1" step="1" bind:value={days} placeholder="∞" /> {t("channelForm.retention.days")}
         </label>
         <label class="inline" for="count-{uid}">
-          <input id="count-{uid}" type="number" min="1" step="1" bind:value={count} placeholder="∞" /> messages
+          <input id="count-{uid}" type="number" min="1" step="1" bind:value={count} placeholder="∞" /> {t("channelForm.retention.messages")}
         </label>
       </div>
-      <small>Vide = illimité. Les plus anciens sont supprimés toutes les heures.</small>
+      <small>{t("channelForm.retention.hint")}</small>
     </div>
     {#if rhythmLoaded}
       <div class="field">
-        <span>Silence</span>
+        <span>{t("channelForm.quiet")}</span>
         <div class="row">
-          <select bind:value={rhythmKind} aria-label="Surveillance du silence">
-            <option value="auto">Rythme appris</option>
-            <option value="every">Attendu tous les…</option>
-            <option value="none">Jamais signalé</option>
+          <select bind:value={rhythmKind} aria-label={t("channelForm.quiet.label")}>
+            <option value="auto">{t("channelForm.quiet.auto")}</option>
+            <option value="every">{t("channelForm.quiet.every")}</option>
+            <option value="none">{t("channelForm.quiet.none")}</option>
           </select>
           {#if rhythmKind === "every"}
-            <input class="mono short" bind:value={every} placeholder="1d" aria-label="Intervalle attendu" />
+            <input class="mono short" bind:value={every} placeholder="1d" aria-label={t("channelForm.quiet.interval")} />
           {/if}
           {#if rhythmKind !== "none"}
-            <label class="inline">marge <input class="mono short" bind:value={grace} placeholder="auto" /></label>
+            <label class="inline">{t("channelForm.quiet.grace")} <input class="mono short" bind:value={grace} placeholder="auto" /></label>
           {/if}
         </div>
         <small>
           {#if rhythmKind === "none"}
-            Ce salon n'apparaît jamais dans les salons silencieux de l'accueil.
+            {t("channelForm.quiet.none.hint")}
           {:else if rhythmKind === "every"}
-            90m, 12h, 1d, 1w, 1mo. Signalé à l'accueil après l'intervalle plus la marge (la moitié, un jour au plus).
+            {t("channelForm.quiet.every.hint")}
           {:else}
-            D'après l'historique, s'il est régulier. Marge : la moitié de l'intervalle, un jour au plus.
+            {t("channelForm.quiet.auto.hint")}
           {/if}
         </small>
       </div>
@@ -243,17 +247,19 @@
   </div>
   {#if threadRhythms.length > 0}
     <div class="field">
-      <span>Rythme des fils</span>
+      <span>{t("channelForm.threadRhythms")}</span>
       <ul class="threads">
-        {#each threadRhythms as t (t.thread_key)}
+        {#each threadRhythms as th (th.thread_key)}
           <li>
-            <span class="mono">{t.thread_key}</span>
-            <span class="muted">{t.every === "none" ? "jamais signalé" : t.every ? declaredLabel(t.every) : "rythme appris"}{t.grace
-                ? `, marge ${graceLabel(t.grace)}`
-                : ""}</span>
-            {#if t.last_at === undefined}<small class="muted">aucun message</small>{/if}
-            {#if t.managed}<small class="muted">(fichier)</small>{/if}
-            <button class="btn ghost small" type="button" onclick={() => forgetThread(t)}>Rythme appris</button>
+            <span class="mono">{th.thread_key}</span>
+            <span class="muted"
+              >{th.every === "none" ? t("channelForm.quiet.none.short") : th.every ? declaredLabel(th.every) : t("channelForm.quiet.auto.short")}{th.grace
+                ? t("channelForm.graceSuffix", { grace: graceLabel(th.grace) })
+                : ""}</span
+            >
+            {#if th.last_at === undefined}<small class="muted">{t("channelForm.noMessage")}</small>{/if}
+            {#if th.managed}<small class="muted">({t("channels.fileTag")})</small>{/if}
+            <button class="btn ghost small" type="button" onclick={() => forgetThread(th)}>{t("channelForm.quiet.auto")}</button>
           </li>
         {/each}
       </ul>
@@ -262,14 +268,14 @@
 
   {#if threadModes.length > 0}
     <div class="field">
-      <span>Notifications des fils</span>
+      <span>{t("channelForm.threadModes")}</span>
       <ul class="threads">
-        {#each threadModes as t (t.key)}
+        {#each threadModes as th (th.key)}
           <li>
-            <span class="mono">{t.key}</span>
-            <span class="muted">{threadModeInfo(t.mode).label.toLowerCase()}, sur tous les appareils</span>
-            <button class="btn ghost small" type="button" onclick={() => app.setThreadMode(t.cid, t.key, "")}
-              >Remettre par défaut</button
+            <span class="mono">{th.key}</span>
+            <span class="muted">{t("channelForm.threadModes.everywhere", { mode: threadModeInfo(th.mode).label.toLowerCase() })}</span>
+            <button class="btn ghost small" type="button" onclick={() => app.setThreadMode(th.cid, th.key, "")}
+              >{t("channelForm.threadModes.reset")}</button
             >
           </li>
         {/each}
@@ -279,15 +285,14 @@
 
   {#if slugChanged}
     <p class="form-warn">
-      Changer le slug casse les scripts qui envoient avec <span class="mono">?channel={start.slug}</span>. Les tokens
-      dont c'est le salon par défaut continuent de marcher.
+      {slugWarning[0]}<span class="mono">?channel={start.slug}</span>{slugWarning[1]}
     </p>
   {/if}
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
 
   <div class="actions-row">
-    <button class="btn primary" type="submit" disabled={busy}>{creating ? "Créer le salon" : "Enregistrer"}</button>
-    <button class="btn ghost" type="button" onclick={cancel}>Annuler</button>
+    <button class="btn primary" type="submit" disabled={busy}>{creating ? t("channelForm.create") : t("common.save")}</button>
+    <button class="btn ghost" type="button" onclick={cancel}>{t("common.cancel")}</button>
   </div>
 </form>
 

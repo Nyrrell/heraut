@@ -14,6 +14,7 @@
   import { swipe } from "./lib/swipe";
   import { channelPath, parseRoute } from "./lib/router";
   import { cssColor } from "./lib/format";
+  import { t } from "./lib/i18n.svelte";
 
   onMount(() => {
     void app.start();
@@ -53,9 +54,9 @@
     const name = current
       ? current.name + " · Héraut"
       : app.route.settings
-        ? "Réglages · Héraut"
+        ? t("settings.title") + " · Héraut"
         : app.route.home
-          ? "Accueil · Héraut"
+          ? t("sidebar.home") + " · Héraut"
           : "Héraut";
     document.title = unread > 0 ? `(${unread}) ${name}` : name;
   });
@@ -64,27 +65,27 @@
 <svelte:window onkeydown={onKey} />
 
 {#if app.phase === "loading"}
-  <div class="center"><p class="muted">Chargement…</p></div>
+  <div class="center"><p class="muted">{t("common.loading")}</p></div>
 {:else if app.phase === "login"}
   <div class="center">
     <div class="card">
       <h1>Héraut</h1>
       {#if inApp}
         <!-- The app is asked for a new session (app.svelte.ts), then reloads. -->
-        <p class="muted">Reconnexion au serveur…</p>
-        <button class="button" onclick={() => window.HerautApp?.openSettings()}>Réglages de l'app</button>
+        <p class="muted">{t("login.reconnecting")}</p>
+        <button class="button" onclick={() => window.HerautApp?.openSettings()}>{t("login.appSettings")}</button>
       {:else}
-        <p class="muted">Aucune session ouverte sur cet appareil.</p>
-        <a class="button" href={LOGIN_URL}>Se connecter avec Authelia</a>
+        <p class="muted">{t("login.noSession")}</p>
+        <a class="button" href={LOGIN_URL}>{t("login.with", { provider: "Authelia" })}</a>
       {/if}
     </div>
   </div>
 {:else if app.phase === "error"}
   <div class="center">
     <div class="card">
-      <h1>Erreur</h1>
+      <h1>{t("error.title")}</h1>
       <p class="muted">{app.error}</p>
-      <button class="button" onclick={() => location.reload()}>Recharger</button>
+      <button class="button" onclick={() => location.reload()}>{t("common.reload")}</button>
     </div>
   </div>
 {:else}
@@ -106,7 +107,7 @@
           <ChannelView channel={current} />
         {/key}
       {:else if app.route.channel}
-        <div class="center"><p class="muted">Ce salon n'existe pas (ou plus).</p></div>
+        <div class="center"><p class="muted">{t("app.noSuchChannel")}</p></div>
       {:else if app.peek && lastChannel}
         <!-- Swiping from the list: the channel it goes back to. -->
         <div class="peek-pane">
@@ -123,7 +124,7 @@
         <Home />
       {:else}
         <div class="center empty">
-          <p class="muted">Aucun salon. Crée-en un dans les réglages.</p>
+          <p class="muted">{t("app.noChannel")}</p>
         </div>
       {/if}
     </main>
@@ -133,15 +134,15 @@
   {/if}
   {#if app.updateAvailable}
     <div class="update" role="status">
-      Nouvelle version d'Héraut
-      <button class="reload" onclick={() => location.reload()}>Recharger</button>
-      <button class="dismiss" onclick={() => (app.updateAvailable = false)} aria-label="Plus tard" title="Plus tard"
+      {t("app.newVersion")}
+      <button class="reload" onclick={() => location.reload()}>{t("common.reload")}</button>
+      <button class="dismiss" onclick={() => (app.updateAvailable = false)} aria-label={t("app.later")} title={t("app.later")}
         ><Icon name="close" size={16} /></button
       >
     </div>
   {/if}
   {#if app.cached}
-    <div class="cached" role="status">Hors ligne : affichage des derniers messages connus.</div>
+    <div class="cached" role="status">{t("app.cached")}</div>
   {/if}
 {/if}
 

@@ -10,6 +10,7 @@
   import type { DeviceInfo } from "../lib/types";
   import { inApp } from "../lib/native";
   import SecretBox from "./SecretBox.svelte";
+  import { locale, t } from "../lib/i18n.svelte";
 
   let devices = $state<DeviceInfo[] | null>(null);
   let error = $state<string | null>(null);
@@ -18,7 +19,7 @@
   let revoking = $state<number | null>(null);
   let showRevoked = $state(false);
 
-  let nativeName = $state("Téléphone");
+  let nativeName = $state(t("devices.phone"));
   // The APK on offer (null: none, or not loaded yet).
   let nativeApp = $state<{ version_name: string; size: number; url: string } | null>(null);
   let nativePairing = $state<{ items: Usage[]; expires: number; link: string } | null>(null);
@@ -77,8 +78,8 @@
         expires: res.expires_at,
         link,
         items: [
-          { label: "URL du serveur", text: location.origin },
-          { label: "Code d'appairage", text: res.code },
+          { label: t("devices.serverUrl"), text: location.origin },
+          { label: t("devices.pairingCode"), text: res.code },
         ],
       };
       error = null;
@@ -92,19 +93,17 @@
       {
         webpush: "Web Push",
         unifiedpush: "UnifiedPush",
-        native_stream: "Connexion permanente",
+        native_stream: t("devices.transport.stream"),
       }[kind] ?? kind
     );
   }
 </script>
 
 <section>
-  <h2>Appareils</h2>
-  <p class="hint-text">
-    Les navigateurs et applications connectés. Révoquer un appareil ferme ses sessions immédiatement.
-  </p>
+  <h2>{t("settings.tab.devices")}</h2>
+  <p class="hint-text">{t("devices.hint")}</p>
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
-  {#if devices === null && !error}<p class="hint-text">Chargement…</p>{/if}
+  {#if devices === null && !error}<p class="hint-text">{t("common.loading")}</p>{/if}
 
   <ul class="list">
     {#each active as d (d.id)}
@@ -112,35 +111,35 @@
         <div class="main">
           {#if renaming === d.id}
             <form class="rename" onsubmit={(e) => rename(e, d.id)}>
-              <input bind:value={renameValue} maxlength="100" aria-label="Nom de l'appareil" required />
-              <button class="btn primary small" type="submit">Enregistrer</button>
-              <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>Annuler</button>
+              <input bind:value={renameValue} maxlength="100" aria-label={t("devices.name")} required />
+              <button class="btn primary small" type="submit">{t("common.save")}</button>
+              <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>{t("common.cancel")}</button>
             </form>
           {:else}
             <div class="name">
               {d.name}
               <span class="tag">{deviceKindLabel(d.kind)}</span>
-              {#if d.current}<span class="tag ok">cet appareil</span>{/if}
+              {#if d.current}<span class="tag ok">{t("devices.current")}</span>{/if}
             </div>
           {/if}
           <div class="meta">
             {#if d.last_seen_at}
-              vu <time title={fullDate(d.last_seen_at)}>{shortDate(d.last_seen_at)}</time>
+              {t("devices.seen")} <time title={fullDate(d.last_seen_at)}>{shortDate(d.last_seen_at)}</time>
             {:else}
-              jamais vu
+              {t("devices.neverSeen")}
             {/if}
-            · ajouté <time title={fullDate(d.created_at)}>{shortDate(d.created_at)}</time>
-            {#each d.transports as t (t.id)}
-              · {transportLabel(t.kind)}
-              {#if !t.enabled}<span class="tag bad">désactivé</span>{/if}
+            · {t("devices.added")} <time title={fullDate(d.created_at)}>{shortDate(d.created_at)}</time>
+            {#each d.transports as tr (tr.id)}
+              · {transportLabel(tr.kind)}
+              {#if !tr.enabled}<span class="tag bad">{t("devices.transport.off")}</span>{/if}
             {/each}
           </div>
         </div>
         <div class="actions-row">
           {#if renaming !== d.id}
-            <button class="btn small" onclick={() => ((renaming = d.id), (renameValue = d.name))}>Renommer</button>
+            <button class="btn small" onclick={() => ((renaming = d.id), (renameValue = d.name))}>{t("devices.rename")}</button>
             <ConfirmButton
-              label="Révoquer"
+              label={t("tokens.revoke")}
               armed={revoking === d.id}
               onarm={() => (revoking = d.id)}
               ondisarm={() => (revoking = null)}
@@ -150,7 +149,7 @@
         </div>
         {#if revoking === d.id}
           <ConfirmText>
-            <p>{d.current ? "Révoquer cet appareil te déconnecte ici." : "Révoquer cet appareil ? Sa session est fermée."}</p>
+            <p>{d.current ? t("devices.revoke.current") : t("devices.revoke.confirm")}</p>
           </ConfirmText>
         {/if}
       </li>
@@ -159,7 +158,7 @@
 
   {#if revoked.length > 0}
     <button class="btn ghost small" onclick={() => (showRevoked = !showRevoked)}>
-      {showRevoked ? "▾" : "▸"} Appareils révoqués ({revoked.length})
+      {showRevoked ? "▾" : "▸"} {t("devices.revoked", { count: revoked.length })}
     </button>
     {#if showRevoked}
       <ul class="list">
@@ -167,7 +166,7 @@
           <li class="item revoked">
             <div class="main">
               <div class="name">{d.name} <span class="tag">{deviceKindLabel(d.kind)}</span></div>
-              <div class="meta">révoqué <time title={fullDate(d.revoked_at!)}>{shortDate(d.revoked_at!)}</time></div>
+              <div class="meta">{t("tokens.revokedTag")} <time title={fullDate(d.revoked_at!)}>{shortDate(d.revoked_at!)}</time></div>
             </div>
           </li>
         {/each}
@@ -179,33 +178,28 @@
 <!-- Hidden in the app itself: it is already installed and paired. -->
 {#if !inApp}
 <section>
-  <h2>Connecter l'app Héraut (Android)</h2>
-  <p class="hint-text">
-    L'application Android affiche Héraut en plein écran et reçoit les notifications même téléphone en veille, par une
-    connexion qu'elle garde ouverte avec le serveur. Dans l'app, saisis l'URL du serveur et le code ci-dessous. Si tu ouvres cette page sur le téléphone,
-    le bouton « Ouvrir dans l'app » remplit tout. Le code ne sert qu'une fois et expire au bout de 10 minutes.
-  </p>
+  <h2>{t("devices.app.title")}</h2>
+  <p class="hint-text">{t("devices.app.hint")}</p>
   {#if nativeApp}
     <p class="hint-text">
-      <a class="btn" href={nativeApp.url} download>Télécharger l'app</a>
-      version {nativeApp.version_name}, {(nativeApp.size / 1048576).toFixed(1)} Mo. Ensuite, elle se met à jour seule
-      depuis ce serveur.
+      <a class="btn" href={nativeApp.url} download>{t("devices.app.download")}</a>
+      {t("devices.app.version", { version: nativeApp.version_name, size: (nativeApp.size / 1048576).toLocaleString(locale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) })}
     </p>
   {:else}
-    <p class="hint-text">Ce serveur ne propose pas encore l'APK (il arrive avec le déploiement d'une version).</p>
+    <p class="hint-text">{t("devices.app.none")}</p>
   {/if}
   {#if nativePairing}
     <SecretBox
-      title="Code d'appairage"
+      title={t("devices.pairingCode")}
       items={nativePairing.items}
-      note="Valable jusqu'à {shortDate(nativePairing.expires)}, une seule fois."
+      note={t("devices.pairing.valid", { date: shortDate(nativePairing.expires) })}
       close={() => ((nativePairing = null), void load())}
     />
-    <p><a class="btn" href={nativePairing.link}>Ouvrir dans l'app</a></p>
+    <p><a class="btn" href={nativePairing.link}>{t("devices.pairing.open")}</a></p>
   {:else}
     <form class="pair" onsubmit={pairNative}>
-      <input bind:value={nativeName} maxlength="100" aria-label="Nom de l'appareil" required />
-      <button class="btn primary" type="submit">Générer un code</button>
+      <input bind:value={nativeName} maxlength="100" aria-label={t("devices.name")} required />
+      <button class="btn primary" type="submit">{t("devices.pairing.generate")}</button>
     </form>
   {/if}
 </section>

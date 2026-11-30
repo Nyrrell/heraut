@@ -6,7 +6,8 @@
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { cssColor } from "../lib/format";
-  import { deviceKindLabel, MODE_HINTS, MODE_LABELS, sortByPosition } from "../lib/settings";
+  import { deviceKindLabel, modeHint, modeLabel, MODES, sortByPosition } from "../lib/settings";
+  import { t } from "../lib/i18n.svelte";
   import type { DeviceInfo, Mode } from "../lib/types";
   import { inApp } from "../lib/native";
   import AppCard from "./AppCard.svelte";
@@ -22,7 +23,7 @@
   const isCurrent = $derived(deviceId === app.state.device?.id);
   const settings = $derived(isCurrent ? app.state.settings : other);
   const channels = $derived(sortByPosition(app.state.channels));
-  const modes = Object.keys(MODE_LABELS) as Mode[];
+  const modes = MODES;
 
   onMount(async () => {
     try {
@@ -65,21 +66,18 @@
 {/if}
 
 <section>
-  <h2>Notifications par salon</h2>
-  <p class="hint-text">
-    Chaque appareil peut remplacer le réglage par défaut d'un salon. Un message urgent notifie toujours, sauf en mode
-    muet.
-  </p>
+  <h2>{t("notifications.title")}</h2>
+  <p class="hint-text">{t("notifications.hint")}</p>
   <ul class="legend">
-    {#each modes as m (m)}<li><strong>{MODE_LABELS[m]}</strong> : {MODE_HINTS[m]}</li>{/each}
+    {#each modes as m (m)}<li><strong>{modeLabel(m)}</strong>{t("notifications.legendSep")}{modeHint(m)}</li>{/each}
   </ul>
 
   {#if devices.length > 1}
     <label class="field device">
-      <span>Appareil</span>
+      <span>{t("notifications.device")}</span>
       <select value={String(deviceId)} onchange={(e) => choose(Number(e.currentTarget.value))}>
         {#each devices as d (d.id)}
-          <option value={String(d.id)}>{d.name} ({deviceKindLabel(d.kind)}){d.current ? " — cet appareil" : ""}</option>
+          <option value={String(d.id)}>{d.name} ({deviceKindLabel(d.kind)}){d.current ? t("notifications.thisDevice") : ""}</option>
         {/each}
       </select>
     </label>
@@ -88,13 +86,13 @@
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
 
   {#if channels.length === 0}
-    <p class="hint-text">Aucun salon.</p>
+    <p class="hint-text">{t("notifications.noChannel")}</p>
   {:else if settings === null}
-    <p class="hint-text">Chargement…</p>
+    <p class="hint-text">{t("common.loading")}</p>
   {:else}
     <table>
       <thead>
-        <tr><th>Salon</th><th>Réglage sur {isCurrent ? "cet appareil" : "l'appareil choisi"}</th></tr>
+        <tr><th>{t("notifications.channel")}</th><th>{t(isCurrent ? "notifications.setting.this" : "notifications.setting.chosen")}</th></tr>
       </thead>
       <tbody>
         {#each channels as ch (ch.id)}
@@ -108,11 +106,11 @@
               <select
                 value={own ?? ""}
                 disabled={saving === ch.id}
-                aria-label="Notifications de {ch.name}"
+                aria-label={t("notifications.of", { name: ch.name })}
                 onchange={(e) => set(ch.id, e.currentTarget.value)}
               >
-                <option value="">Par défaut ({MODE_LABELS[ch.default_mode]})</option>
-                {#each modes as m (m)}<option value={m}>{MODE_LABELS[m]}</option>{/each}
+                <option value="">{t("notifications.default", { mode: modeLabel(ch.default_mode) })}</option>
+                {#each modes as m (m)}<option value={m}>{modeLabel(m)}</option>{/each}
               </select>
             </td>
           </tr>

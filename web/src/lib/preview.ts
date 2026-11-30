@@ -3,27 +3,30 @@
 
 import { localImage } from "./embed";
 import type { Message } from "./types";
+import { t } from "./i18n.svelte";
 
 export type PreviewFormat = "native" | "discord";
 
-export const FORMAT_LABELS: Record<PreviewFormat, string> = {
-  native: "Héraut",
-  discord: "Webhook Discord",
-};
+export const FORMATS: PreviewFormat[] = ["native", "discord"];
 
-export const EXAMPLES: Record<PreviewFormat, string> = {
-  native: JSON.stringify(
+// example is a message of the format, in the interface's language.
+export function example(format: PreviewFormat): string {
+  return format === "native" ? nativeExample() : discordExample();
+}
+
+function nativeExample(): string {
+  return JSON.stringify(
     {
-      title: "Sauvegarde du NAS",
-      content: "La sauvegarde de **cette nuit** a échoué.\nEspace libre : `8 %`",
+      title: t("preview.example.title"),
+      content: t("preview.example.content"),
       tone: "error",
       priority: "urgent",
       thread_key: "nas-backup",
       embeds: [
         {
           fields: [
-            { name: "Dépôt", value: "restic-nas", inline: true },
-            { name: "Durée", value: "12 min", inline: true },
+            { name: t("preview.example.repo"), value: "restic-nas", inline: true },
+            { name: t("preview.example.duration"), value: "12 min", inline: true },
           ],
           footer: { text: "restic" },
         },
@@ -31,23 +34,26 @@ export const EXAMPLES: Record<PreviewFormat, string> = {
     },
     null,
     2,
-  ),
-  discord: JSON.stringify(
+  );
+}
+
+function discordExample(): string {
+  return JSON.stringify(
     {
       username: "Gatus",
       content: "",
       embeds: [
         {
-          title: "Site web : hors ligne",
-          description: "3 échecs de suite sur https://exemple.org",
+          title: t("preview.example.discord.title"),
+          description: t("preview.example.discord.description"),
           color: 15158332,
         },
       ],
     },
     null,
     2,
-  ),
-};
+  );
+}
 
 // One text for both formats: switching the format checks the same JSON
 // the other way.

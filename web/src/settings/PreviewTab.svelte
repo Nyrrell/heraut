@@ -5,10 +5,11 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import Icon from "../components/Icon.svelte";
-  import { KIND_LABELS } from "../lib/settings";
+  import { kindLabel } from "../lib/settings";
+  import { i18n, t, tParts } from "../lib/i18n.svelte";
   import {
-    EXAMPLES,
-    FORMAT_LABELS,
+    example,
+    FORMATS,
     loadDraft,
     reformat,
     remoteImages,
@@ -23,7 +24,10 @@
   let tokens = $state<Token[]>([]);
   let result = $state<PreviewResult | null>(null);
   // The server's verdict in French, in English when it has no translation.
-  const errorMessage = $derived(result?.error ? result.error.message_fr || result.error.message : "");
+  // The server's message is in English, with a French version.
+  const errorMessage = $derived(
+    result?.error ? (i18n.lang === "fr" && result.error.message_fr) || result.error.message : "",
+  );
   // The last valid rendering: kept, dimmed, while the JSON is invalid.
   let shown = $state<{ message: Message; channel: string | null; resolveTone: boolean } | null>(null);
   let failed = $state<string | null>(null);
@@ -34,7 +38,7 @@
   // The editor is as tall as the Héraut example at least, grows with its
   // text down to the bottom of the window (the page does not scroll),
   // then scrolls inside. Resized by hand, it keeps that height.
-  const EXAMPLE_ROWS = EXAMPLES.native.split("\n").length;
+  const EXAMPLE_ROWS = example("native").split("\n").length;
   let editor = $state<HTMLTextAreaElement>();
   let manual = false;
   let pressHeight: number | null = null;
@@ -74,24 +78,25 @@
   // The status line as plain text, for its tooltip.
   const statusText = $derived.by(() => {
     let s = "";
-    if (formatError) s = "Ce n'est pas du JSON valide : impossible de le formater.";
-    else if (failed) s = "Le serveur n'a pas pu vérifier le message : " + failed;
+    if (formatError) s = t("preview.notJson");
+    else if (failed) s = t("preview.failed", { error: failed });
     else if (result?.error) s = (result.error.field ? result.error.field + " : " : "") + errorMessage;
-    else if (result?.message) s = "Message valide";
+    else if (result?.message) s = t("preview.valid");
     return s;
   });
   // The line above the rendering, for its tooltip.
   const whereText = $derived(
     [
-      shown?.channel ? "Dans #" + shown.channel : "",
-      result && result.ignored.length > 0 ? "Champs ignorés par Héraut : " + result.ignored.join(", ") : "",
+      shown?.channel ? t("preview.in", { channel: "#" + shown.channel }) : "",
+      result && result.ignored.length > 0 ? t("preview.ignored.title", { fields: result.ignored.join(", ") }) : "",
     ]
       .filter(Boolean)
       .join(" · "),
   );
 
   const text = $derived(draft.text);
-  const usable = $derived(tokens.filter((t) => !t.revoked_at && t.kind === draft.format));
+  const threadNote = $derived(tParts("preview.thread", "key"));
+  const usable = $derived(tokens.filter((tk) => !tk.revoked_at && tk.kind === draft.format));
   const hidden = $derived(shown ? remoteImages(shown.message) : 0);
 
   onMount(() => {
@@ -151,23 +156,20 @@
 </script>
 
 <section>
-  <h2>Aperçu d'un message</h2>
-  <p class="hint-text">
-    Colle un message tel qu'un script l'envoie pour voir comment Héraut l'affichera. Il est vérifié par le serveur
-    comme à l'envoi, mais rien n'est enregistré ni notifié.
-  </p>
+  <h2>{t("preview.title")}</h2>
+  <p class="hint-text">{t("preview.hint")}</p>
 
   <div class="controls">
     <label class="field">
-      <span>Format</span>
+      <span>{t("preview.format")}</span>
       <select bind:value={draft.format}>
-        {#each Object.entries(FORMAT_LABELS) as [f, label] (f)}
-          <option value={f}>{label}</option>
+        {#each FORMATS as f (f)}
+          <option value={f}>{kindLabel(f)}</option>
         {/each}
       </select>
     </label>
     <label class="field">
-      <span>Envoyé par</span>
+      <span>{t("preview.sentBy")}</span>
       <select
         value={draft.token === null ? "" : String(draft.token)}
         onchange={(e) => {
@@ -175,19 +177,19 @@
           draft.token = v === "" ? null : Number(v);
         }}
       >
-        <option value="">Aucun token</option>
-        {#each usable as t (t.id)}
-          <option value={String(t.id)}>{t.name}</option>
+        <option value="">{t("preview.noToken")}</option>
+        {#each usable as tk (tk.id)}
+          <option value={String(tk.id)}>{tk.name}</option>
         {/each}
       </select>
     </label>
   </div>
   {#if draft.token !== null}
     <p class="hint-text">
-      Les valeurs par défaut et le salon de ce token s'appliquent comme à l'envoi ; il n'envoie rien.
+      {t("preview.token.hint")}
     </p>
   {:else if tokens.length > 0 && usable.length === 0}
-    <p class="hint-text">Aucun token {KIND_LABELS[draft.format]} actif pour appliquer ses valeurs par défaut.</p>
+    <p class="hint-text">{t("preview.token.none", { kind: kindLabel(draft.format) })}</p>
   {/if}
 
   <div class="panes">
@@ -199,15 +201,15 @@
            longer text is cut, whole on hover. -->
       <p class="status" aria-live="polite" title={statusText}>
         {#if formatError}
-          <span class="bad">Ce n'est pas du JSON valide : impossible de le formater.</span>
+          <span class="bad">{t("preview.notJson")}</span>
         {:else if failed}
-          <span class="bad">Le serveur n'a pas pu vérifier le message : {failed}</span>
+          <span class="bad">{t("preview.failed", { error: failed })}</span>
         {:else if result?.error}
           <span class="bad"
             ><span class="mark"><Icon name="close" size={14} /></span>{#if result.error.field}<code>{result.error.field}</code>{" : "}{/if}{errorMessage}</span
           >
         {:else if result?.message}
-          <span class="good"><span class="mark"><Icon name="check" size={14} /></span>Message valide</span>
+          <span class="good"><span class="mark"><Icon name="check" size={14} /></span>{t("preview.valid")}</span>
         {/if}
       </p>
       <!-- The buttons sit in the editor's top right corner. -->
@@ -216,7 +218,7 @@
           bind:this={editor}
           class="mono"
           spellcheck="false"
-          aria-label="JSON du message"
+          aria-label={t("preview.json")}
           placeholder={'{ "title": "…", "content": "…" }'}
           rows={EXAMPLE_ROWS}
           value={text}
@@ -225,11 +227,11 @@
         ></textarea>
         <div class="buttons">
           {#if text.trim() === ""}
-            <button class="btn small" type="button" onclick={() => setText(EXAMPLES[draft.format])}>Exemple</button>
+            <button class="btn small" type="button" onclick={() => setText(example(draft.format))}>{t("token.usage.example")}</button>
           {:else}
-            <button class="btn small" type="button" onclick={format}>Formater</button>
+            <button class="btn small" type="button" onclick={format}>{t("preview.format.do")}</button>
             <ConfirmButton
-              label="Vider"
+              label={t("preview.clear")}
               armed={clearing}
               onarm={() => (clearing = true)}
               ondisarm={() => (clearing = false)}
@@ -242,13 +244,13 @@
 
     <div class="pane">
       <div class="pane-head">
-        <span class="label">Rendu</span>
+        <span class="label">{t("preview.render")}</span>
       </div>
       <!-- Its own reserved line, level with the status: both panes start together. -->
       <p class="status where" title={whereText}>
-        {#if shown?.channel}Dans <strong>#{shown.channel}</strong>{/if}
+        {#if shown?.channel}{@const [before, after] = tParts("preview.in", "channel")}{before}<strong>#{shown.channel}</strong>{after}{/if}
         {#if result && result.ignored.length > 0}
-          {#if shown?.channel}{" · "}{/if}Champs ignorés :
+          {#if shown?.channel}{" · "}{/if}{t("preview.ignored")}
           {#each result.ignored as f, i (f)}{#if i > 0}{", "}{/if}<code>{f}</code>{/each}
         {/if}
       </p>
@@ -259,20 +261,19 @@
           </div>
           {#if hidden > 0}
             <p class="note">
-              {hidden === 1 ? "Une image n'est pas affichée" : `${hidden} images ne sont pas affichées`} : Héraut les
-              télécharge à l'envoi.
+              {t("preview.images", { count: hidden })}
             </p>
           {/if}
           {#if shown.message.thread_key}
             <p class="note">
-              Fil <code>{shown.message.thread_key}</code> : à l'envoi, il remplace le message précédent de ce fil.
+              {threadNote[0]}<code>{shown.message.thread_key}</code>{threadNote[1]}
             </p>
           {/if}
           {#if shown.resolveTone}
-            <p class="note">tone=auto : il passera en succès s'il résout une alerte de son fil.</p>
+            <p class="note">{t("preview.toneAuto")}</p>
           {/if}
         {:else}
-          <p class="hint-text empty">Le rendu s'affiche ici.</p>
+          <p class="hint-text empty">{t("preview.empty")}</p>
         {/if}
       </div>
     </div>

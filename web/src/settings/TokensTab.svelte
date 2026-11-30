@@ -5,13 +5,14 @@
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { fullDate, shortDate } from "../lib/format";
-  import { KIND_LABELS, tokenUsage, type Usage } from "../lib/settings";
+  import { kindLabel, tokenUsage, type Usage } from "../lib/settings";
   import type { Token, TokenFields } from "../lib/types";
   import SecretBox from "./SecretBox.svelte";
   import TokenForm from "./TokenForm.svelte";
   import Icon from "../components/Icon.svelte";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import ConfirmText from "../components/ConfirmText.svelte";
+  import { t } from "../lib/i18n.svelte";
 
   let tokens = $state<Token[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -29,8 +30,8 @@
   let showRevoked = $state(false);
 
   const channelName = (id: number) => app.state.channels.find((c) => c.id === id)?.name ?? `#${id}`;
-  const active = $derived((tokens ?? []).filter((t) => !t.revoked_at));
-  const revoked = $derived((tokens ?? []).filter((t) => t.revoked_at));
+  const active = $derived((tokens ?? []).filter((tok) => !tok.revoked_at));
+  const revoked = $derived((tokens ?? []).filter((tok) => tok.revoked_at));
 
   async function load() {
     try {
@@ -46,7 +47,7 @@
     try {
       const res = await api.createToken(f);
       created = {
-        title: `Token « ${res.token.name} » créé`,
+        title: t("tokens.created", { name: res.token.name }),
         items: tokenUsage(res.token.kind, location.origin, res.secret, res.token.webhook_id),
       };
       editing = null;
@@ -68,12 +69,12 @@
     }
   }
 
-  async function regenerate(t: Token) {
+  async function regenerate(tok: Token) {
     actionError = null;
     try {
-      const res = await api.regenerateToken(t.id, t.kind !== "native" && toNative);
+      const res = await api.regenerateToken(tok.id, tok.kind !== "native" && toNative);
       created = {
-        title: `Nouveau secret pour « ${res.token.name} »`,
+        title: t("tokens.newSecret", { name: res.token.name }),
         items: tokenUsage(res.token.kind, location.origin, res.secret, res.token.webhook_id),
       };
     } catch (e) {
@@ -95,44 +96,43 @@
     await load();
   }
 
-  function allowedLabel(t: Token): string {
-    if (t.allow_all) return "tous les salons";
-    if (t.allowed_channels.length === 0) return "aucun autre salon";
-    return t.allowed_channels.map(channelName).join(", ");
+  function allowedLabel(tok: Token): string {
+    if (tok.allow_all) return t("tokens.allowed.all");
+    if (tok.allowed_channels.length === 0) return t("tokens.allowed.none");
+    return tok.allowed_channels.map(channelName).join(", ");
   }
 
-  function formFields(t: Token): TokenFields {
+  function formFields(tok: Token): TokenFields {
     return {
-      name: t.name,
-      default_channel_id: t.default_channel_id,
-      allow_all: t.allow_all,
-      allowed_channels: t.allowed_channels,
-      rate_per_min: t.rate_per_min,
-      default_sender: t.default_sender,
-      default_avatar: t.default_avatar,
-      default_priority: t.default_priority,
-      default_tone: t.default_tone,
+      name: tok.name,
+      default_channel_id: tok.default_channel_id,
+      allow_all: tok.allow_all,
+      allowed_channels: tok.allowed_channels,
+      rate_per_min: tok.rate_per_min,
+      default_sender: tok.default_sender,
+      default_avatar: tok.default_avatar,
+      default_priority: tok.default_priority,
+      default_tone: tok.default_tone,
     };
   }
 </script>
 
 <section>
   <div class="title-row">
-    <h2>Tokens d'envoi</h2>
+    <h2>{t("tokens.title")}</h2>
     {#if editing !== "new" && app.state.channels.length > 0}
-      <button class="btn primary" onclick={() => ((editing = "new"), (created = null))}>Nouveau token</button>
+      <button class="btn primary" onclick={() => ((editing = "new"), (created = null))}>{t("tokens.new")}</button>
     {/if}
   </div>
   <p class="hint-text">
-    Un token permet à un script d'envoyer des messages. Son secret n'est affiché qu'à la création ou quand tu le
-    régénères ; Héraut n'en garde qu'une empreinte.
+    {t("tokens.hint")}
   </p>
 
   {#if created}
     <SecretBox
       title={created.title}
       items={created.items}
-      note="Copie-le maintenant : il ne sera plus jamais affiché. S'il est perdu, régénère-le."
+      note={t("tokens.copyNow")}
       close={() => (created = null)}
     />
   {/if}
@@ -157,92 +157,91 @@
     />
   {/if}
   {#if app.state.channels.length === 0}
-    <p class="hint-text">Crée d'abord un salon : chaque token a un salon par défaut.</p>
+    <p class="hint-text">{t("tokens.needChannel")}</p>
   {/if}
 
   {#if loadError}<p class="form-error" role="alert">{loadError}</p>{/if}
   {#if actionError}<p class="form-error" role="alert">{actionError}</p>{/if}
 
   {#if tokens === null && !loadError}
-    <p class="hint-text">Chargement…</p>
+    <p class="hint-text">{t("common.loading")}</p>
   {:else if tokens !== null && tokens.length === 0}
-    <p class="hint-text">Aucun token.</p>
+    <p class="hint-text">{t("tokens.none")}</p>
   {/if}
 
   <ul class="list">
-    {#each active as t (t.id)}
+    {#each active as tk (tk.id)}
       <li>
         <div class="item">
           <div class="main">
             <div class="name">
-              {t.name} <span class="tag">{KIND_LABELS[t.kind]}</span>
-              {#if t.kind === "gotify"}<span class="tag bad" title="L'API Gotify n'existe plus : régénère-le en token Héraut">refusé</span>{/if}
-              {#if t.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply » : se modifie dans ce fichier">fichier</span>{/if}
-              <span class="mono prefix" title="Début du secret">{t.prefix}…</span>
+              {tk.name} <span class="tag">{kindLabel(tk.kind)}</span>
+              {#if tk.kind === "gotify"}<span class="tag bad" title={t("tokens.gotify.title")}>{t("tokens.gotify.tag")}</span>{/if}
+              {#if tk.managed}<span class="tag" title={t("tokens.fromFile")}>{t("channels.fileTag")}</span>{/if}
+              <span class="mono prefix" title={t("tokens.prefix")}>{tk.prefix}…</span>
             </div>
             <div class="meta">
-              → {channelName(t.default_channel_id)} · autorisés : {allowedLabel(t)} · {t.rate_per_min}/min
+              → {channelName(tk.default_channel_id)} · {t("tokens.allowed", { channels: allowedLabel(tk) })} · {tk.rate_per_min}/min
             </div>
             <div class="meta">
-              {#if t.last_used_at}
-                utilisé <time title={fullDate(t.last_used_at)}>{shortDate(t.last_used_at)}</time>
+              {#if tk.last_used_at}
+                {t("tokens.used")} <time title={fullDate(tk.last_used_at)}>{shortDate(tk.last_used_at)}</time>
               {:else}
-                jamais utilisé
+                {t("tokens.neverUsed")}
               {/if}
-              · créé <time title={fullDate(t.created_at)}>{shortDate(t.created_at)}</time>
+              · {t("tokens.createdOn")} <time title={fullDate(tk.created_at)}>{shortDate(tk.created_at)}</time>
             </div>
           </div>
           <div class="actions-row">
-            {#if !t.managed}
-              <button class="btn small" onclick={() => (editing = editing === t.id ? null : t.id)}>Modifier</button>
+            {#if !tk.managed}
+              <button class="btn small" onclick={() => (editing = editing === tk.id ? null : tk.id)}>{t("common.edit")}</button>
               <ConfirmButton
-                label="Régénérer"
+                label={t("tokens.regenerate")}
                 warn
-                armed={armed(t.id, "regenerate")}
-                onarm={() => ((confirming = { id: t.id, action: "regenerate" }), (toNative = true))}
+                armed={armed(tk.id, "regenerate")}
+                onarm={() => ((confirming = { id: tk.id, action: "regenerate" }), (toNative = true))}
                 ondisarm={() => (confirming = null)}
-                onconfirm={() => regenerate(t)}
+                onconfirm={() => regenerate(tk)}
                 keep={keepEl}
               />
             {/if}
             <!-- A token declared in a file can still be revoked here (a leaked secret). -->
             <ConfirmButton
-              label="Révoquer"
-              armed={armed(t.id, "revoke")}
-              onarm={() => (confirming = { id: t.id, action: "revoke" })}
+              label={t("tokens.revoke")}
+              armed={armed(tk.id, "revoke")}
+              onarm={() => (confirming = { id: tk.id, action: "revoke" })}
               ondisarm={() => (confirming = null)}
-              onconfirm={() => run(t.id, "revoke")}
+              onconfirm={() => run(tk.id, "revoke")}
             />
           </div>
-          {#if armed(t.id, "regenerate")}
+          {#if armed(tk.id, "regenerate")}
             <ConfirmText warn bind:el={keepEl}>
               <p>
-                Un nouveau secret remplace l'ancien, refusé immédiatement. Le salon, les réglages et les messages ne
-                changent pas.
+                {t("tokens.regenerate.confirm")}
               </p>
-              {#if t.kind === "gotify"}
-                <p>Il devient un token Héraut : l'API Gotify n'existe plus.</p>
-              {:else if t.kind !== "native"}
+              {#if tk.kind === "gotify"}
+                <p>{t("tokens.regenerate.gotify")}</p>
+              {:else if tk.kind !== "native"}
                 <label class="check">
                   <input type="checkbox" bind:checked={toNative} />
-                  En faire un token Héraut (API complète ; l'API {KIND_LABELS[t.kind]} ne l'acceptera plus)
+                  {t("tokens.regenerate.toNative", { kind: kindLabel(tk.kind) })}
                 </label>
               {/if}
             </ConfirmText>
-          {:else if armed(t.id, "revoke")}
+          {:else if armed(tk.id, "revoke")}
             <ConfirmText>
               <p>
-                Le révoquer ? Les scripts qui l'utilisent seront refusés immédiatement.
-                {#if t.managed}Il le restera jusqu'à ce que le fichier lui donne un nouveau secret.{/if}
+                {t("tokens.revoke.confirm")}
+                {#if tk.managed}{t("tokens.revoke.fromFile")}{/if}
               </p>
             </ConfirmText>
           {/if}
         </div>
-        {#if editing === t.id}
+        {#if editing === tk.id}
           <TokenForm
-            initial={formFields(t)}
+            initial={formFields(tk)}
             channels={app.state.channels}
-            save={(f) => update(t.id, f)}
+            save={(f) => update(tk.id, f)}
             cancel={() => (editing = null)}
           />
         {/if}
@@ -253,43 +252,43 @@
   {#if revoked.length > 0}
     <button class="btn ghost small toggle" onclick={() => (showRevoked = !showRevoked)}>
       <span class="chevron" class:folded={!showRevoked}><Icon name="chevron" size={14} /></span>
-      Tokens révoqués ({revoked.length})
+      {t("tokens.revoked", { count: revoked.length })}
     </button>
     {#if showRevoked}
       <p class="hint-text">
-        Un token révoqué garde son salon par défaut : supprime-le pour pouvoir supprimer ce salon.
+        {t("tokens.revoked.hint")}
       </p>
       <ul class="list">
-        {#each revoked as t (t.id)}
+        {#each revoked as tk (tk.id)}
           <li>
             <div class="item revoked">
               <div class="main">
                 <div class="name">
-                  {t.name} <span class="tag">{KIND_LABELS[t.kind]}</span> <span class="tag bad">révoqué</span>
-                  {#if t.managed}<span class="tag" title="Déclaré dans un fichier appliqué avec « heraut admin apply »">fichier</span>{/if}
+                  {tk.name} <span class="tag">{kindLabel(tk.kind)}</span> <span class="tag bad">{t("tokens.revokedTag")}</span>
+                  {#if tk.managed}<span class="tag" title={t("tokens.fromFile.short")}>{t("channels.fileTag")}</span>{/if}
                 </div>
                 <div class="meta">
-                  → {channelName(t.default_channel_id)} · révoqué
-                  <time title={fullDate(t.revoked_at!)}>{shortDate(t.revoked_at!)}</time>
+                  → {channelName(tk.default_channel_id)} · {t("tokens.revokedTag")}
+                  <time title={fullDate(tk.revoked_at!)}>{shortDate(tk.revoked_at!)}</time>
                 </div>
-                {#if t.managed}
-                  <div class="meta">Un nouveau secret dans le fichier le réactive ; il se supprime en le retirant du fichier.</div>
+                {#if tk.managed}
+                  <div class="meta">{t("tokens.revoked.fromFile")}</div>
                 {/if}
               </div>
               <div class="actions-row">
                 <!-- A token declared in a file is deleted through the file. -->
-                {#if !t.managed}
+                {#if !tk.managed}
                   <ConfirmButton
-                    label="Supprimer"
-                    armed={armed(t.id, "delete")}
-                    onarm={() => (confirming = { id: t.id, action: "delete" })}
+                    label={t("common.delete")}
+                    armed={armed(tk.id, "delete")}
+                    onarm={() => (confirming = { id: tk.id, action: "delete" })}
                     ondisarm={() => (confirming = null)}
-                    onconfirm={() => run(t.id, "delete")}
+                    onconfirm={() => run(tk.id, "delete")}
                   />
                 {/if}
               </div>
-              {#if armed(t.id, "delete")}
-                <ConfirmText><p>Le supprimer définitivement ?</p></ConfirmText>
+              {#if armed(tk.id, "delete")}
+                <ConfirmText><p>{t("tokens.delete.confirm")}</p></ConfirmText>
               {/if}
             </div>
           </li>

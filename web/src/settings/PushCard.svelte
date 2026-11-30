@@ -6,6 +6,8 @@
   import { app } from "../lib/app.svelte";
   import * as push from "../lib/push";
   import type { PayloadMode, Transport } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
+  import { dateFormat } from "../lib/format";
 
   let transports = $state<Transport[]>([]);
   let loaded = $state(false);
@@ -15,13 +17,14 @@
 
   const supported = push.supported();
   const dev = import.meta.env.DEV;
-  const t = $derived(transports.find((x) => x.kind === "webpush"));
+  const wp = $derived(transports.find((x) => x.kind === "webpush"));
   const permission = $derived(supported ? Notification.permission : "denied");
 
-  const REASONS: Record<string, string> = {
-    gone: "l'abonnement a expiré côté navigateur",
-    too_many_failures: "trop d'échecs d'envoi",
-  };
+  function reason(r: string | undefined | null): string {
+    if (r === "gone") return t("push.reason.gone");
+    if (r === "too_many_failures") return t("push.reason.failures");
+    return t("push.reason.other");
+  }
 
   async function reload() {
     try {
@@ -47,73 +50,67 @@
     busy = false;
   }
 
-  const enable = (fresh = false) => act(() => push.enable(t?.payload_mode, fresh));
+  const enable = (fresh = false) => act(() => push.enable(wp?.payload_mode, fresh));
   const disable = () => act(() => push.disable(transports));
-  const pause = (on: boolean) => act(() => api.updateTransport(t!.id, { enabled: on }));
-  const test = () => act(() => api.testTransport(t!.id), "Notification de test envoyée.");
-  const setMode = (mode: PayloadMode) => act(() => api.updateTransport(t!.id, { payload_mode: mode }));
+  const pause = (on: boolean) => act(() => api.updateTransport(wp!.id, { enabled: on }));
+  const test = () => act(() => api.testTransport(wp!.id), t("push.testSent"));
+  const setMode = (mode: PayloadMode) => act(() => api.updateTransport(wp!.id, { payload_mode: mode }));
 </script>
 
 <section class="panel push">
-  <h2>Notifications push sur cet appareil</h2>
+  <h2>{t("push.title")}</h2>
   {#if !supported}
-    <p class="hint-text">
-      Ce navigateur ne gère pas les notifications push. Sur iPhone, il faut d'abord installer l'application
-      (« Sur l'écran d'accueil »).
-    </p>
+    <p class="hint-text">{t("push.unsupported")}</p>
   {:else if dev}
     <p class="form-warn">
-      Serveur de dev Vite : le service worker n'est pas actif. Pour tester le push, lance le binaire (<code
-        >make build</code
-      >) et ouvre son port directement.
+      <!-- Developers only: not translated. -->
+      Vite dev server: the service worker is not running. To test push, run the binary (<code>make build</code>)
+      and open its port directly.
     </p>
   {:else if !loaded}
-    <p class="hint-text">Chargement…</p>
+    <p class="hint-text">{t("common.loading")}</p>
   {:else if permission === "denied"}
-    <p class="hint-text">
-      Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (icône à gauche de
-      l'adresse), puis recharge la page.
-    </p>
-  {:else if !t}
-    <p class="hint-text">Désactivées. Un message reçu pendant que l'application est fermée n'affichera rien.</p>
+    <p class="hint-text">{t("push.blocked")}</p>
+  {:else if !wp}
+    <p class="hint-text">{t("push.off")}</p>
     <div class="actions-row">
-      <button class="btn primary" disabled={busy} onclick={() => enable()}>Activer les notifications</button>
+      <button class="btn primary" disabled={busy} onclick={() => enable()}>{t("push.enable")}</button>
     </div>
-  {:else if !t.enabled && t.disabled_reason === "user"}
-    <p class="hint-text">En pause.</p>
+  {:else if !wp.enabled && wp.disabled_reason === "user"}
+    <p class="hint-text">{t("push.paused")}</p>
     <div class="actions-row">
-      <button class="btn primary" disabled={busy} onclick={() => pause(true)}>Reprendre</button>
-      <button class="btn" disabled={busy} onclick={disable}>Désactiver</button>
+      <button class="btn primary" disabled={busy} onclick={() => pause(true)}>{t("push.resume")}</button>
+      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
     </div>
-  {:else if !t.enabled}
+  {:else if !wp.enabled}
     <p class="form-warn">
-      Interrompues : {REASONS[t.disabled_reason ?? ""] ?? "erreur"}. Réactive-les pour créer un nouvel abonnement.
+      {t("push.stopped", { reason: reason(wp.disabled_reason) })}
     </p>
     <div class="actions-row">
-      <button class="btn primary" disabled={busy} onclick={() => enable(true)}>Réactiver</button>
-      <button class="btn" disabled={busy} onclick={disable}>Désactiver</button>
+      <button class="btn primary" disabled={busy} onclick={() => enable(true)}>{t("push.reenable")}</button>
+      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
     </div>
   {:else}
     <p class="hint-text">
-      Activées.
-      {#if t.last_ok_at}Dernier envoi réussi : {new Date(t.last_ok_at).toLocaleString("fr-FR")}.{/if}
-      Pas de notification tant que l'application est affichée à l'écran.
+      {t("push.on")}
+      {#if wp.last_ok_at}{t("push.lastOk", { date: dateFormat({ dateStyle: "short", timeStyle: "medium" }).format(new Date(wp.last_ok_at)) })}{/if}
+      {t("push.onScreen")}
     </p>
     <label class="field mode">
-      <span>Contenu des notifications</span>
+      <span>{t("push.payload")}</span>
       <select
-        value={t.payload_mode ?? "content"}
+        value={wp.payload_mode ?? "content"}
         disabled={busy}
         onchange={(e) => setMode(e.currentTarget.value as PayloadMode)}
       >
-        <option value="content">Texte dans le push (chiffré, arrive même sans réseau ensuite)</option>
-        <option value="signal">Signal seul (le téléphone va chercher le message)</option>
+        <option value="content">{t("push.payload.content")}</option>
+        <option value="signal">{t("push.payload.signal")}</option>
       </select>
     </label>
     <div class="actions-row">
-      <button class="btn primary" disabled={busy} onclick={test}>Envoyer un test</button>
-      <button class="btn" disabled={busy} onclick={() => pause(false)}>Mettre en pause</button>
-      <button class="btn" disabled={busy} onclick={disable}>Désactiver</button>
+      <button class="btn primary" disabled={busy} onclick={test}>{t("push.test")}</button>
+      <button class="btn" disabled={busy} onclick={() => pause(false)}>{t("push.pause")}</button>
+      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
     </div>
   {/if}
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}

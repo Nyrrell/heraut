@@ -9,13 +9,14 @@
   import { app } from "../lib/app.svelte";
   import { nextPosition } from "../lib/model";
   import { cssColor } from "../lib/format";
-  import { channelFields, emptyChannel, MODE_LABELS, retentionLabel, sortByPosition } from "../lib/settings";
+  import { channelFields, emptyChannel, modeLabel, retentionLabel, sortByPosition } from "../lib/settings";
   import type { ChannelFields, ChannelState } from "../lib/types";
   import ChannelForm from "./ChannelForm.svelte";
+  import { t } from "../lib/i18n.svelte";
 
   const categories = $derived(sortByPosition(app.state.categories));
   const channels = $derived(sortByPosition(app.state.channels));
-  const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? "sans catégorie";
+  const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? t("channels.noCategory");
 
   // Which form is open: "new", a channel id, or none.
   let editing = $state<"new" | number | null>(null);
@@ -108,9 +109,9 @@
 
 <section>
   <div class="title-row">
-    <h2>Salons</h2>
+    <h2>{t("sidebar.channels")}</h2>
     {#if editing !== "new"}
-      <button class="btn primary" onclick={() => (editing = "new")}>Nouveau salon</button>
+      <button class="btn primary" onclick={() => (editing = "new")}>{t("sidebar.menu.newChannel")}</button>
     {/if}
   </div>
 
@@ -126,7 +127,7 @@
   {#if channelError}<p class="form-error" role="alert">{channelError}</p>{/if}
 
   {#if channels.length === 0}
-    <p class="hint-text">Aucun salon pour l'instant.</p>
+    <p class="hint-text">{t("channels.none")}</p>
   {/if}
   <ul class="list">
     {#each channels as ch (ch.id)}
@@ -138,20 +139,20 @@
               {ch.name} <span class="mono slug">{ch.slug}</span>
               {#if ch.managed}<span
                   class="tag"
-                  title="Déclaré dans un fichier appliqué avec « heraut admin apply » : son slug se change dans ce fichier, et le fichier garde ce qui est modifié ici tant qu'il ne change pas le même réglage"
-                  >fichier</span
+                  title={t("channels.fromFile")}
+                  >{t("channels.fileTag")}</span
                 >{/if}
             </div>
             <div class="meta">
-              {categoryName(ch.category_id)} · {MODE_LABELS[ch.default_mode]} · rétention {retentionLabel(ch.retention_days, ch.retention_count)}
+              {categoryName(ch.category_id)} · {modeLabel(ch.default_mode)} · {t("channels.retention", { retention: retentionLabel(ch.retention_days, ch.retention_count) })}
             </div>
           </div>
           <div class="actions-row">
-            <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>Modifier</button>
+            <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>{t("common.edit")}</button>
             <!-- A channel declared in a file is deleted by removing it from the file. -->
             {#if !ch.managed}
               <ConfirmButton
-                label="Supprimer"
+                label={t("common.delete")}
                 armed={deleting === ch.id}
                 onarm={() => (deleting = ch.id)}
                 ondisarm={() => (deleting = null)}
@@ -160,7 +161,7 @@
             {/if}
           </div>
           {#if deleting === ch.id}
-            <ConfirmText><p>Supprimer le salon et tous ses messages ?</p></ConfirmText>
+            <ConfirmText><p>{t("channels.deleteConfirm")}</p></ConfirmText>
           {/if}
         </div>
         {#if editing === ch.id}
@@ -179,9 +180,8 @@
 </section>
 
 <section>
-  <h2>Catégories</h2>
-  <p class="hint-text">Elles regroupent les salons dans la barre latérale, où elles se rangent en faisant glisser leur titre.
-    Supprimer une catégorie garde ses salons.</p>
+  <h2>{t("categories.title")}</h2>
+  <p class="hint-text">{t("categories.hint")}</p>
   {#if categoryError}<p class="form-error" role="alert">{categoryError}</p>{/if}
   <ul class="list">
     {#each categories as c (c.id)}
@@ -193,30 +193,30 @@
               class="grow"
               bind:value={renameValue}
               maxlength="100"
-              aria-label="Nom"
+              aria-label={t("common.name")}
               required
               disabled={c.managed}
-              title={c.managed ? "Déclarée dans un fichier : son nom se modifie dans ce fichier" : undefined}
+              title={c.managed ? t("dialog.category.nameFromFile") : undefined}
             />
-            <button class="btn primary small" type="submit">Enregistrer</button>
-            <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>Annuler</button>
+            <button class="btn primary small" type="submit">{t("common.save")}</button>
+            <button class="btn ghost small" type="button" onclick={() => (renaming = null)}>{t("common.cancel")}</button>
           </form>
         {:else}
           <div class="item">
             <div class="main">
               <div class="name">
                 {#if c.icon}<span class="cat-icon"><IconGlyph icon={c.icon} /></span>{/if}{c.name}
-                {#if c.managed}<span class="tag" title="Déclarée dans un fichier appliqué avec « heraut admin apply » : son nom se modifie dans ce fichier ; son icône et sa place restent libres">fichier</span>{/if}
+                {#if c.managed}<span class="tag" title={t("categories.fromFile")}>{t("channels.fileTag")}</span>{/if}
               </div>
               <div class="meta">
-                {channels.filter((ch) => ch.category_id === c.id).length} salon(s)
+                {t("categories.count", { count: channels.filter((ch) => ch.category_id === c.id).length })}
               </div>
             </div>
             <div class="actions-row">
-              <button class="btn small" onclick={() => startRename(c.id, c.name, c.icon ?? "")}>Modifier</button>
+              <button class="btn small" onclick={() => startRename(c.id, c.name, c.icon ?? "")}>{t("common.edit")}</button>
               {#if !c.managed}
                 <ConfirmButton
-                  label="Supprimer"
+                  label={t("common.delete")}
                   armed={deletingCategory === c.id}
                   onarm={() => (deletingCategory = c.id)}
                   ondisarm={() => (deletingCategory = null)}
@@ -225,7 +225,7 @@
               {/if}
             </div>
             {#if deletingCategory === c.id}
-              <ConfirmText><p>Supprimer la catégorie ? Ses salons restent, sans catégorie.</p></ConfirmText>
+              <ConfirmText><p>{t("categories.deleteConfirm")}</p></ConfirmText>
             {/if}
           </div>
         {/if}
@@ -234,8 +234,8 @@
   </ul>
   <form class="item add" onsubmit={addCategory}>
     <IconPicker bind:value={newIcon} fallback="" compact />
-    <input class="grow" bind:value={newCategory} placeholder="Nouvelle catégorie" maxlength="100" required />
-    <button class="btn" type="submit">Ajouter</button>
+    <input class="grow" bind:value={newCategory} placeholder={t("sidebar.menu.newCategory")} maxlength="100" required />
+    <button class="btn" type="submit">{t("common.add")}</button>
   </form>
 </section>
 

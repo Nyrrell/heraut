@@ -4,44 +4,38 @@
   // app; the battery optimization must be off for them to come on time.
   import { onMount } from "svelte";
   import { appInfo, appSettings, bridge } from "../lib/native";
+  import { t } from "../lib/i18n.svelte";
 
   // Read again while shown: the user comes back from Android's settings.
   let info = $state(appInfo());
   onMount(() => {
-    const t = setInterval(() => (info = appInfo()), 1500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => (info = appInfo()), 1500);
+    return () => clearInterval(timer);
   });
 </script>
 
 <section class="app-card">
-  <h2>Notifications de l'app</h2>
-  <p class="hint-text">
-    L'app Héraut affiche les notifications elle-même, par la connexion qu'elle garde ouverte avec le serveur, même
-    téléphone en veille. Les réglages par salon ci-dessous s'appliquent à ce téléphone. Rien ne s'affiche tant que l'app
-    est ouverte à l'écran.
-  </p>
+  <h2>{t("appCard.title")}</h2>
+  <p class="hint-text">{t("appCard.hint")}</p>
   {#if appSettings}
     {#if info && !info.notifications_enabled}
-      <p class="form-warn">Les notifications d'Héraut sont désactivées dans Android : rien ne s'affichera.</p>
+      <p class="form-warn">{t("appCard.disabled")}</p>
     {/if}
     {#if info && !info.battery_exempt}
-      <p class="form-warn">
-        L'optimisation de batterie est active : en veille, Android coupe la connexion et les notifications arrivent en
-        retard.
-      </p>
+      <p class="form-warn">{t("appCard.battery")}</p>
     {/if}
     <div class="actions-row">
-      <button class="btn" onclick={() => bridge?.openNotificationSettings?.()}>Sons, vibrations et autorisation</button>
+      <button class="btn" onclick={() => bridge?.openNotificationSettings?.()}>{t("appCard.sounds")}</button>
       {#if info && !info.battery_exempt}
         <button class="btn" onclick={() => bridge?.requestBatteryExemption?.()}>
-          Désactiver l'optimisation de batterie
+          {t("appCard.battery.off")}
         </button>
       {/if}
     </div>
   {:else}
     <!-- An app older than v0.6.1: its own screen holds these settings. -->
     <div class="actions-row">
-      <button class="btn" onclick={() => bridge?.openSettings()}>Connexion, batterie et sons</button>
+      <button class="btn" onclick={() => bridge?.openSettings()}>{t("appCard.old")}</button>
     </div>
   {/if}
 </section>

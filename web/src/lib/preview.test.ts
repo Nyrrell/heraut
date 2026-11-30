@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { EXAMPLES, reformat, remoteImages } from "./preview";
+import { example, FORMATS, reformat, remoteImages } from "./preview";
+import { i18n } from "./i18n.svelte";
 import type { Message } from "./types";
 
 const base: Message = { id: 0, channel_id: 0, priority: "normal", content_format: "markdown", embeds: [], created_at: 0 } as unknown as Message;
 
 describe("preview", () => {
   it("has valid examples", () => {
-    for (const ex of Object.values(EXAMPLES)) expect(reformat(ex)).toBe(ex);
+    for (const lang of ["fr", "en"] as const) {
+      i18n.lang = lang;
+      for (const f of FORMATS) expect(reformat(example(f))).toBe(example(f));
+    }
   });
   it("reformats JSON, refuses the rest", () => {
     expect(reformat('{"a":1}')).toBe('{\n  "a": 1\n}');

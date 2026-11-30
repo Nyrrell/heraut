@@ -8,12 +8,13 @@
   import Portal from "./Portal.svelte";
   import { api, errorText } from "../lib/api";
   import { ICON_GRID, ICON_SETS, iconKey, iconURL, parseIcon, probeIcon } from "../lib/icons";
+  import { t } from "../lib/i18n.svelte";
 
   let {
     value = $bindable(""),
     fallback = "#",
     compact = false,
-    label = "Icône",
+    label = t("common.icon"),
     avatar = false,
   }: {
     value: string;
@@ -187,14 +188,14 @@
   class:compact
   aria-haspopup="dialog"
   aria-expanded={open}
-  aria-label={compact ? `${label} : ${value || "aucune"}` : undefined}
-  title={compact ? value || "Aucune icône" : undefined}
+  aria-label={compact ? t("iconPicker.current", { label, value: value || t("iconPicker.none.lower") }) : undefined}
+  title={compact ? value || t("iconPicker.noIcon") : undefined}
   onclick={toggle}
 >
   <span class="current">
     {#if !isURL(value)}<IconGlyph icon={value} {fallback} />{:else if valuePath}<img src={valuePath} alt="" />{/if}
   </span>
-  {#if !compact}<span class="name">{value || "Aucune"}</span>{/if}
+  {#if !compact}<span class="name">{value || t("channelForm.category.none")}</span>{/if}
   <span class="chevron" aria-hidden="true">▾</span>
 </button>
 
@@ -204,7 +205,7 @@
     bind:this={panel}
     class="icon-panel"
     role="dialog"
-    aria-label="Choisir une icône"
+    aria-label={t("iconPicker.choose")}
     style:top="{pos.top}px"
     style:left="{pos.left}px"
   >
@@ -217,9 +218,9 @@
     </div>
     <p class="hint">
       {#if avatar}
-        Ou tape un nom d'icône, un emoji, 1 ou 2 lettres, ou l'URL d'une image :
+        {t("iconPicker.type.avatar")}
       {:else}
-        Ou tape un nom d'icône, un emoji ou un court texte :
+        {t("iconPicker.type")}
       {/if}
     </p>
     <!-- Not a form: the picker sits inside the channel's form. -->
@@ -234,7 +235,7 @@
         }}
         maxlength={avatar ? 2048 : 64}
         placeholder={avatar ? "mdi-server, 🩺, GS, https://…" : "mdi-server, sh-sonarr, 🔥, AB…"}
-        aria-label={avatar ? "Nom d'icône, emoji, lettres ou URL d'image" : "Nom d'icône, emoji ou texte"}
+        aria-label={avatar ? t("iconPicker.input.avatar") : t("iconPicker.input")}
         autocomplete="off"
         spellcheck="false"
       />
@@ -247,32 +248,32 @@
         class="btn small"
         type="button"
         disabled={blocked}
-        onclick={submitTyped}>Choisir</button
+        onclick={submitTyped}>{t("iconPicker.pick")}</button
       >
     </div>
     <p class="status" class:err={status === "unknown" || status === "invalid"} aria-live="polite">
       {#if status === "checking"}
-        {isURL(typed) ? "Téléchargement de l'image…" : "Recherche de l'icône…"}
+        {isURL(typed) ? t("iconPicker.downloading") : t("iconPicker.searching")}
       {:else if status === "unknown"}
-        Icône introuvable. Vérifie le nom sur le site de sa famille.
+        {t("iconPicker.unknown")}
       {:else if status === "ok" && typedRef}
         {iconKey(typedRef)}
       {:else if status === "text"}
-        Affiché tel quel.
+        {t("iconPicker.asIs")}
       {:else if status === "url"}
-        Image acceptée : le serveur la télécharge à la réception de chaque message.
+        {t("iconPicker.urlOk")}
       {:else if status === "invalid" && urlError}
         {urlError}
       {:else if status === "invalid"}
-        {avatar ? "Un emoji, 1 ou 2 lettres, un nom d'icône ou une URL d'image." : "Pas d'URL ici : une icône, un emoji ou un texte."}
+        {avatar ? t("iconPicker.invalid.avatar") : t("iconPicker.invalid")}
       {/if}
     </p>
     <div class="links">
-      <span>Noms d'icônes :</span>
+      <span>{t("iconPicker.names")}</span>
       {#each ICON_SETS as s (s.label)}
         <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
       {/each}
-      <button type="button" class="btn small ghost none" onclick={() => choose("")}>Aucune</button>
+      <button type="button" class="btn small ghost none" onclick={() => choose("")}>{t("channelForm.category.none")}</button>
     </div>
   </div>
   </Portal>

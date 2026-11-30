@@ -3,6 +3,7 @@
   import type { Snippet } from "svelte";
   import { portal } from "../lib/portal";
   import Icon from "./Icon.svelte";
+  import { t } from "../lib/i18n.svelte";
 
   let { title, close, children }: { title: string; close: () => void; children: Snippet } = $props();
 </script>
@@ -12,7 +13,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-label={title}>
     <header>
       <h2>{title}</h2>
-      <button class="close" onclick={close} aria-label="Fermer"><Icon name="close" /></button>
+      <button class="close" onclick={close} aria-label={t("common.close")}><Icon name="close" /></button>
     </header>
     <div class="body">{@render children()}</div>
   </div>

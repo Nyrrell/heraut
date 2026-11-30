@@ -21,6 +21,7 @@
     type SearchForm,
   } from "../lib/search";
   import type { Message, SearchHit } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
 
   const here = app.current;
@@ -58,7 +59,7 @@
       error = "";
     } catch (e) {
       if (mine !== generation) return;
-      error = e instanceof Unauthorized ? "Session expirée." : app.failed(e);
+      error = e instanceof Unauthorized ? t("common.sessionExpired") : app.failed(e);
     } finally {
       if (mine === generation) loading = false;
     }
@@ -118,7 +119,7 @@
   const plainText = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
   function titleOf(m: Message): string {
-    return m.title || m.embeds?.[0]?.title || m.author_name || "(sans titre)";
+    return m.title || m.embeds?.[0]?.title || m.author_name || t("search.untitled");
   }
 
   const filters = $derived(filterCount(form));
@@ -127,25 +128,25 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="backdrop" onclick={close} role="presentation"></div>
-<div class="panel" role="dialog" aria-modal="true" aria-label="Rechercher">
+<div class="panel" role="dialog" aria-modal="true" aria-label={t("sidebar.search")}>
   <div class="bar">
     <Icon name="search" />
     <input
       bind:this={input}
       bind:value={form.text}
       type="search"
-      placeholder="Rechercher dans les messages"
-      aria-label="Mots à chercher"
+      placeholder={t("search.placeholder")}
+      aria-label={t("search.words")}
       enterkeyhint="search"
     />
-    <button class="close" onclick={close} aria-label="Fermer"><Icon name="close" /></button>
+    <button class="close" onclick={close} aria-label={t("common.close")}><Icon name="close" /></button>
   </div>
 
   <div class="options">
     {#if here}
-      <div class="scope" role="radiogroup" aria-label="Où chercher">
+      <div class="scope" role="radiogroup" aria-label={t("search.where")}>
         <button role="radio" aria-checked={form.channel === null} class:on={form.channel === null} onclick={() => (form.channel = null)}>
-          Tous les salons
+          {t("search.allChannels")}
         </button>
         <button role="radio" aria-checked={form.channel === here.id} class:on={form.channel === here.id} onclick={() => (form.channel = here.id)}>
           <IconGlyph icon={here.icon} fallback="#" /> {here.name}
@@ -153,48 +154,48 @@
       </div>
     {/if}
     <button class="filters-toggle" class:on={filters > 0} aria-expanded={showFilters} onclick={() => (showFilters = !showFilters)}>
-      Filtres{filters > 0 ? ` (${filters})` : ""}
+      {t("search.filters")}{filters > 0 ? ` (${filters})` : ""}
       {showFilters ? "▴" : "▾"}
     </button>
   </div>
 
   {#if showFilters}
     <div class="filters">
-      <div class="row" role="group" aria-label="Tonalité">
-        <span class="label">Tonalité</span>
-        {#each TONE_FILTERS as t (t.value)}
-          <button class="chip tone-{t.value}" class:on={form.tones.includes(t.value)} aria-pressed={form.tones.includes(t.value)}
-            onclick={() => (form.tones = toggle(form.tones, t.value))}>{t.label}</button>
+      <div class="row" role="group" aria-label={t("search.tone")}>
+        <span class="label">{t("search.tone")}</span>
+        {#each TONE_FILTERS as f (f.value)}
+          <button class="chip tone-{f.value}" class:on={form.tones.includes(f.value)} aria-pressed={form.tones.includes(f.value)}
+            onclick={() => (form.tones = toggle(form.tones, f.value))}>{t(f.label)}</button>
         {/each}
       </div>
-      <div class="row" role="group" aria-label="Priorité">
-        <span class="label">Priorité</span>
+      <div class="row" role="group" aria-label={t("search.priority")}>
+        <span class="label">{t("search.priority")}</span>
         {#each PRIORITY_FILTERS as p (p.value)}
           <button class="chip" class:on={form.priorities.includes(p.value)} aria-pressed={form.priorities.includes(p.value)}
-            onclick={() => (form.priorities = toggle(form.priorities, p.value))}>{p.label}</button>
+            onclick={() => (form.priorities = toggle(form.priorities, p.value))}>{t(p.label)}</button>
         {/each}
       </div>
       <label class="row">
-        <span class="label">Expéditeur</span>
-        <input type="text" bind:value={form.sender} list="search-senders" placeholder="Tous" />
+        <span class="label">{t("search.sender")}</span>
+        <input type="text" bind:value={form.sender} list="search-senders" placeholder={t("search.sender.all")} />
         <datalist id="search-senders">
           {#each senders as s (s)}<option value={s}></option>{/each}
         </datalist>
       </label>
       <div class="row">
-        <span class="label">Période</span>
-        <select bind:value={form.period} aria-label="Période">
-          {#each PERIODS as p (p.value)}<option value={p.value}>{p.label}</option>{/each}
+        <span class="label">{t("search.period")}</span>
+        <select bind:value={form.period} aria-label={t("search.period")}>
+          {#each PERIODS as p (p.value)}<option value={p.value}>{t(p.label)}</option>{/each}
         </select>
         {#if form.period === "custom"}
-          <input type="date" bind:value={form.from} aria-label="Du" />
-          <span class="muted">au</span>
-          <input type="date" bind:value={form.to} aria-label="Au (inclus)" />
+          <input type="date" bind:value={form.from} aria-label={t("search.from")} />
+          <span class="muted">{t("search.to.word")}</span>
+          <input type="date" bind:value={form.to} aria-label={t("search.to")} />
         {/if}
       </div>
       {#if filters > 0}
         <button class="btn ghost small" onclick={() => (form = { ...emptyForm(), text: form.text, channel: form.channel })}>
-          Effacer les filtres
+          {t("search.clearFilters")}
         </button>
       {/if}
     </div>
@@ -204,9 +205,9 @@
     {#if error}
       <p class="hint form-error">{error}</p>
     {:else if !toParams(form)}
-      <p class="hint">Tape des mots, ou choisis un filtre. Les accents et la casse ne comptent pas ; « sauv » trouve « sauvegarde ».</p>
+      <p class="hint">{t("search.help")}</p>
     {:else if searched && results.length === 0 && !loading}
-      <p class="hint">Aucun message trouvé.</p>
+      <p class="hint">{t("search.none")}</p>
     {/if}
     <ul>
       {#each results as h (h.message.id)}
@@ -218,7 +219,7 @@
               {#if ch}<span class="ch" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name}{/if}
               {#if m.author_name}· {m.author_name}{/if}
               · <time title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
-              {#if m.priority === "urgent"}<span class="tag bad">urgent</span>{/if}
+              {#if m.priority === "urgent"}<span class="tag bad">{t("severity.urgent")}</span>{/if}
             </span>
             <span class="title">{titleOf(m)}</span>
             {#if excerpt(h)}
@@ -231,9 +232,9 @@
       {/each}
     </ul>
     {#if loading}
-      <p class="hint">Recherche…</p>
+      <p class="hint">{t("search.searching")}</p>
     {:else if more}
-      <button class="btn small more" onclick={() => void run(true)}>Plus de résultats</button>
+      <button class="btn small more" onclick={() => void run(true)}>{t("search.more")}</button>
     {/if}
   </div>
 </div>

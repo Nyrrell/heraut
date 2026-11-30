@@ -1,6 +1,7 @@
 // Thin wrapper around the client API. The session is the HttpOnly cookie:
 // nothing secret is handled here.
 
+import { t } from "./i18n.svelte";
 import type { Placement } from "./arrange";
 import type {
   Bootstrap,
@@ -200,40 +201,39 @@ export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     switch (e.code) {
       case "conflict":
-        return "Ce nom ou ce slug est déjà utilisé.";
+        return t("error.conflict");
       case "not_found":
-        return "Introuvable : il a peut-être été supprimé entre-temps.";
+        return t("error.notFound");
       case "in_use":
-        return e.message.includes("token")
-          ? "Ce salon est le salon par défaut d'au moins un token : change son salon par défaut ou supprime-le d'abord."
-          : "Un token doit être révoqué avant d'être supprimé.";
+        return e.message.includes("token") ? t("error.inUse.channel") : t("error.inUse.token");
       case "gone":
-        return "L'abonnement de ce navigateur a expiré : désactive puis réactive les notifications.";
+        return t("error.gone");
       case "image_private_address":
-        return "Image refusée : son adresse n'est pas publique (le serveur n'en télécharge pas d'autres, sauf réseaux autorisés par HERAUT_IMAGE_ALLOWED_NETS).";
+        return t("error.image.private");
       case "image_svg":
-        return "Image refusée : le SVG n'est pas accepté (il peut contenir du script). Utilise un PNG, JPEG, GIF ou WebP.";
+        return t("error.image.svg");
       case "image_not_image":
-        return "Image refusée : ce lien ne mène pas à une image PNG, JPEG, GIF, WebP, BMP ou ICO.";
+        return t("error.image.notImage");
       case "image_too_large":
-        return "Image refusée : elle dépasse 5 Mo.";
+        return t("error.image.tooLarge");
       case "image_status":
-        return "Image introuvable : " + e.message.replace("the site answered", "le site a répondu") + ".";
+        // The server says "the site answered 404".
+        return t("error.image.status", { status: e.message.replace("the site answered", t("error.image.answered")) });
       case "image_bad_url":
-        return "Ce n'est pas une adresse http(s).";
+        return t("error.image.badUrl");
       case "image_unreachable":
-        return "Image injoignable : le serveur n'a pas pu contacter ce site.";
+        return t("error.image.unreachable");
       case "unknown_icon":
-        return "Icône introuvable : vérifie son nom sur le site de sa famille (mdi-, si-, sh-, dashboard-icons).";
+        return t("error.icon.unknown");
       case "icon_unavailable":
-        return "Le serveur n'a pas pu télécharger l'icône (jsDelivr injoignable). Réessaie plus tard, ou choisis un emoji.";
+        return t("error.icon.unavailable");
       case "push_failed":
-        return "Le service de notification a refusé l'envoi : " + e.message;
+        return t("error.push", { error: e.message });
       case "invalid_request":
       case "invalid_json":
-        return "Valeur refusée : " + e.message;
+        return t("error.invalid", { error: e.message });
     }
-    return e.message || "Erreur " + e.status;
+    return e.message || t("error.status", { status: e.status });
   }
   return e instanceof Error ? e.message : String(e);
 }
