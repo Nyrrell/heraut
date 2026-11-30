@@ -33,15 +33,21 @@ function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-// shortDate: "14:05", "hier à 14:05", "3 mars à 14:05", "3 mars 2025 à 14:05".
-export function shortDate(ms: number, now: Date = new Date()): string {
+// dateParts: how many days ago, the time, and the day ("3 mars", with
+// the year when it is not this one).
+export function dateParts(ms: number, now: Date = new Date()): { days: number; time: string; day: string } {
   const d = new Date(ms);
   const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
-  const hm = time().format(d);
-  if (days === 0) return hm;
-  if (days === 1) return t("date.yesterdayAt", { time: hm });
   const day = d.getFullYear() === now.getFullYear() ? dayMonth().format(d) : dayMonthYear().format(d);
-  return t("date.dayAt", { day, time: hm });
+  return { days, time: time().format(d), day };
+}
+
+// shortDate: "14:05", "hier à 14:05", "3 mars à 14:05", "3 mars 2025 à 14:05".
+export function shortDate(ms: number, now: Date = new Date()): string {
+  const { days, time, day } = dateParts(ms, now);
+  if (days === 0) return time;
+  if (days === 1) return t("date.yesterdayAt", { time });
+  return t("date.dayAt", { day, time });
 }
 
 // fullDate is shown on hover.

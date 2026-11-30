@@ -5,6 +5,7 @@
   import { localImage, safeUrl } from "../lib/embed";
   import { fullDate, shortDate } from "../lib/format";
   import type { Message } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import Content from "./Content.svelte";
   import Embed from "./Embed.svelte";
   import MessageActions from "./MessageActions.svelte";
@@ -45,7 +46,7 @@
     return h;
   }
 
-  const priorityLabel = { urgent: "Urgent", silent: "Silencieux", normal: "" };
+  const priorityLabel = $derived({ urgent: t("common.urgent"), silent: t("message.silent"), normal: "" });
 
   // The thread's notifications (for every device): set from the actions,
   // shown on its latest message when quieted.
@@ -160,8 +161,8 @@
         {#if tmode && !m.superseded_by}<span class="thread-mode" title={tinfo.hint} aria-label={tinfo.hint}
             ><Icon name={tinfo.icon} size={13} /></span
           >{/if}
-        {#if resolvedAt}<span class="resolved" title="Marqué comme résolu {fullDate(resolvedAt)}"
-            ><Icon name="check" size={12} />Résolu</span
+        {#if resolvedAt}<span class="resolved" title={t("message.resolvedOn", { date: fullDate(resolvedAt) })}
+            ><Icon name="check" size={12} />{t("message.resolved")}</span
           >{/if}
         <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
       </span>
@@ -177,24 +178,24 @@
   </div>
 
   {#if !readonly || clickUrl}
-    <div class="actions" role="toolbar" aria-label="Actions du message">
+    <div class="actions" role="toolbar" aria-label={t("message.actions")}>
       {#if clickUrl}
-        <a class="act" href={clickUrl} target="_blank" rel="noopener noreferrer" title="Ouvrir {clickUrl}">
+        <a class="act" href={clickUrl} target="_blank" rel="noopener noreferrer" title={t("message.open", { url: clickUrl })}>
           <Icon name="external" size={16} />
         </a>
       {/if}
       {#if !readonly}
         {#if confirming}
-          <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>Supprimer ?</button>
-          <button class="act" onclick={() => (confirming = false)}>Annuler</button>
+          <button class="act confirm" onclick={() => app.deleteMessage(m.id)}>{t("message.deleteAsk")}</button>
+          <button class="act" onclick={() => (confirming = false)}>{t("common.cancel")}</button>
         {:else}
           {#if m.thread_key}
             <button
               class="act"
               class:on={!!tmode}
               onclick={openModeMenu}
-              title="Notifications du fil : {tinfo.label.toLowerCase()}"
-              aria-label="Notifications du fil : {tinfo.label.toLowerCase()}"
+              title={t("thread.notifications.current", { mode: tinfo.label.toLowerCase() })}
+              aria-label={t("thread.notifications.current", { mode: tinfo.label.toLowerCase() })}
               aria-haspopup="menu"
             >
               <Icon name={tinfo.icon} size={16} />
@@ -204,16 +205,16 @@
             <button
               class="act"
               onclick={() => app.resolve(m.id, !resolvedAt)}
-              title={resolvedAt ? "Rouvrir" : "Marquer comme résolu"}
-              aria-label={resolvedAt ? "Rouvrir" : "Marquer comme résolu"}
+              title={resolvedAt ? t("home.reopen") : t("home.resolve.title")}
+              aria-label={resolvedAt ? t("home.reopen") : t("home.resolve.title")}
             >
               <Icon name={resolvedAt ? "reopen" : "check"} size={16} />
             </button>
           {/if}
-          <button class="act" onclick={() => app.markUnread(m)} title="Marquer comme non lu" aria-label="Marquer comme non lu">
+          <button class="act" onclick={() => app.markUnread(m)} title={t("message.markUnread")} aria-label={t("message.markUnread")}>
             <Icon name="unread" size={16} />
           </button>
-          <button class="act danger" onclick={() => (confirming = true)} title="Supprimer ce message" aria-label="Supprimer ce message">
+          <button class="act danger" onclick={() => (confirming = true)} title={t("message.delete")} aria-label={t("message.delete")}>
             <Icon name="trash" size={16} />
           </button>
         {/if}
@@ -224,14 +225,14 @@
 
 {#if sheet}
   <div class="backdrop" role="presentation" onclick={closeSheet}></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions du message">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label={t("message.actions")}>
     <p class="sheet-title">{m.title || m.author_name || shortDate(m.created_at)}</p>
     {#if clickUrl}
       <a class="sheet-btn" href={clickUrl} target="_blank" rel="noopener noreferrer" onclick={closeSheet}>
-        <Icon name="external" />Ouvrir le lien
+        <Icon name="external" />{t("message.openLink")}
       </a>
     {/if}
-    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? "Copié" : "Copier le texte"}</button>
+    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? t("common.copied") : t("message.copyText")}</button>
     {#if !readonly}
       {#if problem}
         <button
@@ -240,7 +241,7 @@
             closeSheet();
             void app.resolve(m.id, !resolvedAt);
           }}
-          ><Icon name={resolvedAt ? "reopen" : "check"} />{resolvedAt ? "Rouvrir" : "Marquer comme résolu"}</button
+          ><Icon name={resolvedAt ? "reopen" : "check"} />{resolvedAt ? t("home.reopen") : t("home.resolve.title")}</button
         >
       {/if}
       {#if m.thread_key}
@@ -249,7 +250,7 @@
           onclick={() => {
             closeSheet();
             modeMenu = { x: 0, y: 0, sheet: true };
-          }}><Icon name={tinfo.icon} />Notifications du fil<span class="sheet-value">{tinfo.label}<Icon name="forward" size={16} /></span></button
+          }}><Icon name={tinfo.icon} />{t("thread.notifications")}<span class="sheet-value">{tinfo.label}<Icon name="forward" size={16} /></span></button
         >
       {/if}
       <button
@@ -257,24 +258,24 @@
         onclick={() => {
           closeSheet();
           void app.markUnread(m);
-        }}><Icon name="unread" />Marquer comme non lu</button
+        }}><Icon name="unread" />{t("message.markUnread")}</button
       >
       {#if confirming}
         <button class="sheet-btn confirm" onclick={() => app.deleteMessage(m.id)}>
-          <Icon name="trash" />Confirmer la suppression
+          <Icon name="trash" />{t("message.confirmDelete")}
         </button>
       {:else}
-        <button class="sheet-btn danger" onclick={() => (confirming = true)}><Icon name="trash" />Supprimer</button>
+        <button class="sheet-btn danger" onclick={() => (confirming = true)}><Icon name="trash" />{t("common.delete")}</button>
       {/if}
     {/if}
-    <button class="sheet-btn cancel" onclick={closeSheet}>Annuler</button>
+    <button class="sheet-btn cancel" onclick={closeSheet}>{t("common.cancel")}</button>
   </div>
 {/if}
 
 {#if modeMenu}
   <ContextMenu
     {...modeMenu}
-    title="Notifications du fil, sur tous les appareils"
+    title={t("thread.notifications.all")}
     items={threadModeItems(tmode, setMode)}
     close={() => (modeMenu = null)}
   />

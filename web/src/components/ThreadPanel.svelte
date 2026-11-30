@@ -10,6 +10,7 @@
   import { outage, threadMode } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
   import type { ChannelState, Message } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import { threadModeInfo, threadModeItems } from "../lib/threadmode";
   import ContextMenu from "./ContextMenu.svelte";
   import Icon from "./Icon.svelte";
@@ -32,11 +33,11 @@
   const summary = $derived.by(() => {
     if (!messages) return "";
     const n = messages.length;
-    const count = more ? `${n} derniers messages` : n === 1 ? "1 message" : `${n} messages`;
-    if (lasted !== null) return `${count} · rétabli après ${duration(lasted)}`;
-    return latest?.tone === "success" ? `${count} · résolu` : count;
+    const count = more ? t("thread.lastMessages", { count: n }) : t("home.unread.messages", { count: n });
+    if (lasted !== null) return `${count} · ${t("home.resolved.recovered", { duration: duration(lasted) })}`;
+    return latest?.tone === "success" ? `${count} · ${t("home.resolved.plain")}` : count;
   });
-  const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || "Fil");
+  const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || t("thread.title"));
 
   // The thread's notification mode, for every device ("": the channel's).
   const mode = $derived(threadMode(app.state, channel.id, key));
@@ -141,13 +142,13 @@
 <!-- On a phone, a swipe to the right goes back to the channel beneath. -->
 <aside
   class="thread-panel"
-  aria-label="Fil"
+  aria-label={t("thread.title")}
   in:slideIn|global
   out:slideOut
   use:swipe={{ dir: 1, enabled: () => true, onStart: () => {}, onCommit: () => ((swiped = true), close()), onEnd: () => {} }}
 >
   <header>
-    <button class="back" onclick={close} aria-label="Retour au salon"><Icon name="back" size={22} /></button>
+    <button class="back" onclick={close} aria-label={t("thread.back")}><Icon name="back" size={22} /></button>
     <div class="titles">
       <h2>{heading}</h2>
       {#if summary}<p>{summary}</p>{/if}
@@ -158,22 +159,22 @@
         class:on={mode !== ""}
         onclick={openModeMenu}
         aria-haspopup="menu"
-        aria-label="Notifications du fil : {info.label.toLowerCase()}"
-        title="Notifications du fil, sur tous les appareils : {info.label.toLowerCase()}"
+        aria-label={t("thread.notifications.current", { mode: info.label.toLowerCase() })}
+        title={t("thread.notifications.allCurrent", { mode: info.label.toLowerCase() })}
       >
         <Icon name={info.icon} size={18} />
       </button>
     {/if}
-    <button class="close" onclick={close} aria-label="Fermer le fil" title="Fermer (Échap)"><Icon name="close" /></button>
+    <button class="close" onclick={close} aria-label={t("thread.close")} title={t("thread.closeEsc")}><Icon name="close" /></button>
   </header>
   <div class="list" bind:this={list}>
     {#if error}
       <p class="hint">{error}</p>
     {:else if !messages}
-      <p class="hint">Chargement…</p>
+      <p class="hint">{t("common.loading")}</p>
     {:else}
       {#if more}
-        <p class="hint">Les messages plus anciens du fil ne sont pas affichés.</p>
+        <p class="hint">{t("thread.olderHidden")}</p>
       {/if}
       {#each messages as m, i (m.id)}
         {@const prev = messages[i - 1]}

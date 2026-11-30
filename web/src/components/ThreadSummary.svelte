@@ -7,6 +7,7 @@
   import { outage } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
   import type { Message } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
 
   let { slug, latest, earlier }: { slug: string; latest: Message; earlier: Message[] } = $props();
@@ -16,9 +17,9 @@
   // The server's figure counts alerts not loaded here; the local one serves
   // messages older than it.
   const lasted = $derived(latest.outage_ms ?? outage({ message: latest, earlier }));
-  const count = $derived(earlier.length === 1 ? "1 message précédent" : `${earlier.length} messages précédents`);
+  const count = $derived(t("thread.earlier", { count: earlier.length }));
   const state = $derived(
-    lasted !== null ? `rétabli après ${duration(lasted)}` : latest.tone === "success" ? "résolu" : "",
+    lasted !== null ? t("home.resolved.recovered", { duration: duration(lasted) }) : latest.tone === "success" ? t("home.resolved.plain") : "",
   );
   const since = $derived(shortDate(earlier[0].created_at));
   const open = $derived(
@@ -30,14 +31,14 @@
   }
 </script>
 
-<button class="thread" class:open onclick={toggle} aria-pressed={open} title={open ? "Fermer le fil" : "Ouvrir le fil"}>
+<button class="thread" class:open onclick={toggle} aria-pressed={open} title={open ? t("thread.close") : t("thread.open")}>
   <Icon name="thread" size={16} />
   <span class="text">
     <strong>{count}</strong>
     {#if state}<span class="state">· {state}</span>{/if}
-    <span class="since">depuis {since}</span>
+    <span class="since">{t("thread.since", { date: since })}</span>
   </span>
-  <span class="go">{open ? "Fermer" : "Voir le fil"}<Icon name="forward" size={14} /></span>
+  <span class="go">{open ? t("common.close") : t("thread.see")}<Icon name="forward" size={14} /></span>
 </button>
 
 <style>

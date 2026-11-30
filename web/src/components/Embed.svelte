@@ -5,6 +5,7 @@
   import { embedTimestamp, fieldRows, localImage, safeUrl } from "../lib/embed";
   import { cssColor, fullDate, shortDate } from "../lib/format";
   import type { Embed } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import Content from "./Content.svelte";
 
   let { embed: e }: { embed: Embed } = $props();
@@ -81,7 +82,7 @@
         <img src={image} alt="" referrerpolicy="no-referrer" loading="lazy" {@attach hideOnError} />
       </a>
     {:else if imageMissing}
-      <div class="image-missing">Image indisponible</div>
+      <div class="image-missing">{t("embed.imageMissing")}</div>
     {/if}
     {#if e.footer || ts !== null}
       <div class="footer">

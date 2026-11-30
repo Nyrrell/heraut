@@ -5,6 +5,7 @@
   import { effectiveMode, threads } from "../lib/model";
   import { cssColor, dayLabel, sameDay } from "../lib/format";
   import type { ChannelState } from "../lib/types";
+  import { t, tParts } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
   import MessageItem from "./MessageItem.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
@@ -239,13 +240,13 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes it too) -->
   <div class="column" onclick={closeThread}>
     <header>
-      <button class="back" onclick={() => app.go(null)} aria-label="Retour aux salons"><Icon name="back" size={22} /></button>
+      <button class="back" onclick={() => app.go(null)} aria-label={t("settings.back")}><Icon name="back" size={22} /></button>
       <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}><IconGlyph icon={channel.icon} fallback="#" /></span>
       <h1>{channel.name}</h1>
       {#if mode !== "normal"}
-        <span class="mode">{mode === "silent" ? "silencieux" : "muet"} sur cet appareil</span>
+        <span class="mode">{t(mode === "silent" ? "channel.mode.silent" : "channel.mode.mute")}</span>
       {/if}
-      <button class="search" onclick={() => (app.searchOpen = true)} aria-label="Rechercher" title="Rechercher (Ctrl+K)">
+      <button class="search" onclick={() => (app.searchOpen = true)} aria-label={t("sidebar.search")} title={t("sidebar.search.title")}>
         <Icon name="search" />
       </button>
     </header>
@@ -253,12 +254,13 @@
     <div class="scroll-area">
     <div class="scroller" bind:this={scroller} onscroll={onScroll}>
       {#if !cm}
-        <p class="hint">Chargement…</p>
+        <p class="hint">{t("common.loading")}</p>
       {:else}
         {#if cm.more}
-          <p class="hint">Chargement des messages plus anciens…</p>
+          <p class="hint">{t("channel.loadingOlder")}</p>
         {:else}
-          <p class="hint start">Début du salon <strong>{channel.name}</strong>.</p>
+          {@const [before, after] = tParts("channel.start", "name")}
+          <p class="hint start">{before}<strong>{channel.name}</strong>{after}</p>
         {/if}
         {#each items as item, i (item.message.id)}
           {@const m = item.message}
@@ -267,7 +269,7 @@
             <div class="day"><span>{dayLabel(m.created_at)}</span></div>
           {/if}
           {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
-            <div class="unread-line" data-unread-line><span>Nouveaux</span></div>
+            <div class="unread-line" data-unread-line><span>{t("channel.newLine")}</span></div>
           {/if}
           {#if item.earlier.length > 0}
             <MessageItem message={m}>
@@ -280,10 +282,10 @@
           {/if}
         {/each}
         {#if cm.messages.length === 0}
-          <p class="hint">Aucun message pour l'instant.</p>
+          <p class="hint">{t("channel.empty")}</p>
         {/if}
         {#if cm.newer}
-          <p class="hint">Chargement des messages plus récents…</p>
+          <p class="hint">{t("channel.loadingNewer")}</p>
         {/if}
       {/if}
     </div>
@@ -298,7 +300,7 @@
 
     {#if !atBottom || cm?.newer}
       <button class="jump" onclick={jump}>
-        {channel.unread > 0 ? `${channel.unread} nouveau${channel.unread > 1 ? "x" : ""} ↓` : "Derniers messages ↓"}
+        {channel.unread > 0 ? t("channel.jumpNew", { count: channel.unread }) : t("channel.latest")} ↓
       </button>
     {/if}
   </div>

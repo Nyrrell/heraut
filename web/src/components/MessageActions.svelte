@@ -7,6 +7,7 @@
   import { fullDate } from "../lib/format";
   import { safeUrl } from "../lib/embed";
   import type { MessageAction } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
 
   let { id, actions, readonly = false }: { id: number; actions: MessageAction[]; readonly?: boolean } = $props();
@@ -54,14 +55,14 @@
         >
           {#if state === "done"}<Icon name="check" size={13} />{/if}
           {state === "confirm" ? `${a.label} ?` : a.label}
-          {#if state === "running"}<span class="spinner" aria-label="En cours"></span>{/if}
+          {#if state === "running"}<span class="spinner" aria-label={t("action.running")}></span>{/if}
         </button>
         {#if state === "done" && a.done_at}
           <small class="note">{doneLabel(a.done_at)}</small>
         {:else if state === "failed"}
-          <small class="note error" title={a.error_at ? fullDate(a.error_at) : undefined}>Échec : {a.error}</small>
+          <small class="note error" title={a.error_at ? fullDate(a.error_at) : undefined}>{t("action.failed", { error: a.error ?? "" })}</small>
         {:else if state === "confirm"}
-          <small class="note">Clique encore pour confirmer</small>
+          <small class="note">{t("action.clickAgain")}</small>
         {/if}
       </span>
     {/if}

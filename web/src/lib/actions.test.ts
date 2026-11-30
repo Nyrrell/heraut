@@ -1,3 +1,4 @@
+import { i18n } from "./i18n.svelte";
 import { describe, expect, it } from "vitest";
 import { actionState, doneLabel } from "./actions";
 
@@ -7,6 +8,9 @@ describe("doneLabel", () => {
     expect(doneLabel(new Date(2026, 10, 27, 10, 32).getTime(), now)).toBe("Fait à 10:32");
     expect(doneLabel(new Date(2026, 10, 26, 10, 32).getTime(), now)).toBe("Fait hier à 10:32");
     expect(doneLabel(new Date(2026, 2, 3, 10, 32).getTime(), now)).toBe("Fait le 3 mars à 10:32");
+    i18n.lang = "en";
+    expect(doneLabel(new Date(2026, 10, 26, 10, 32).getTime(), now)).toBe("Done yesterday at 10:32");
+    expect(doneLabel(new Date(2026, 2, 3, 10, 32).getTime(), now)).toBe("Done on March 3 at 10:32");
   });
 });
 

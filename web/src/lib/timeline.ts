@@ -3,6 +3,7 @@
 // number of messages, as the messages do in the channel.
 
 import type { TimelineDay } from "./types";
+import { dateFormat } from "./format";
 
 export const PAD = 10; // px kept free at both ends of the rail
 
@@ -57,8 +58,8 @@ export function layout(days: TimelineDay[], height: number, now = new Date(), mi
     const withYear = year !== thisYear && (labels.length === 0 || year !== lastYear);
     lastYear = year;
     const text = byMonth
-      ? date.toLocaleDateString("fr-FR", { month: "short", ...(withYear ? { year: "2-digit" } : {}) })
-      : date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      ? dateFormat({ month: "short", ...(withYear ? { year: "2-digit" } : {}) }).format(date)
+      : dateFormat({ day: "numeric", month: "short" }).format(date);
     labels.push({ y, text });
   });
 

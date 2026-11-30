@@ -1,6 +1,7 @@
 // The buttons of messages (POST /api/v1/messages/{id}/actions/{index}).
 
-import { shortDate } from "./format";
+import { dateParts } from "./format";
+import { t } from "./i18n.svelte";
 import type { MessageAction } from "./types";
 
 // Key of a button in app.actions: "id/index".
@@ -10,9 +11,10 @@ export function actionKey(id: number, index: number): string {
 
 // doneLabel: "Fait à 10:32", "Fait hier à 10:32", "Fait le 3 mars à 10:32".
 export function doneLabel(ms: number, now: Date = new Date()): string {
-  const d = shortDate(ms, now);
-  if (/^\d/.test(d)) return (d.includes(" à ") ? "Fait le " : "Fait à ") + d;
-  return "Fait " + d;
+  const { days, time, day } = dateParts(ms, now);
+  if (days === 0) return t("action.doneAt", { time });
+  if (days === 1) return t("action.doneYesterday", { time });
+  return t("action.doneOn", { day, time });
 }
 
 // What the button shows besides its label.

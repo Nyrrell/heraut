@@ -11,6 +11,8 @@
   import Icon from "./Icon.svelte";
   import { dayAt, layout, localDate, pointAt, yAt } from "../lib/timeline";
   import type { TimelineDay } from "../lib/types";
+  import { t } from "../lib/i18n.svelte";
+  import { dateFormat } from "../lib/format";
 
   let {
     channelId,
@@ -181,16 +183,11 @@
 
   const END = 8; // px at the bottom of the rail that mean "the latest"
   const bubble = $derived.by(() => {
-    if (pointer !== null && pointer >= height - END) return "Derniers messages";
+    if (pointer !== null && pointer >= height - END) return t("channel.latest");
     if (hovered === null || !days[hovered]) return "";
     const d = days[hovered];
-    const date = localDate(d.date).toLocaleDateString("fr-FR", {
-      weekday: "short",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    return `${date} · ${d.count} message${d.count > 1 ? "s" : ""}`;
+    const date = dateFormat({ weekday: "short", day: "numeric", month: "long", year: "numeric" }).format(localDate(d.date));
+    return `${date} · ${t("home.unread.messages", { count: d.count })}`;
   });
   // The handle (touch): under the finger while dragging, else where the channel is.
   const handleY = $derived(dragging && pointer !== null ? pointer : (current ?? 0));
@@ -210,7 +207,7 @@
   onpointercancel={up}
   role="slider"
   tabindex="-1"
-  aria-label="Dates du salon"
+  aria-label={t("rail.label")}
   aria-valuemin={0}
   aria-valuemax={Math.max(0, days.length - 1)}
   aria-valuenow={hovered ?? 0}
@@ -236,7 +233,7 @@
       <button
         class="handle"
         style:top="{handleY}px"
-        aria-label="Faire glisser pour changer de date"
+        aria-label={t("rail.handle")}
         onpointerdown={down}
       >
         <Icon name="upDown" size={17} />

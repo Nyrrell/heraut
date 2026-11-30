@@ -4,18 +4,23 @@
 import type { IconName } from "../components/Icon.svelte";
 import type { MenuItem } from "../components/ContextMenu.svelte";
 import type { ThreadMode } from "./types";
+import { t, type Key } from "./i18n.svelte";
 
 export type ThreadModeValue = ThreadMode["mode"] | "";
 
-export const THREAD_MODES: { mode: ThreadModeValue; label: string; icon: IconName; hint: string }[] = [
-  { mode: "", label: "Défaut", icon: "bell", hint: "Notifications du salon" },
-  { mode: "silent", label: "Silencieux", icon: "bellMinus", hint: "Fil silencieux" },
-  { mode: "mute", label: "Muet", icon: "bellOff", hint: "Fil muet" },
+const MODES: { mode: ThreadModeValue; label: Key; icon: IconName; hint: Key }[] = [
+  { mode: "", label: "threadMode.default", icon: "bell", hint: "threadMode.default.hint" },
+  { mode: "silent", label: "threadMode.silent", icon: "bellMinus", hint: "threadMode.silent.hint" },
+  { mode: "mute", label: "threadMode.mute", icon: "bellOff", hint: "threadMode.mute.hint" },
 ];
 
-export const threadModeInfo = (mode: ThreadModeValue) => THREAD_MODES.find((t) => t.mode === mode) ?? THREAD_MODES[0];
+// threadModeInfo: the mode's icon and texts, in the interface's language.
+export function threadModeInfo(mode: ThreadModeValue): { mode: ThreadModeValue; label: string; icon: IconName; hint: string } {
+  const m = MODES.find((x) => x.mode === mode) ?? MODES[0];
+  return { mode: m.mode, label: t(m.label), icon: m.icon, hint: t(m.hint) };
+}
 
 // The menu's entries, the current one checked.
 export function threadModeItems(current: ThreadModeValue, set: (mode: ThreadModeValue) => void): MenuItem[] {
-  return THREAD_MODES.map((t) => ({ label: t.label, icon: t.icon, checked: t.mode === current, action: () => set(t.mode) }));
+  return MODES.map((m) => ({ label: t(m.label), icon: m.icon, checked: m.mode === current, action: () => set(m.mode) }));
 }

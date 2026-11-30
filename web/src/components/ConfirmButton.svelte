@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n.svelte";
   // A destructive action that asks once. The first click arms it: it
   // turns into "Confirmer", in place and at the same width (nothing
   // moves); the second click does it. A click anywhere else, or Escape,
@@ -6,7 +7,7 @@
   // action does below its row, with ConfirmText.
   let {
     label,
-    confirmLabel = "Confirmer",
+    confirmLabel = t("common.confirm"),
     armed,
     onarm,
     ondisarm,
