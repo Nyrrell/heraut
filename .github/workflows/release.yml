@@ -1,4 +1,5 @@
-# For each version tag, attaches to the tag's release:
+# For each version tag, writes the tag's message (after its first line) as
+# the release notes, and attaches to the release:
 #   notify, notify.py           the sending tools (tools/notify), so that a
 #                               deployment fetches them at the version it runs
 #   heraut.apk, version.json    the Android app, built and signed. A
@@ -42,7 +43,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The notes: the tag's message without its first line (the version).
+          # Fetched again: checkout may leave the tag lightweight.
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag -l --format='%(contents:body)' "$TAG" > "$RUNNER_TEMP/notes.md"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           gh release upload "$TAG" tools/notify/notify tools/notify/notify.py --clobber
 
       - uses: actions/setup-java@v6
