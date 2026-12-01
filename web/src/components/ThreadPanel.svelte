@@ -34,8 +34,8 @@
     if (!messages) return "";
     const n = messages.length;
     const count = more ? t("thread.lastMessages", { count: n }) : t("home.unread.messages", { count: n });
-    if (lasted !== null) return `${count} · ${t("home.resolved.recovered", { duration: duration(lasted) })}`;
-    return latest?.tone === "success" ? `${count} · ${t("home.resolved.plain")}` : count;
+    // A success that follows no alert has nothing to resolve: no state.
+    return lasted !== null ? `${count} · ${t("home.resolved.recovered", { duration: duration(lasted) })}` : count;
   });
   const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || t("thread.title"));
 

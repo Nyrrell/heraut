@@ -170,6 +170,8 @@ recovery, form a **thread**: the channel shows only the latest one, with
 the thread's button at the bottom of its block, joined to its avatar.
 When the last message announces the resolution, this button gives how
 long the outage lasted ("2 earlier messages · recovered after 12 min").
+A success that follows no alert (a backup that went well again) shows no
+state: there is nothing to resolve.
 
 **See the thread** opens it next to the channel, or full screen on a
 phone: all its messages, from the oldest to the latest, including those

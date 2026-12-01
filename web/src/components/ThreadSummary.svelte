@@ -13,14 +13,13 @@
   let { slug, latest, earlier }: { slug: string; latest: Message; earlier: Message[] } = $props();
 
   // A resolution says how long the trouble lasted, which tools such as
-  // Gatus do not.
+  // Gatus do not. A success that follows no alert (a backup that went
+  // well again) has nothing to resolve: no state.
   // The server's figure counts alerts not loaded here; the local one serves
   // messages older than it.
   const lasted = $derived(latest.outage_ms ?? outage({ message: latest, earlier }));
   const count = $derived(t("thread.earlier", { count: earlier.length }));
-  const state = $derived(
-    lasted !== null ? t("home.resolved.recovered", { duration: duration(lasted) }) : latest.tone === "success" ? t("home.resolved.plain") : "",
-  );
+  const state = $derived(lasted !== null ? t("home.resolved.recovered", { duration: duration(lasted) }) : "");
   const since = $derived(shortDate(earlier[0].created_at));
   const open = $derived(
     app.route.thread !== null && (app.route.thread === latest.id || earlier.some((m) => m.id === app.route.thread)),

@@ -176,6 +176,8 @@ puis son retour à la normale, forment un **fil** : le salon n'en montre
 que le plus récent, avec en bas de son bloc le bouton du fil, relié à son
 avatar. Quand le dernier message annonce la résolution, ce bouton donne
 la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
+Un succès qui ne suit aucune alerte (une sauvegarde de nouveau réussie)
+n'affiche pas d'état : il n'y a rien à résoudre.
 
 **Voir le fil** l'ouvre à côté du salon, ou en plein écran sur
 téléphone : tous ses messages, du plus ancien au plus récent, y compris
