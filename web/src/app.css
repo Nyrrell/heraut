@@ -31,7 +31,9 @@
   --tone-error: var(--danger);
   --unread-line: #f23f43;
   --radius: 8px;
-  --side-width: 300px;
+  /* The channel list (computer): follows the text size, grows a little on
+     wide screens, within bounds. */
+  --side-width: clamp(18.75rem, 17vw, 21.25rem);
   color-scheme: dark;
 }
 
