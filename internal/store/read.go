@@ -248,9 +248,25 @@ func (s *Store) ResolveMessage(ctx context.Context, id int64, resolved bool) (Me
 		if err != nil {
 			return err
 		}
-		_, err = appendEvent(ctx, tx, s.nowMs(), EventMessageResolved,
-			map[string]any{"id": id, "channel_id": m.ChannelID, "resolved_at": m.ResolvedAtMs})
-		return err
+		if _, err = appendEvent(ctx, tx, s.nowMs(), EventMessageResolved,
+			map[string]any{"id": id, "channel_id": m.ChannelID, "resolved_at": m.ResolvedAtMs}); err != nil {
+			return err
+		}
+		if !resolved {
+			return nil
+		}
+		// Resolved: it, and the earlier messages of its thread, are dealt with.
+		var cleared []todoChange
+		if m.ThreadKey == "" {
+			cleared, err = clearTodos(ctx, tx, "id = ?", id)
+		} else {
+			cleared, err = clearTodos(ctx, tx, "channel_id = ? AND thread_key = ? AND id <= ?", m.ChannelID, m.ThreadKey, id)
+		}
+		if err != nil {
+			return err
+		}
+		m.TodoAtMs = nil
+		return todoEvents(ctx, tx, s.nowMs(), cleared)
 	})
 	return m, err
 }

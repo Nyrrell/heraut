@@ -80,6 +80,7 @@ export interface Message {
   outage_ms?: number; // on a resolution: how long the alerts lasted
   created_at: number;
   resolved_at?: number; // marked as resolved by hand
+  todo_at?: number; // put aside to deal with later ("À traiter")
   actions?: MessageAction[]; // its buttons
 }
 
@@ -224,6 +225,7 @@ export type HerautEvent =
   | { type: "message.created"; data: { message: Message } }
   | { type: "message.deleted"; data: { id: number; channel_id: number } }
   | { type: "message.resolved"; data: { id: number; channel_id: number; resolved_at: number | null } }
+  | { type: "message.todo"; data: { id: number; channel_id: number; todo_at: number | null } }
   | { type: "message.action"; data: { id: number; channel_id: number; index: number; action: MessageAction } }
   | { type: "channel.read"; data: ReadState }
   | { type: "channel.created"; data: { channel: Channel } }
@@ -242,6 +244,7 @@ export const EVENT_TYPES: EventType[] = [
   "message.created",
   "message.deleted",
   "message.resolved",
+  "message.todo",
   "message.action",
   "channel.read",
   "channel.created",
@@ -287,6 +290,7 @@ export interface UnreadGroup {
   messages: Message[]; // the latest few, newest first
 }
 export interface HomeData {
+  todo: Message[]; // put aside, the latest marked first
   quiet: Quiet[];
   problems: Problem[];
   unread: UnreadGroup[];

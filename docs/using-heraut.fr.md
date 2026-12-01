@@ -42,8 +42,12 @@ L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
 qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
 la carte **Aperçu**, en tête de la liste des salons, y mène (adresse
 `/accueil`) : elle compte les erreurs (urgents compris) en rouge, les
-avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met à jour en direct. Trois parties :
+avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met à jour en direct. Quatre parties :
 
+- **À traiter** : les messages que tu as mis de côté pour plus tard (voir
+  les actions sur un message, dans [Lire les messages](#lire-les-messages)),
+  le dernier mis en premier. Elle n'apparaît que si elle n'est pas vide.
+  **Traité** retire un message de la liste.
 - **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
   d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude
   (« rien depuis 3 j · d'habitude chaque jour »). Un rapport de sauvegarde
@@ -161,6 +165,12 @@ téléphone :
   « Résolu », et l'accueil le range parmi les incidents résolus. Un
   nouveau message d'alerte du même fil reste un problème en cours.
   **Rouvrir** retire la mention ;
+- **mettre à traiter** : le message prend l'étiquette « À traiter » et
+  rejoint la liste du même nom, en tête de l'accueil, pour s'en occuper
+  plus tard (une alerte reçue loin de chez soi). Il en sort par
+  **Retirer de À traiter**, un clic sur l'étiquette, **Traité** sur
+  l'accueil, ou tout seul quand son problème est réglé : son fil se
+  rétablit, il est marqué résolu, ou son action est faite ;
 - **marquer comme non lu** : ce message et les suivants redeviennent non
   lus, et la ligne « Nouveaux » se place au-dessus. Le salon ne se remet en
   lu qu'une fois quitté puis rouvert (ou s'il est affiché sur un autre

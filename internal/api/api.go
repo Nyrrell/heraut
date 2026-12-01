@@ -70,6 +70,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	route("GET /api/v1/search/senders", h.handleSenders)
 	route("DELETE /api/v1/messages/{id}", h.handleDeleteMessage)
 	route("PUT /api/v1/messages/{id}/resolved", h.handleResolveMessage)
+	route("PUT /api/v1/messages/{id}/todo", h.handleTodoMessage)
 	route("POST /api/v1/messages/{id}/actions/{index}", h.handleRunAction)
 	route("PUT /api/v1/channels/{id}/read", h.handleMarkRead)
 	route("POST /api/v1/read-all", h.handleReadAll)
@@ -283,6 +284,28 @@ func (h *Handler) handleResolveMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m, err := h.store.ResolveMessage(r.Context(), id, body.Resolved)
+	if err != nil {
+		h.fail(w, "message", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"message": m})
+}
+
+// handleTodoMessage puts a message aside to deal with later, {"todo":
+// true}, or takes it back.
+func (h *Handler) handleTodoMessage(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", "message not found")
+		return
+	}
+	var body struct {
+		Todo bool `json:"todo"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	m, err := h.store.SetTodo(r.Context(), id, body.Todo)
 	if err != nil {
 		h.fail(w, "message", err)
 		return

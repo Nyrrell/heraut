@@ -42,8 +42,12 @@ shows when Héraut opens, and the **Héraut** logo leads back to it;
 everywhere, the **Overview** card, at the top of the channel list, leads
 to it (address `/accueil`): it counts errors (urgent ones included) in
 red, warnings in yellow, quiet channels in blue, and unread messages. It
-updates live. Three parts:
+updates live. Four parts:
 
+- **To do**: the messages you put aside for later (see the actions on a
+  message, in [Reading messages](#reading-messages)), the latest put aside
+  first. It shows only when it is not empty. **Done** removes a message
+  from the list.
 - **Quiet channels**: the channels, or the [threads](#reading-messages)
   of a channel, that have sent nothing for longer than usual ("nothing for
   3 d · usually every day"). A backup report that stops coming shows
@@ -155,6 +159,12 @@ phone:
   its place and colour, with a "Resolved" label, and the home page files
   it among the resolved incidents. A new alert message of the same thread
   is still an ongoing problem. **Reopen** removes the label;
+- **put aside to do**: the message gets the "To do" label and joins the
+  list of the same name, at the top of the home page, to deal with it
+  later (an alert received away from home). It leaves it through
+  **Remove from To do**, a click on the label, **Done** on the home page,
+  or on its own when its trouble is over: its thread recovers, it is
+  marked as resolved, or its action is done;
 - **mark as unread**: this message and the following ones are unread
   again, and the "New" line moves above them. The channel turns read
   again only once left then reopened (or if it is shown on another

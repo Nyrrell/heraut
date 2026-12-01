@@ -5,8 +5,9 @@ import (
 	"time"
 )
 
-// The home page: quiet channels and threads, problems of the last day,
-// unread previews (store/home.go); and the rhythms declared from the app.
+// The home page: messages put aside (store/todo.go), quiet channels and
+// threads, problems of the last day, unread previews (store/home.go); and
+// the rhythms declared from the app.
 
 func (h *Handler) registerHome(route func(string, http.HandlerFunc)) {
 	route("GET /api/v1/home", h.handleHome)
@@ -33,7 +34,12 @@ func (h *Handler) handleHome(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "home", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"quiet": quiet, "problems": problems, "unread": unread})
+	todo, err := h.store.Todos(r.Context())
+	if err != nil {
+		h.fail(w, "home", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"todo": todo, "quiet": quiet, "problems": problems, "unread": unread})
 }
 
 func (h *Handler) handleExpectations(w http.ResponseWriter, r *http.Request) {

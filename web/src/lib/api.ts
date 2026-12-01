@@ -105,6 +105,7 @@ export const api = {
   // force moves the marker back too ("mark as unread").
   resolveMessage: (id: number, resolved: boolean) =>
     request<{ message: Message }>("PUT", `/api/v1/messages/${id}/resolved`, { resolved }),
+  setTodo: (id: number, todo: boolean) => request<{ message: Message }>("PUT", `/api/v1/messages/${id}/todo`, { todo }),
   runAction: (id: number, index: number) =>
     request<{ action: MessageAction }>("POST", `/api/v1/messages/${id}/actions/${index}`),
   home: () => request<HomeData>("GET", "/api/v1/home"),

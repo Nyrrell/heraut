@@ -183,6 +183,14 @@ export function applyEvent(state: State, seq: number, ev: HerautEvent): EventRes
       if (ch && ch.unread > 0) return "refresh";
       break;
     }
+    case "message.todo": {
+      const m = state.messages[ev.data.channel_id]?.messages.find((x) => x.id === ev.data.id);
+      if (m) {
+        if (ev.data.todo_at === null) delete m.todo_at;
+        else m.todo_at = ev.data.todo_at;
+      }
+      break;
+    }
     case "message.action": {
       const m = state.messages[ev.data.channel_id]?.messages.find((x) => x.id === ev.data.id);
       if (m?.actions?.[ev.data.index]) m.actions[ev.data.index] = ev.data.action;

@@ -20,8 +20,9 @@ interface is in English and French.
   without Google services.
 - **Priorities** (`silent`, `normal`, `urgent`) and settings per channel
   and per device (normal, silent, muted), and per thread.
-- **Home page**: the channels and jobs that went quiet (a backup report
-  that no longer comes), the day's problems and the unread messages.
+- **Home page**: the messages put aside "to do", the channels and jobs
+  that went quiet (a backup report that no longer comes), the day's
+  problems and the unread messages.
 - **Full-text search** across all channels, accent-insensitive, with
   filters (tone, priority, sender, period).
 - **A single Go binary** with the Svelte client embedded, SQLite,

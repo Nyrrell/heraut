@@ -231,6 +231,7 @@ class App {
     if (seq > this.state.seq) {
       if (ev.type === "message.deleted") this.removed = { channel: ev.data.channel_id, id: ev.data.id };
       if (ev.type === "message.resolved") this.resolutions[ev.data.id] = ev.data.resolved_at;
+      if (ev.type === "message.todo") this.todos[ev.data.id] = ev.data.todo_at;
       if (ev.type === "message.action") this.actions[actionKey(ev.data.id, ev.data.index)] = ev.data.action;
       if (ev.type === "channel.pruned") this.removed = { channel: ev.data.channel_id, upTo: ev.data.up_to_id };
     }
@@ -396,6 +397,8 @@ class App {
   // Resolutions by hand since the messages were loaded (the thread panel
   // and the home page keep copies of them): id → time, or null reopened.
   resolutions = $state<Record<number, number | null>>({});
+  // Same for the messages put aside ("À traiter"): id → time, or null.
+  todos = $state<Record<number, number | null>>({});
   // The buttons' latest state ("id/index"), and those being run here.
   actions = $state<Record<string, MessageAction>>({});
   running = $state<Record<string, boolean>>({});
@@ -477,6 +480,17 @@ class App {
     try {
       const { message } = await api.resolveMessage(id, resolved);
       this.resolutions[id] = message.resolved_at ?? null;
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+    }
+  }
+
+  // Puts a message aside to deal with later, or takes it back.
+  async setTodo(id: number, todo: boolean): Promise<void> {
+    try {
+      const { message } = await api.setTodo(id, todo);
+      this.todos[id] = message.todo_at ?? null;
+      home.refresh(0);
     } catch (e) {
       if (e instanceof Unauthorized) this.#fail(e);
     }

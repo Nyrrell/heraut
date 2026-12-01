@@ -40,6 +40,7 @@ export const HOME_EVENTS = new Set([
   "message.created",
   "message.deleted",
   "message.resolved",
+  "message.todo",
   "channel.read",
   "channel.pruned",
   "channel.deleted",

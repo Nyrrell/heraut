@@ -25,6 +25,8 @@
     // Resolved: a check; reopen: a turning arrow.
     check: "M20 6 9 17l-5-5",
     reopen: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+    // Put aside to deal with later ("À traiter"): a bookmark.
+    bookmark: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
     // Edit: a pencil.
     edit: "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z",
     // A category: a folder.

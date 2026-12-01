@@ -123,9 +123,19 @@ func (s *Store) RecordAction(ctx context.Context, id int64, i int, errText strin
 			return err
 		}
 		view = as[i].View()
-		_, err = appendEvent(ctx, tx, now, EventMessageAction,
-			map[string]any{"id": id, "channel_id": channel, "index": i, "action": view})
-		return err
+		if _, err = appendEvent(ctx, tx, now, EventMessageAction,
+			map[string]any{"id": id, "channel_id": channel, "index": i, "action": view}); err != nil {
+			return err
+		}
+		if errText != "" {
+			return nil
+		}
+		// Its action done: the message is dealt with.
+		cleared, err := clearTodos(ctx, tx, "id = ?", id)
+		if err != nil {
+			return err
+		}
+		return todoEvents(ctx, tx, now, cleared)
 	})
 	return view, err
 }

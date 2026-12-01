@@ -20,8 +20,9 @@ chaque appareil. L'interface existe en anglais et en français.
   Google.
 - **Priorités** (`silent`, `normal`, `urgent`) et réglages par salon et par
   appareil (normal, silencieux, muet), et par fil.
-- **Accueil** : les salons et tâches qui se sont tus (un rapport de
-  sauvegarde qui ne vient plus), les problèmes du jour et les non-lus.
+- **Accueil** : les messages mis « à traiter », les salons et tâches qui
+  se sont tus (un rapport de sauvegarde qui ne vient plus), les problèmes
+  du jour et les non-lus.
 - **Recherche** plein texte dans tous les salons, insensible aux accents,
   avec filtres (tonalité, priorité, expéditeur, période).
 - **Un seul binaire Go** avec le client Svelte embarqué, SQLite, image OCI

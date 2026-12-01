@@ -27,6 +27,9 @@
   // A problem (urgent, error, warning) can be marked as resolved by hand.
   const problem = $derived(m.priority === "urgent" || m.tone === "error" || m.tone === "warning");
   const resolvedAt = $derived(m.id in app.resolutions ? app.resolutions[m.id] : (m.resolved_at ?? null));
+  // Put aside to deal with later ("À traiter"), listed on the home page.
+  const todoAt = $derived(m.id in app.todos ? app.todos[m.id] : (m.todo_at ?? null));
+  const toggleTodo = () => void app.setTodo(m.id, !todoAt);
 
   // Avatar: the sender's image, else its emoji, else its initial on a
   // colour derived from its name. None without a sender nor avatar.
@@ -161,6 +164,15 @@
         {#if tmode && !m.superseded_by}<span class="thread-mode" title={tinfo.hint} aria-label={tinfo.hint}
             ><Icon name={tinfo.icon} size={13} /></span
           >{/if}
+        {#if todoAt}
+          {#if readonly}
+            <span class="todo-tag"><Icon name="bookmark" size={12} />{t("message.todo")}</span>
+          {:else}
+            <button class="todo-tag" onclick={toggleTodo} title={t("message.todoOn", { date: fullDate(todoAt) })}
+              ><Icon name="bookmark" size={12} />{t("message.todo")}</button
+            >
+          {/if}
+        {/if}
         {#if resolvedAt}<span class="resolved" title={t("message.resolvedOn", { date: fullDate(resolvedAt) })}
             ><Icon name="check" size={12} />{t("message.resolved")}</span
           >{/if}
@@ -201,6 +213,15 @@
               <Icon name={tinfo.icon} size={16} />
             </button>
           {/if}
+          <button
+            class="act"
+            class:on={!!todoAt}
+            onclick={toggleTodo}
+            title={todoAt ? t("message.todo.remove") : t("message.todo.add")}
+            aria-label={todoAt ? t("message.todo.remove") : t("message.todo.add")}
+          >
+            <Icon name="bookmark" size={16} />
+          </button>
           {#if problem}
             <button
               class="act"
@@ -234,6 +255,13 @@
     {/if}
     <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? t("common.copied") : t("message.copyText")}</button>
     {#if !readonly}
+      <button
+        class="sheet-btn"
+        onclick={() => {
+          closeSheet();
+          toggleTodo();
+        }}><Icon name="bookmark" />{todoAt ? t("message.todo.remove") : t("message.todo.add")}</button
+      >
       {#if problem}
         <button
           class="sheet-btn"
@@ -469,6 +497,28 @@
   time {
     font-size: 0.75rem;
     color: var(--text-faint);
+  }
+  .todo-tag {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    height: 1.05rem;
+    padding: 0 0.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  button.todo-tag {
+    cursor: pointer;
+  }
+  button.todo-tag:hover {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
   }
   .resolved {
     gap: 0.2rem;

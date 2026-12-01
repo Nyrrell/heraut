@@ -18,6 +18,8 @@
   const data = $derived(home.data);
   const chan = (id: number) => channelById(app.state, id);
 
+  // Put aside by hand; one taken back here leaves at once.
+  const todo = $derived((data?.todo ?? []).filter((m) => chan(m.channel_id) && app.todos[m.id] !== null));
   const quiet = $derived((data?.quiet ?? []).filter((q) => chan(q.channel_id)));
   const open = $derived((data?.problems ?? []).filter((p) => !p.resolved && chan(p.message.channel_id)));
   const resolved = $derived((data?.problems ?? []).filter((p) => p.resolved && chan(p.message.channel_id)));
@@ -87,6 +89,26 @@
     {#if !data}
       <p class="muted">{t("common.loading")}</p>
     {:else}
+      {#if todo.length > 0}
+        <section>
+          <h2>{t("home.todo.title")} <span class="sub">{todo.length}</span></h2>
+          <ul class="card">
+            {#each todo as m (m.id)}
+              {@const ch = chan(m.channel_id)!}
+              <li class="row">
+                <span class="todo-icon" aria-hidden="true"><Icon name="bookmark" size={14} /></span>
+                <a class="main" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
+                  <span class="title">{summary(m)}</span>
+                  <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(m.created_at)}</span>
+                </a>
+                <button class="btn small ok-outline resolve" onclick={() => app.setTodo(m.id, false)} title={t("home.todo.done.title")}
+                  ><Icon name="check" size={14} />{t("home.todo.done")}</button
+                >
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
       <div class="top">
         <section>
           <h2>{t("home.quiet.title")}</h2>
@@ -346,6 +368,11 @@
   }
   .ch-icon {
     margin-right: 0.35rem;
+  }
+  .todo-icon {
+    flex: none;
+    display: grid;
+    color: var(--accent);
   }
   .dot {
     flex: none;

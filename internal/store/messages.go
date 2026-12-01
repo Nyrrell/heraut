@@ -46,6 +46,7 @@ const (
 	EventMessageDeleted  = "message.deleted"
 	EventMessageResolved = "message.resolved"
 	EventMessageAction   = "message.action"
+	EventMessageTodo     = "message.todo"
 	EventChannelRead     = "channel.read"
 	EventChannelCreated  = "channel.created"
 	EventChannelDeleted  = "channel.deleted"
@@ -84,9 +85,11 @@ type Message struct {
 	// Actions are its buttons (what the clients see of them).
 	Actions []ActionView `json:"actions,omitempty"`
 	// ResolvedAtMs: marked as resolved by hand, then.
-	ResolvedAtMs *int64    `json:"resolved_at,omitempty"`
-	CreatedAt    time.Time `json:"-"`
-	CreatedAtMs  int64     `json:"created_at"`
+	ResolvedAtMs *int64 `json:"resolved_at,omitempty"`
+	// TodoAtMs: put aside to deal with later ("À traiter"), then.
+	TodoAtMs    *int64    `json:"todo_at,omitempty"`
+	CreatedAt   time.Time `json:"-"`
+	CreatedAtMs int64     `json:"created_at"`
 }
 
 // NewMessage holds a validated message to store. Validation of the content
@@ -229,6 +232,14 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			m.Actions = append(m.Actions, a.View())
 		}
 		payload := map[string]any{"message": m}
+		var recovered []todoChange
+		if len(replaces) > 0 && nm.Tone == ToneSuccess {
+			// The thread recovered: its earlier problems are dealt with.
+			if recovered, err = clearTodos(ctx, tx, `channel_id = ? AND thread_key = ? AND id < ? AND COALESCE(tone, '') <> ?`,
+				nm.ChannelID, nm.ThreadKey, id, ToneSuccess); err != nil {
+				return err
+			}
+		}
 		if nm.Quiet {
 			payload["quiet"] = true // the Android app does not notify it either
 		} else if err := planDeliveries(ctx, tx, now.UnixMilli(), m); err != nil {
@@ -236,6 +247,9 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 		}
 		seq, err := appendEvent(ctx, tx, now.UnixMilli(), EventMessageCreated, payload)
 		if err != nil {
+			return err
+		}
+		if err := todoEvents(ctx, tx, now.UnixMilli(), recovered); err != nil {
 			return err
 		}
 		if tokenID != nil {
@@ -329,7 +343,7 @@ func appendEvent(ctx context.Context, tx *sql.Tx, at int64, typ string, payload 
 
 const messageColumns = `id, channel_id, token_id, priority, COALESCE(tone, ''), COALESCE(title, ''), COALESCE(content, ''),
 	content_format, embeds, COALESCE(author_name, ''), COALESCE(author_icon, ''), COALESCE(author_emoji, ''), COALESCE(click_url, ''),
-	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms, resolved_at, actions`
+	COALESCE(dedupe_key, ''), created_at, COALESCE(thread_key, ''), superseded_by, replaces, outage_ms, resolved_at, actions, todo_at`
 
 func scanMessage(r rowScanner) (Message, error) {
 	var (
@@ -341,10 +355,11 @@ func scanMessage(r rowScanner) (Message, error) {
 		outage     sql.NullInt64
 		resolved   sql.NullInt64
 		actions    string
+		todo       sql.NullInt64
 	)
 	if err := r.Scan(&m.ID, &m.ChannelID, &token, &m.Priority, &m.Tone, &m.Title, &m.Content, &m.ContentFormat,
 		&embeds, &m.AuthorName, &m.AuthorIcon, &m.AuthorEmoji, &m.ClickURL, &m.DedupeKey, &m.CreatedAtMs,
-		&m.ThreadKey, &superseded, &replaces, &outage, &resolved, &actions); err != nil {
+		&m.ThreadKey, &superseded, &replaces, &outage, &resolved, &actions, &todo); err != nil {
 		return Message{}, err
 	}
 	if superseded.Valid {
@@ -355,6 +370,9 @@ func scanMessage(r rowScanner) (Message, error) {
 	}
 	if resolved.Valid {
 		m.ResolvedAtMs = &resolved.Int64
+	}
+	if todo.Valid {
+		m.TodoAtMs = &todo.Int64
 	}
 	views, err := actionViews(actions)
 	if err != nil {
