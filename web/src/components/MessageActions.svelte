@@ -102,12 +102,15 @@
     background: var(--bg-hover);
     border-color: var(--text-faint);
   }
-  .button.confirm {
-    background: var(--warn);
-    border-color: var(--warn);
-    color: #111;
+  /* The usual background and a coloured border, kept under the pointer:
+     the second click lands where the first did, and a tap leaves :hover
+     on. */
+  .button.confirm,
+  .button.confirm:hover:not(:disabled) {
+    border-color: var(--warn-strong);
   }
-  .button.failed {
+  .button.failed,
+  .button.failed:hover:not(:disabled) {
     border-color: var(--danger);
   }
   .button.done {
