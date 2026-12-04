@@ -131,6 +131,9 @@ func (s *Store) RecordAction(ctx context.Context, id int64, i int, errText strin
 			return nil
 		}
 		// Its action done: the message is dealt with.
+		if err := planDismissals(ctx, tx, now, "id = ?", id); err != nil {
+			return err
+		}
 		cleared, err := clearTodos(ctx, tx, "id = ?", id)
 		if err != nil {
 			return err

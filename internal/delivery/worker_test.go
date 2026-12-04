@@ -230,3 +230,75 @@ func TestPresence(t *testing.T) {
 		t.Error("hidden still visible")
 	}
 }
+
+// A message read or dealt with elsewhere: its pending pushes are dropped,
+// and a browser that showed it gets a dismiss push, even on screen.
+func TestDismiss(t *testing.T) {
+	ctx := context.Background()
+	st := openStore(t)
+	ch, _ := st.CreateChannel(ctx, store.NewChannel{Slug: "backups", Name: "Sauvegardes"})
+	dev, _, _ := st.CreateDeviceSession(ctx, store.NewSession{DeviceName: "PC", DeviceKind: store.DeviceWeb,
+		TokenHash: []byte("s"), Kind: store.SessionCookie})
+	cfg := json.RawMessage(`{"endpoint":"https://push.example/x","keys":{},"payload_mode":"content"}`)
+	if _, err := st.AddPushTransport(ctx, dev.ID, store.TransportWebPush, "https://push.example/x", cfg); err != nil {
+		t.Fatal(err)
+	}
+	fake := &fakeTransport{}
+	presence := NewPresence()
+	w := NewWorker(st, slog.New(slog.NewTextHandler(io.Discard, nil)), presence, fake)
+	clock := time.Now().Add(time.Minute)
+	w.now = func() time.Time { return clock }
+
+	send := func(nm store.NewMessage) int64 {
+		t.Helper()
+		nm.ChannelID, nm.Priority = ch.ID, store.PriorityNormal
+		c, err := st.CreateMessage(ctx, nm)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message.ID
+	}
+	last := func() Payload {
+		t.Helper()
+		var p Payload
+		_ = json.Unmarshal(fake.got[len(fake.got)-1].Payload, &p)
+		return p
+	}
+
+	m1 := send(store.NewMessage{Content: "a"})
+	m2 := send(store.NewMessage{Content: "b"})
+	w.RunOnce(ctx)
+	m3 := send(store.NewMessage{Content: "c"}) // read before it is sent
+	if _, err := st.MarkRead(ctx, ch.ID, m3, false); err != nil {
+		t.Fatal(err)
+	}
+	presence.Set(dev.ID, true)
+	w.RunOnce(ctx)
+	if len(fake.got) != 3 {
+		t.Fatalf("sent %d, want 2 messages and 1 dismiss", len(fake.got))
+	}
+	if p := last(); !p.Dismiss || p.Message != m2 || p.Channel != ch.ID || p.Level != Silent || p.Title != "" {
+		t.Errorf("dismiss = %+v", p)
+	}
+
+	// Read again, or nothing pushed in the range: no dismiss.
+	_, _ = st.MarkRead(ctx, ch.ID, m3, false)
+	_, _ = st.MarkRead(ctx, ch.ID, m1, true)
+	_, _ = st.MarkRead(ctx, ch.ID, m1, false)
+	w.RunOnce(ctx)
+	if len(fake.got) != 3 {
+		t.Errorf("sent %d, want 3", len(fake.got))
+	}
+
+	// An action done closes its message's notification.
+	presence.Set(dev.ID, false)
+	gate := send(store.NewMessage{Title: "Portail", Actions: []store.Action{{Label: "Fermer", Type: "http", URL: "http://ha.lan/x"}}})
+	w.RunOnce(ctx)
+	if _, err := st.RecordAction(ctx, gate, 0, ""); err != nil {
+		t.Fatal(err)
+	}
+	w.RunOnce(ctx)
+	if p := last(); len(fake.got) != 5 || !p.Dismiss || p.Message != gate {
+		t.Errorf("sent %d, last = %+v", len(fake.got), p)
+	}
+}

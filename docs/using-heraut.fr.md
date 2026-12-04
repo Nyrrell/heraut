@@ -530,6 +530,11 @@ message : s'il a été lu, supprimé ou traité (bouton d'action) entre-temps,
 sur un autre appareil par exemple, la notification ne s'affiche pas. Sans
 réseau, elle s'affiche comme elle est arrivée.
 
+Une notification déjà affichée se ferme d'elle-même quand son message est
+lu ou traité ailleurs (le téléphone, un autre navigateur) : le serveur
+envoie alors au navigateur un court push qui la ferme. Il ferme aussi les
+notifications arrivées en retard qui n'ont pas pu être vérifiées.
+
 **Mettre en pause** coupe les notifications de ce navigateur sans perdre
 l'abonnement.
 

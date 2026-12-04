@@ -113,7 +113,7 @@ func (w *Worker) deliver(ctx context.Context, d store.Delivery) {
 	case w.now().Sub(d.CreatedAt) > MessageTTL:
 		w.finish(ctx, d, store.DeliveryFailed, "expired")
 		return
-	case d.Attempts == 0 && w.presence.Visible(t.DeviceID):
+	case d.Kind == store.DeliveryNotify && d.Attempts == 0 && w.presence.Visible(t.DeviceID):
 		// Shown by the open app; a later retry is sent anyway.
 		w.finish(ctx, d, store.DeliverySkipped, "on screen")
 		return
@@ -173,6 +173,10 @@ func (w *Worker) notification(ctx context.Context, d store.Delivery, t store.Dev
 	m, err := w.store.MessageByID(ctx, d.MessageID)
 	if err != nil {
 		return Notification{}, err
+	}
+	if d.Kind == store.DeliveryDismiss {
+		payload, err := DismissPayload(m.ChannelID, m.ID)
+		return Notification{MessageID: m.ID, ChannelID: m.ChannelID, Level: Silent, Payload: payload}, err
 	}
 	ch, err := w.store.ChannelByID(ctx, m.ChannelID)
 	if err != nil {

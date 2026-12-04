@@ -518,6 +518,11 @@ was read, deleted or handled (action button) in the meantime, on another
 device for example, the notification does not show. Without a network,
 it shows as it arrived.
 
+A notification already shown closes by itself when its message is read
+or handled elsewhere (the phone, another browser): the server then sends
+the browser a short push that closes it. It also closes notifications
+that arrived late and could not be checked.
+
 **Pause** stops this browser's notifications without losing the
 subscription.
 

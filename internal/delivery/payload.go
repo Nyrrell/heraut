@@ -40,6 +40,10 @@ type Payload struct {
 	// app (BuildNativePayload): index, label, and whether it asks first
 	// (then the app opens). Not in Web Push: browsers do not show them.
 	Actions []PayloadAction `json:"ac,omitempty"`
+	// Dismiss: the messages of the channel up to Message were read or
+	// dealt with elsewhere; the browser closes the channel's notification
+	// if it shows one of them (DismissPayload).
+	Dismiss bool `json:"dis,omitempty"`
 }
 
 // PayloadAction is a button of a notification.
@@ -118,6 +122,12 @@ func truncate(s string, n int) string {
 	}
 	r := []rune(s)
 	return strings.TrimSpace(string(r[:n-1])) + "…"
+}
+
+// DismissPayload is the payload of a dismiss delivery: close the
+// notification of channelID if it shows upTo or an older message.
+func DismissPayload(channelID, upTo int64) ([]byte, error) {
+	return json.Marshal(Payload{V: 1, Message: upTo, Channel: channelID, Level: Silent, Dismiss: true})
 }
 
 // TestPayload is the payload of a test notification.

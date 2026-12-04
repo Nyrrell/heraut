@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMessage, isStale, notificationFor, safePath } from "./notify";
+import { dismisses, fromMessage, isStale, notificationFor, safePath } from "./notify";
 import { b64ToBytes } from "./push";
 import { trim, KEEP } from "./offline";
 import { emptyState } from "./model";
@@ -13,7 +13,7 @@ describe("notificationFor", () => {
     expect(n.title).toBe("Sauvegardes");
     expect(n.options).toMatchObject({
       body: "NAS\nTerminée", tag: "channel:3", silent: false, renotify: true, requireInteraction: false,
-      timestamp: 5, data: { url: "/c/backups/m/12" },
+      timestamp: 5, data: { url: "/c/backups/m/12", mid: 12 },
     });
   });
   it("counts unread messages and applies the level", () => {
@@ -86,6 +86,16 @@ describe("offline trim", () => {
     expect(t.messages[1].more).toBe(true);
     expect(t.messages[2]).toEqual({ messages: msgs.slice(0, 3), more: false });
     expect(s.messages[1].messages.length).toBe(KEEP + 10);
+  });
+});
+
+describe("dismisses", () => {
+  it("closes a notification showing the message or an older one", () => {
+    expect(dismisses({ url: "/", mid: 12 }, 12)).toBe(true);
+    expect(dismisses({ url: "/", mid: 11 }, 12)).toBe(true);
+    expect(dismisses({ url: "/", mid: 13 }, 12)).toBe(false); // a newer message, still unread
+    expect(dismisses({ url: "/" }, 12)).toBe(true); // shown before mid was kept
+    expect(dismisses({ url: "/", mid: 12 }, undefined)).toBe(false);
   });
 });
 

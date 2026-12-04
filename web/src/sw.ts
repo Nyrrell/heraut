@@ -2,7 +2,7 @@
 // The service worker, written by hand (no Workbox): offline shell, push
 // notifications, click on a notification. Built on its own as /sw.js.
 
-import { fromMessage, isStale, notificationFor, safePath, type PushPayload } from "./lib/notify";
+import { dismisses, fromMessage, isStale, notificationFor, safePath, type NotificationData, type PushPayload } from "./lib/notify";
 import { detect, LANG_CACHE, LANG_ENTRY, translate, type Lang } from "./lib/i18n/core";
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
@@ -96,6 +96,7 @@ async function show(data: PushMessageData | null): Promise<void> {
   } catch {
     // unreadable: show a generic notification (one must be shown)
   }
+  if (p.dis) return dismiss(p);
   if (p.mid && !p.test) {
     const checked = await check(p);
     if (checked === "stale") return discard();
@@ -140,6 +141,15 @@ async function language(): Promise<Lang> {
     // no cache: as the browser
   }
   return detect(sw.navigator.languages ?? []);
+}
+
+// dismiss closes the channel's notification when its message was read or
+// dealt with elsewhere (on the phone, in another browser).
+async function dismiss(p: PushPayload): Promise<void> {
+  if (p.cid)
+    for (const n of await sw.registration.getNotifications({ tag: `channel:${p.cid}` }))
+      if (dismisses(n.data as NotificationData | null, p.mid)) n.close();
+  await discard();
 }
 
 // discard drops a stale push. Browsers require each push to show a

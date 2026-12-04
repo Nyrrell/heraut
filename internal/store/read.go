@@ -316,6 +316,11 @@ func markRead(ctx context.Context, tx *sql.Tx, now, channelID, lastReadID int64,
 			return ReadState{}, err
 		}
 	}
+	if target > current {
+		if err := planDismissals(ctx, tx, now, "channel_id = ? AND id > ? AND id <= ?", channelID, current, target); err != nil {
+			return ReadState{}, err
+		}
+	}
 	var level int
 	if err := tx.QueryRowContext(ctx, `
 		SELECT (SELECT COUNT(*) FROM messages WHERE channel_id = c.id AND id > c.last_read_msg_id), `+unreadLevelSQL+`

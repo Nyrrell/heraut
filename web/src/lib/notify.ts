@@ -25,6 +25,9 @@ export interface PushPayload {
   // Messages superseded by this one (same thread). Web notifications are
   // one per channel (tag), so the new one already takes their place.
   rp?: number[];
+  // A dismiss push: the messages of channel cid up to mid were read or
+  // dealt with elsewhere (delivery.DismissPayload).
+  dis?: boolean;
 }
 
 // Options of showNotification; some are missing from TypeScript's DOM
@@ -38,7 +41,13 @@ export interface ShowOptions {
   icon: string;
   badge: string;
   timestamp?: number;
-  data: { url: string };
+  data: NotificationData;
+}
+
+// What a notification keeps: its link, and its message for dismiss pushes.
+export interface NotificationData {
+  url: string;
+  mid?: number;
 }
 
 export const BODY_MAX = 200;
@@ -71,7 +80,7 @@ export function notificationFor(p: PushPayload, lang: Lang): { title: string; op
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       timestamp: p.ts,
-      data: { url: safePath(p.url) },
+      data: { url: safePath(p.url), mid: p.mid },
     },
   };
 }
@@ -90,6 +99,13 @@ interface MessageLike {
   embeds?: { title?: string; description?: string }[] | null;
   created_at?: number;
   outage_ms?: number;
+}
+
+// dismisses tells whether a dismiss push up to message upTo closes a
+// notification: it shows that message or an older one (a notification
+// shown before versions that kept the message closes too).
+export function dismisses(data: Partial<NotificationData> | null | undefined, upTo: number | undefined): boolean {
+  return upTo !== undefined && (data?.mid === undefined || data.mid <= upTo);
 }
 
 // isStale tells whether a push arrived too late: its message was read

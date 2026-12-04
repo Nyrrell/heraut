@@ -27,7 +27,13 @@ const (
 	DeliveryPending = "pending"
 	DeliverySent    = "sent"
 	DeliveryFailed  = "failed"
-	DeliverySkipped = "skipped" // the app was on screen
+	DeliverySkipped = "skipped" // the app was on screen, or read elsewhere first
+)
+
+// Delivery kinds.
+const (
+	DeliveryNotify  = "notify"  // show a message
+	DeliveryDismiss = "dismiss" // close the notification of a message dealt with elsewhere
 )
 
 // pushKinds is the SQL list of push transport kinds.
@@ -66,6 +72,29 @@ func planDeliveries(ctx context.Context, tx *sql.Tx, now int64, m Message) error
 			)
 		) WHERE level IS NOT NULL`,
 		m.ID, now, now, tm, tm, m.Priority, m.Priority, m.ChannelID, m.ChannelID)
+	return err
+}
+
+// planDismissals runs when the messages matching where (a condition on
+// messages, with args) are read or dealt with. Their pending notifications
+// are dropped, and each Web Push transport that was sent one of them gets
+// a dismiss delivery for the newest: the browser closes the channel's
+// notification if it shows that message or an older one. The Android app
+// gets the same from its stream (transport/native).
+func planDismissals(ctx context.Context, tx *sql.Tx, now int64, where string, args ...any) error {
+	ids := "SELECT id FROM messages WHERE " + where
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE deliveries SET status = 'skipped', last_error = 'read elsewhere'
+		WHERE status = 'pending' AND kind = 'notify' AND message_id IN (`+ids+`)`, args...); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
+		INSERT INTO deliveries (message_id, transport_id, level, status, next_attempt_at, created_at, kind)
+		SELECT MAX(d.message_id), d.transport_id, 'silent', 'pending', ?, ?, 'dismiss'
+		FROM deliveries d JOIN device_transports t ON t.id = d.transport_id
+		WHERE d.kind = 'notify' AND d.status = 'sent' AND t.enabled = 1 AND t.kind = '`+TransportWebPush+`'
+		  AND d.message_id IN (`+ids+`)
+		GROUP BY d.transport_id`, append([]any{now, now}, args...)...)
 	return err
 }
 
@@ -211,6 +240,7 @@ type Delivery struct {
 	MessageID   int64
 	TransportID int64
 	Level       string
+	Kind        string // DeliveryNotify or DeliveryDismiss
 	Attempts    int
 	CreatedAt   time.Time
 }
@@ -219,7 +249,7 @@ type Delivery struct {
 // first.
 func (s *Store) DueDeliveries(ctx context.Context, now time.Time, limit int) ([]Delivery, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, message_id, transport_id, level, attempts, created_at FROM deliveries
+		SELECT id, message_id, transport_id, level, kind, attempts, created_at FROM deliveries
 		WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY next_attempt_at, id LIMIT ?`,
 		now.UnixMilli(), limit)
 	if err != nil {
@@ -230,7 +260,7 @@ func (s *Store) DueDeliveries(ctx context.Context, now time.Time, limit int) ([]
 	for rows.Next() {
 		var d Delivery
 		var created int64
-		if err := rows.Scan(&d.ID, &d.MessageID, &d.TransportID, &d.Level, &d.Attempts, &created); err != nil {
+		if err := rows.Scan(&d.ID, &d.MessageID, &d.TransportID, &d.Level, &d.Kind, &d.Attempts, &created); err != nil {
 			return nil, err
 		}
 		d.CreatedAt = time.UnixMilli(created)
