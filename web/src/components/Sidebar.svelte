@@ -4,7 +4,7 @@
   import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
   import { t } from "../lib/i18n.svelte";
   import { cssColor } from "../lib/format";
-  import { channelPath, HOME_PATH, settingsPath } from "../lib/router";
+  import { channelPath, HOME_PATH, SETTINGS_PATH } from "../lib/router";
   import { home } from "../lib/home.svelte";
   import { severity } from "../lib/home";
   import { channelById } from "../lib/model";
@@ -355,7 +355,7 @@
   function openSettings(e: MouseEvent) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    app.goSettings("channels");
+    app.navigate(SETTINGS_PATH);
   }
 
   // The home page's summary, on the home row.
@@ -568,7 +568,7 @@
     <a
       class="tool"
       class:active={!!app.route.settings}
-      href={settingsPath("channels")}
+      href={SETTINGS_PATH}
       onclick={openSettings}
       title={t("sidebar.settings.title")}
       aria-label={t("sidebar.settings")}

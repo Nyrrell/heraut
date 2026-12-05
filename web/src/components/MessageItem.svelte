@@ -16,12 +16,15 @@
   import type { Snippet } from "svelte";
 
   // readonly hides the actions (demo page). footer goes under the
-  // message, inside its block (the button of its thread).
+  // message, inside its block (the button of its thread). alone: a
+  // message on its own, outside a timeline (the preview of the
+  // settings): its time on the title's line, no rail nor tone icon.
   let {
     message: m,
     readonly = false,
+    alone = false,
     footer,
-  }: { message: Message; readonly?: boolean; footer?: Snippet } = $props();
+  }: { message: Message; readonly?: boolean; alone?: boolean; footer?: Snippet } = $props();
   let confirming = $state(false);
   const clickUrl = $derived(safeUrl(m.click_url));
   // A problem (urgent, error, warning) can be marked as resolved by hand.
@@ -159,6 +162,7 @@
   class="message {m.priority}"
   class:card
   class:threaded={!!footer}
+  class:alone
   data-tone={tone}
   id="m{m.id}"
   onpointerdown={down}
@@ -628,6 +632,36 @@
     .message.card:has(.dot) {
       --mark-top: 17px;
     }
+  }
+
+  /* A message on its own: the narrow layout, without the rail. */
+  .message.alone {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .alone .mark-col {
+    display: none;
+  }
+  .alone .when {
+    display: none;
+  }
+  .alone .head {
+    position: relative;
+    padding-right: 44px;
+  }
+  .alone .when-inline {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    line-height: 1.375rem;
+  }
+  .alone .body {
+    margin-left: 0;
+    padding: 0;
+  }
+  .message.alone.card .body {
+    padding: 12px 14px;
   }
 
   /* Mouse: floating bar on hover, at the top right corner. */

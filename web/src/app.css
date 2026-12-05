@@ -194,6 +194,308 @@ button {
   white-space: nowrap;
 }
 
+/* --- forms (settings) ---
+   Controls of 36 px (28 px small), radius 8 (6 small), 13 px text in 550.
+   Plain buttons are framed on a raised surface; .primary is the accent. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-over);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out;
+}
+.btn:hover:not(:disabled) {
+  background: var(--bg-over);
+  text-decoration: none;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--bg));
+}
+.btn.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--text-muted);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.btn.small {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+/* Destructive, before confirming: red outline and text. Armed
+   (ConfirmButton), it turns plain red. With .warn, amber: it replaces
+   something (Régénérer) rather than removes it. .ok-outline is the green
+   twin for a good outcome (Résolu), filled on hover. */
+.btn.danger-outline,
+.btn.ok-outline {
+  --c: var(--danger);
+  --on-c: var(--on-danger);
+  background: none;
+  border-color: var(--c);
+  color: var(--c);
+}
+.btn.danger-outline.warn {
+  --c: var(--warn-strong);
+  --on-c: var(--on-warn);
+}
+.btn.ok-outline {
+  --c: var(--ok);
+  --on-c: var(--on-ok);
+}
+.btn.danger-outline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.btn.danger-outline.armed,
+.btn.danger-outline.armed:hover:not(:disabled),
+.btn.ok-outline:hover:not(:disabled) {
+  background: var(--c);
+  color: var(--on-c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="url"],
+input[type="search"],
+input:not([type]),
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  padding: 0 12px;
+  min-width: 0;
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="url"],
+input[type="search"],
+input:not([type]),
+select {
+  height: 36px;
+}
+textarea {
+  padding: 8px 12px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field > span:first-child {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+.field small,
+.hint-text {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--text-muted);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A block of settings: a raised card. */
+.panel {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+.form-error,
+.form-warn {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text-strong);
+}
+.form-error {
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, var(--bg));
+}
+.form-warn {
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+}
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* A short mark beside a name: "fichier", "actif"… */
+.tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 0.6875rem;
+  font-weight: 550;
+  line-height: 1.25rem;
+}
+.tag.ok {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+.tag.bad {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+.mono {
+  font-family: var(--font-mono);
+}
+/* Text size (Réglages → Apparence): everything in rem follows. */
+html {
+  font-size: var(--text-scale, 100%);
+}
+
+#app {
+  height: 100%;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Counts: a tinted pill, its number in the tone's colour (sidebar, home). */
+.badge {
+  flex: none;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+  font-weight: 550;
+  text-align: center;
+}
+.badge.danger {
+  background: color-mix(in srgb, var(--tone-error) 14%, var(--bg-side));
+  color: var(--tone-error);
+}
+.badge.warn {
+  background: color-mix(in srgb, var(--tone-warning) 14%, var(--bg-side));
+  color: var(--tone-warning);
+}
+/* A channel gone quiet is news, not an alert: the info blue. */
+.badge.quiet {
+  background: color-mix(in srgb, var(--info) 14%, var(--bg-side));
+  color: var(--info);
+}
+/* A larger pill with words: "1 erreur", "4 non lus". */
+.pill {
+  flex: none;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+.pill.danger {
+  background: color-mix(in srgb, var(--tone-error) 14%, var(--bg));
+  color: var(--tone-error);
+  font-weight: 550;
+}
+.pill.warn {
+  background: color-mix(in srgb, var(--tone-warning) 14%, var(--bg));
+  color: var(--tone-warning);
+  font-weight: 550;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* --- forms (settings) --- */
 
 .btn {

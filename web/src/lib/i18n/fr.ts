@@ -17,6 +17,13 @@ export const fr: Record<Key, Message> = {
   "settings.version.app": "App {version}",
   "settings.version.app.title": "Version de l'app Android",
   "settings.sections": "Sections des réglages",
+  "settings.about.channels": "Salons et catégories",
+  "settings.about.tokens": "Accès des scripts et services",
+  "settings.about.preview": "Tester un message",
+  "settings.about.devices": "Sessions ouvertes",
+  "settings.about.notifications": "Par appareil et par salon",
+  "settings.about.appearance": "Thème, langue, taille du texte",
+  "settings.about.app": "Connexion, mises à jour, batterie",
 
   "appearance.title": "Apparence",
   "appearance.hint": "Propre à cet appareil, appliquée tout de suite.",

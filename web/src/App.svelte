@@ -7,6 +7,7 @@
   import Sidebar from "./components/Sidebar.svelte";
   import ChannelView from "./components/ChannelView.svelte";
   import Settings from "./settings/Settings.svelte";
+  import SettingsNav from "./settings/SettingsNav.svelte";
   import Search from "./components/Search.svelte";
   import Icon from "./components/Icon.svelte";
   import PasswordInput from "./components/PasswordInput.svelte";
@@ -145,7 +146,10 @@
     </div>
   </div>
 {:else}
-  <div class="layout" class:has-channel={!!current || !!app.route.settings || app.route.home} class:peek={app.peek}>
+  <div class="layout" class:in-settings={!!app.route.settings} class:has-channel={!!current || !!app.route.settings || app.route.home} class:peek={app.peek}>
+    <!-- On a computer, the settings put their sections in place of the
+         channel list; a phone keeps the list, under a swipe back. -->
+    {#if app.route.settings}<SettingsNav />{/if}
     <Sidebar />
     <main
       use:swipe={{
@@ -268,8 +272,14 @@
     height: 100dvh;
     overflow: hidden;
   }
-  .layout > :global(.sidebar) {
+  .layout > :global(.sidebar),
+  .layout > :global(.settings-nav.side) {
     min-height: 0;
+  }
+  @media (min-width: 761px) {
+    .layout.in-settings > :global(.sidebar) {
+      display: none;
+    }
   }
   main {
     min-width: 0;
@@ -379,6 +389,9 @@
     }
     .layout :global(.sidebar) {
       display: flex;
+    }
+    .layout > :global(.settings-nav.side) {
+      display: none;
     }
     .layout.has-channel :global(.sidebar),
     .layout:not(.has-channel) main {

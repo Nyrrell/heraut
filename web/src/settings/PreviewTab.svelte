@@ -257,7 +257,7 @@
       <div class="render" class:stale={!!result?.error || !!failed}>
         {#if shown}
           <div class="message">
-            <MessageItem message={shown.message} readonly />
+            <MessageItem message={shown.message} readonly alone />
           </div>
           {#if hidden > 0}
             <p class="note">
@@ -391,10 +391,11 @@
   .render.stale {
     opacity: 0.45;
   }
-  /* The message's own background (tone, hover) goes to the frame's edge. */
+  /* The same margin all round, a tinted card included. */
   .message {
+    padding: 14px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 12px;
     overflow: hidden;
   }
   /* Alone here: no gap that spaces a tinted message from its neighbours. */

@@ -21,6 +21,13 @@ export const en = {
   "settings.version.app": "App {version}",
   "settings.version.app.title": "Android app version",
   "settings.sections": "Settings sections",
+  "settings.about.channels": "Channels and categories",
+  "settings.about.tokens": "Access for scripts and services",
+  "settings.about.preview": "Try a message",
+  "settings.about.devices": "Open sessions",
+  "settings.about.notifications": "Per device and per channel",
+  "settings.about.appearance": "Theme, language, text size",
+  "settings.about.app": "Connection, updates, battery",
 
   // Settings → Appearance.
   "appearance.title": "Appearance",

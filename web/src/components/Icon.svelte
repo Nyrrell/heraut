@@ -15,6 +15,12 @@
     // Mark as unread: a speech bubble with a dot.
     unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     plus: "M12 5v14M5 12h14",
+    // The sections of the settings.
+    hash: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18",
+    key: "M7.5 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM11.4 12.1 21 2.5M15.5 8.5l3 3M18 6l2.5 2.5",
+    monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
+    contrast: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18",
+    phone: "M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2",
     bookmarkOff: "m2 2 20 20M5 5v16l7-4 7 4v-2M9 3h8a2 2 0 0 1 2 2v9",
     clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
     // The tones, on the rail of a channel.

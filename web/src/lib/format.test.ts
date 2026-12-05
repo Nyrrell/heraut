@@ -32,7 +32,7 @@ describe("format", () => {
 
 describe("router", () => {
   it("parses channel routes", () => {
-    const none = { channel: null, message: null, thread: null, settings: null, home: false };
+    const none = { channel: null, message: null, thread: null, settings: null, settingsRoot: false, home: false };
     expect(parseRoute("/")).toEqual(none);
     expect(parseRoute("/accueil")).toEqual({ ...none, home: true });
     expect(parseRoute("/c/backups")).toEqual({ ...none, channel: "backups" });
@@ -42,11 +42,12 @@ describe("router", () => {
     expect(parseRoute("/c/backups/m/x")).toEqual(none);
     expect(parseRoute("/c/backups/x/12")).toEqual(none);
     expect(parseRoute("/c/Bad_Slug")).toEqual(none);
-    expect(parseRoute("/settings")).toEqual({ ...none, settings: "channels" });
+    expect(parseRoute("/settings")).toEqual({ ...none, settings: "channels", settingsRoot: true });
+    expect(parseRoute("/settings/channels")).toEqual({ ...none, settings: "channels" });
     expect(parseRoute("/settings/tokens/")).toEqual({ ...none, settings: "tokens" });
     expect(threadPath("infra", 12)).toBe("/c/infra/t/12");
     expect(parseRoute("/settings/inconnu")).toEqual(none);
-    expect(settingsPath("channels")).toBe("/settings");
+    expect(settingsPath("channels")).toBe("/settings/channels");
     expect(settingsPath("devices")).toBe("/settings/devices");
     expect(channelPath("infra")).toBe("/c/infra");
     expect(channelPath(null)).toBe("/");
