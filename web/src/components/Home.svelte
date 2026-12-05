@@ -161,8 +161,8 @@
               {#if open.length > FEW}
                 <li class="resolved-item">
                   <!-- Built like the resolved incidents' line below. -->
-                  <button class="resolved-toggle" aria-expanded={allProblems} onclick={() => (allProblems = !allProblems)}>
-                    <span class="check {hiddenLevel}" aria-hidden="true"><Icon name={LEVEL_ICON[hiddenLevel]} size={16} /></span>
+                  <button class="resolved-toggle more-problems" aria-expanded={allProblems} onclick={() => (allProblems = !allProblems)}>
+                    <span class="check {hiddenLevel}" aria-hidden="true"><Icon name={LEVEL_ICON[hiddenLevel]} size={18} /></span>
                     {allProblems ? t("home.problems.less") : t("home.problems.more", { count: open.length - FEW })}
                     <span class="chevron" class:open={allProblems}><Icon name="chevron" size={14} /></span>
                   </button>
@@ -529,6 +529,21 @@
     display: inline-flex;
     color: var(--tone-success);
   }
+  /* Open problems left to see: more than the resolved ones. Its icon is
+     the rows' size, in their column. */
+  .more-problems {
+    gap: 12px;
+    min-height: 44px;
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+  .more-problems:hover {
+    color: var(--text-strong);
+  }
+  .more-problems .check {
+    width: 20px;
+    justify-content: center;
+  }
   .check.danger {
     color: var(--tone-error);
   }
@@ -681,6 +696,9 @@
     .row {
       min-height: 44px;
       padding: 8px 8px 8px 14px;
+    }
+    .more-problems {
+      padding-left: 14px;
     }
     .act {
       width: 44px;

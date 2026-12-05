@@ -40,7 +40,7 @@ async function cacheShell(): Promise<void> {
 
 // Client routes: index.html. The API is never cached here (offline data is
 // in IndexedDB, managed by the app).
-const APP_ROUTE = /^\/(?:$|c\/|settings(?:\/|$)|demo$)/;
+const APP_ROUTE = /^\/(?:$|c\/|accueil$|settings(?:\/|$)|demo$)/;
 
 sw.addEventListener("fetch", (event) => {
   const req = event.request;
