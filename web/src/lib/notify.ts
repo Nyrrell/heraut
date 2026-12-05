@@ -87,7 +87,14 @@ export function notificationFor(p: PushPayload, lang: Lang): { title: string; op
 
 // safePath keeps same-origin paths only: a click never leaves heraut.
 export function safePath(u: string | undefined): string {
-  return u && u.startsWith("/") && !u.startsWith("//") && !u.includes("\\") ? u : "/";
+  if (!u || !u.startsWith("/") || u.startsWith("//") || u.includes("\\") || /[\u0000-\u001f\u007f]/.test(u)) return "/";
+  // URL parsing drops tabs and newlines: check what it really resolves to.
+  const base = "https://heraut.invalid";
+  try {
+    return new URL(u, base).origin === base ? u : "/";
+  } catch {
+    return "/";
+  }
 }
 
 interface MessageLike {

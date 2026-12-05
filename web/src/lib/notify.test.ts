@@ -43,6 +43,9 @@ describe("safePath", () => {
     ["https://evil.example", "/"],
     ["/\\evil.example", "/"],
     [undefined, "/"],
+    ["/\t/evil.example/", "/"],
+    ["/\n/evil.example/", "/"],
+    ["/\r/evil.example/", "/"],
   ])("%j", (u, want) => expect(safePath(u)).toBe(want));
 });
 
