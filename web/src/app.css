@@ -33,7 +33,8 @@
   /* One accent: focus rings, filled buttons, selection. */
   --accent: light-dark(#1b2a44, #e6ebf2);
   --accent-text: light-dark(#ffffff, #0f1522);
-  --link: light-dark(#2d5bc4, #8fb3ff);
+  /* Links: the accent, as in the messages (blue is the info tone). */
+  --link: var(--accent);
   --logo: light-dark(#00876f, #00a488);
   --danger: light-dark(#b42a35, #ff9aa0);
   --on-danger: light-dark(#ffffff, #0f1522);
