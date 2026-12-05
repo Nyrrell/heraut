@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -254,5 +255,56 @@ func TestOutage(t *testing.T) {
 	// A resolution after a resolution has nothing to measure.
 	if again := send(time.Minute, ToneSuccess); again.OutageMs != nil {
 		t.Errorf("outage after a resolution = %v", *again.OutageMs)
+	}
+}
+
+// TestThreadsPerToken: a token cannot replace nor resolve the thread of
+// another token; heraut's own messages (no token) still join it.
+func TestThreadsPerToken(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	ch, _ := s.CreateChannel(ctx, NewChannel{Slug: "a", Name: "A"})
+	ta, err := s.CreateToken(ctx, newToken("aaaaaaaa", "native", ch.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb, err := s.CreateToken(ctx, newToken("bbbbbbbb", "native", ch.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := func(token int64, key, tone string) Message {
+		t.Helper()
+		c, err := s.CreateMessage(ctx, NewMessage{ChannelID: ch.ID, TokenID: token, Priority: PriorityNormal,
+			Title: "x", ThreadKey: key, Tone: tone, ResolveTone: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Message
+	}
+
+	alert := send(ta.ID, "backup-nas", ToneError)
+	other := send(tb.ID, "backup-nas", ToneSuccess)
+	if other.ThreadKey != "backup-nas@bbbbbbbb" || len(other.Replaces) != 0 {
+		t.Errorf("other token: key %q, replaces %v", other.ThreadKey, other.Replaces)
+	}
+	if m, _ := s.MessageByID(ctx, alert.ID); m.SupersededBy != nil {
+		t.Errorf("alert superseded by another token's message %d", *m.SupersededBy)
+	}
+	// The other token keeps its own thread; the first one keeps the key.
+	if again := send(tb.ID, "backup-nas", ""); again.ThreadKey != "backup-nas@bbbbbbbb" || !slices.Equal(again.Replaces, []int64{other.ID}) {
+		t.Errorf("other token again: %q, replaces %v", again.ThreadKey, again.Replaces)
+	}
+	if up := send(ta.ID, "backup-nas", ToneSuccess); up.ThreadKey != "backup-nas" || !slices.Equal(up.Replaces, []int64{alert.ID}) {
+		t.Errorf("first token: %q, replaces %v", up.ThreadKey, up.Replaces)
+	}
+	// heraut's own message joins the thread as named.
+	if own := send(0, "backup-nas", ""); own.ThreadKey != "backup-nas" {
+		t.Errorf("message without token: %q", own.ThreadKey)
+	}
+	// A long key stays within 128 bytes with its suffix.
+	long := strings.Repeat("é", 64)
+	send(ta.ID, long, "")
+	if m := send(tb.ID, long, ""); len(m.ThreadKey) > 128 || !strings.HasSuffix(m.ThreadKey, "@bbbbbbbb") {
+		t.Errorf("long key: %d bytes, %q", len(m.ThreadKey), m.ThreadKey)
 	}
 }

@@ -155,6 +155,11 @@ notify --thread disk-nas --tone success -t "Disk back below the threshold" -m "/
 Unlike `dedupe_key`, which ignores the second message, `thread_key` keeps
 it and brings it forward.
 
+A thread belongs to the token that started it: another token giving the
+same key in the channel gets its own thread (stored as `key@prefix`, the
+prefix of its token), so it can neither replace nor resolve the first
+one's alerts.
+
 A tool that sends all its alerts to the same URL cannot give a key:
 `thread_from` then reads it in each message (see
 [Linking the alert and its recovery](#linking-the-alert-and-its-recovery)).

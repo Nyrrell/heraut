@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"time"
+	"unicode/utf8"
 )
 
 // Message priorities, as sent by the scripts.
@@ -184,6 +185,14 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 			}
 		}
 
+		if tokenID != nil && nm.ThreadKey != "" {
+			key, err := ownThreadKey(ctx, tx, nm.ChannelID, *tokenID, nm.ThreadKey)
+			if err != nil {
+				return err
+			}
+			nm.ThreadKey = key
+		}
+
 		now := s.now()
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO messages (channel_id, token_id, priority, tone, title, content, content_format, embeds,
@@ -263,6 +272,39 @@ func (s *Store) CreateMessage(ctx context.Context, nm NewMessage) (Created, erro
 	})
 	return out, err
 }
+
+// ownThreadKey is the thread a token's message goes to. A thread belongs
+// to the token of its first message: another token naming the same key in
+// the channel gets a thread of its own, "key@prefix" (its prefix), so that
+// it can neither replace nor resolve the first one's alerts. Messages of
+// heraut itself (no token, such as a button's "Done") join any thread.
+func ownThreadKey(ctx context.Context, tx *sql.Tx, channelID, tokenID int64, key string) (string, error) {
+	var owner int64
+	err := tx.QueryRowContext(ctx, `
+		SELECT token_id FROM messages
+		WHERE channel_id = ? AND thread_key = ? AND token_id IS NOT NULL
+		ORDER BY id LIMIT 1`, channelID, key).Scan(&owner)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner == tokenID) {
+		return key, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var prefix string
+	if err := tx.QueryRowContext(ctx, "SELECT prefix FROM ingest_tokens WHERE id = ?", tokenID).Scan(&prefix); err != nil {
+		return "", err
+	}
+	suffix := "@" + prefix
+	// Thread keys have 128 bytes at most (thread modes, expectations).
+	for len(key)+len(suffix) > maxThreadKeyBytes {
+		_, size := utf8.DecodeLastRuneInString(key)
+		key = key[:len(key)-size]
+	}
+	return key + suffix, nil
+}
+
+// maxThreadKeyBytes bounds a stored thread key.
+const maxThreadKeyBytes = 128
 
 // supersede marks the latest messages of a thread as superseded by id, and
 // records them as what id replaces.

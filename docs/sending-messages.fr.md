@@ -158,6 +158,11 @@ notify --thread disk-nas --tone success -t "Disque revenu sous le seuil" -m "/sr
 Contrairement à `dedupe_key`, qui ignore le second message, `thread_key`
 le garde et le met en avant.
 
+Un fil appartient au token qui l'a commencé : un autre token qui donne la
+même clé dans le salon obtient son propre fil (enregistré sous
+`clé@préfixe`, le préfixe de son token), et ne peut donc ni remplacer ni
+résoudre les alertes du premier.
+
 Un outil qui envoie toutes ses alertes à la même URL ne sait pas donner de
 clé : `thread_from` la lit alors dans chaque message (voir
 [Lier l'alerte et son retour à la normale](#lier-lalerte-et-son-retour-à-la-normale)).
