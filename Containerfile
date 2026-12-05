@@ -22,9 +22,13 @@ COPY web/embed.go ./web/
 COPY --from=web /src/web/dist ./web/dist
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /heraut ./cmd/heraut
+# Empty data folder, owned by the non-root user: some Docker versions create
+# a new named volume as root when the image has no folder to copy it from.
+RUN mkdir /data
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /heraut /heraut
+COPY --from=build --chown=65532:65532 /data /data
 USER 65532:65532
 ENV HERAUT_LISTEN=:8080 \
     HERAUT_DATA_DIR=/data
