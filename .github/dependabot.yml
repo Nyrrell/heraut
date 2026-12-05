@@ -9,3 +9,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Base images, pinned by digest in the Containerfiles.
+  - package-ecosystem: docker
+    directories: ["/", "/android"]
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ["*"]
