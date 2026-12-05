@@ -6,7 +6,7 @@
   import { tick, untrack } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
-  import { dayLabel, duration, sameDay } from "../lib/format";
+  import { dayHeading, duration, sameDay, shortDate } from "../lib/format";
   import { outage, threadMode } from "../lib/model";
   import { channelPath, threadPath } from "../lib/router";
   import type { ChannelState, Message } from "../lib/types";
@@ -37,6 +37,11 @@
     // A success that follows no alert has nothing to resolve: no state.
     return lasted !== null ? `${count} · ${t("home.resolved.recovered", { duration: duration(lasted) })}` : count;
   });
+  // The thread's tone (its latest message's), and since when it runs.
+  const TONE_ICON = { error: "toneError", warning: "toneWarning", success: "toneSuccess", info: "toneInfo" } as const;
+  const tone = $derived(latest ? (latest.tone ?? (latest.priority === "urgent" ? "error" : null)) : null);
+  const since = $derived(messages?.length ? t("thread.since", { date: shortDate(messages[0].created_at) }) : "");
+  const about = $derived([t("thread.title"), channel.name, summary].filter(Boolean).join(" · "));
   const heading = $derived(latest?.title || latest?.embeds?.[0]?.title || key || t("thread.title"));
 
   // The thread's notification mode, for every device ("": the channel's).
@@ -150,8 +155,10 @@
   <header>
     <button class="back" onclick={close} aria-label={t("thread.back")}><Icon name="back" size={22} /></button>
     <div class="titles">
-      <h2>{heading}</h2>
-      {#if summary}<p>{summary}</p>{/if}
+      <h2 data-tone={tone}>
+        {#if tone}<span class="tone"><Icon name={TONE_ICON[tone]} size={18} /></span>{/if}<span class="name">{heading}</span>
+      </h2>
+      <p>{about}{#if since}<span class="since">{" " + since}</span>{/if}</p>
     </div>
     {#if key}
       <button
@@ -179,7 +186,8 @@
       {#each messages as m, i (m.id)}
         {@const prev = messages[i - 1]}
         {#if !prev || !sameDay(prev.created_at, m.created_at)}
-          <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+          {@const d = dayHeading(m.created_at)}
+          <h3 class="day"><span>{d.day}{#if d.rel} · {d.rel}{/if}</span></h3>
         {/if}
         <MessageItem message={m} />
       {/each}
@@ -204,15 +212,16 @@
     background: var(--bg);
     /* Set apart from the channel: a line and a shadow over it. */
     border-left: 1px solid var(--border);
-    box-shadow: -6px 0 18px rgb(0 0 0 / 0.22);
+    box-shadow: -6px 0 18px rgb(0 0 0 / 0.28);
   }
+  /* Header: the thread's tone and title, what it holds, its bell, close. */
   header {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    height: 48px;
-    padding: 0 0.5rem 0 1rem;
-    border-bottom: 1px solid var(--bg-deep);
+    gap: 6px;
+    min-height: 72px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--border);
     flex: none;
   }
   .titles {
@@ -220,50 +229,73 @@
     flex: 1;
   }
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
     color: var(--text-strong);
+  }
+  h2 .name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .tone {
+    display: inline-flex;
+    flex: none;
+    color: var(--tone, var(--text-muted));
+  }
+  h2[data-tone="error"] {
+    --tone: var(--tone-error);
+  }
+  h2[data-tone="warning"] {
+    --tone: var(--tone-warning);
+  }
+  h2[data-tone="success"] {
+    --tone: var(--tone-success);
+  }
+  h2[data-tone="info"] {
+    --tone: var(--tone-info);
   }
   .titles p {
     margin: 0;
-    font-size: 0.75rem;
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .mode {
+  .mode,
+  .close {
+    flex: none;
     display: grid;
     place-items: center;
-    padding: 0.35rem;
-    border-radius: 4px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
     color: var(--text-muted);
+    transition:
+      background-color var(--dur-fast) ease-out,
+      color var(--dur-fast) ease-out;
   }
-  .mode:hover {
+  .mode:hover,
+  .close:hover {
     color: var(--text);
     background: var(--bg-hover);
   }
   .mode.on {
     color: var(--text);
   }
-  .close {
-    padding: 0.35rem 0.5rem;
-    border-radius: 4px;
-    color: var(--text-muted);
-  }
-  .close:hover {
-    color: var(--text);
-    background: var(--bg-hover);
-  }
-  /* As on the home page: a chevron in a 44px touch target. */
   .back {
     display: none;
     place-items: center;
+    flex: none;
     width: 44px;
     height: 44px;
+    border-radius: 10px;
     color: var(--text);
   }
   /* The messages, narrow: the time at the end of their title's line. */
@@ -271,40 +303,78 @@
     flex: 1;
     overflow-y: auto;
     container-type: inline-size;
-    padding: 16px 16px 24px;
+    padding: 8px 16px 24px;
   }
   .hint {
     color: var(--text-muted);
-    padding: 1rem;
-    margin: 0;
+    margin: 14px 0;
   }
+  /* A day: its name and a hairline, in line with the messages' text. The
+     rail's line goes on through it (its centre: 13 px). */
   .day {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin: 1rem 1rem 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
+    gap: 12px;
+    margin: 0;
+    padding: 14px 0 10px 34px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 550;
     color: var(--text-muted);
   }
-  .day::before,
   .day::after {
     content: "";
     flex: 1;
     height: 1px;
     background: var(--border);
   }
+  .list :global(.message ~ .day)::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 12px;
+    width: 2px;
+    background: var(--border);
+  }
   @media (max-width: 760px) {
     .thread-panel {
       border-left: none;
+      box-shadow: none;
+    }
+    header {
+      min-height: 64px;
+      padding: 0 4px;
+      gap: 2px;
+      background: var(--bg-side);
+    }
+    .titles {
+      padding-left: 2px;
     }
     .back {
       display: grid;
-      /* Its 44px box starts near the edge, as on the home page. */
-      margin-left: -0.75rem;
     }
     .close {
       display: none;
+    }
+    .mode {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      color: var(--text);
+    }
+    .since {
+      display: none;
+    }
+    .list {
+      padding: 4px 12px 20px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mode,
+    .close {
+      transition: none;
     }
   }
 </style>

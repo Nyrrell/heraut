@@ -601,11 +601,22 @@
     .when {
       display: none;
     }
-    .when-inline {
-      display: inline;
+    /* Pinned at the end of the title's first line, wherever the tags
+       wrap. */
+    .head {
+      position: relative;
+      padding-right: 44px;
     }
+    .when-inline {
+      display: block;
+      position: absolute;
+      top: 0;
+      right: 0;
+      line-height: 1.375rem;
+    }
+    /* The time ends where a card's does: its border and its padding. */
     .body {
-      padding-right: 0;
+      padding-right: 15px;
       padding-left: 0;
     }
     .card .body {
