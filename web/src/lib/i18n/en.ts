@@ -663,6 +663,7 @@ export const en = {
   "push.test.body": "Notifications work on this device.",
   "login.password": "Password",
   "login.or": "or",
+  "login.reachable": "Server reachable",
   "login.withOidc": "Log in with OIDC",
   "login.wrongPassword": "Wrong password.",
   "login.tooMany": "Too many attempts, try again in a minute.",

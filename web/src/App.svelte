@@ -132,37 +132,40 @@
     <p class="muted">{t("common.loading")}</p>
   </div>
 {:else if app.phase === "login"}
-  <div class="center">
+  <div class="center gate">
     <div class="card">
-      <h1>Héraut</h1>
+      <div class="brand">{@render logo(36)}<h1>Héraut</h1></div>
       {#if inApp}
         <!-- The app is asked for a new session (app.svelte.ts), then reloads. -->
         <p class="muted">{t("login.reconnecting")}</p>
-        <button class="button" onclick={() => window.HerautApp?.openSettings()}>{t("login.appSettings")}</button>
+        <button class="btn primary wide" onclick={() => window.HerautApp?.openSettings()}>{t("login.appSettings")}</button>
       {:else}
         <p class="muted">{t("login.noSession")}</p>
         {#if login.password}
           <form class="pw-login" onsubmit={passwordLogin}>
             <PasswordInput bind:value={pw} label={t("login.password")} autofocus />
-            {#if pwError}<p class="form-error" role="alert">{pwError}</p>{/if}
-            <button class="button" type="submit" disabled={pwBusy}>{t("login.do")}</button>
+            {#if pwError}<p class="form-error" role="alert"><Icon name="toneError" size={16} />{pwError}</p>{/if}
+            <button class="btn primary wide" type="submit" disabled={pwBusy}>{t("login.do")}</button>
           </form>
           {#if login.oidc}
             <div class="or"><span>{t("login.or")}</span></div>
-            <a class="button secondary" href={LOGIN_URL}>{oidcLabel}</a>
+            <a class="btn wide" href={LOGIN_URL}>{oidcLabel}</a>
           {/if}
         {:else}
-          <a class="button" href={LOGIN_URL}>{oidcLabel}</a>
+          <a class="btn primary wide" href={LOGIN_URL}>{oidcLabel}</a>
         {/if}
       {/if}
     </div>
+    <!-- The server this page talks to: it answered, so it is reachable. -->
+    <p class="host"><span class="host-dot" role="img" aria-label={t("login.reachable")}></span>{location.host}</p>
   </div>
 {:else if app.phase === "error"}
-  <div class="center">
+  <div class="center gate">
     <div class="card">
-      <h1>{t("error.title")}</h1>
+      <div class="brand">{@render logo(36)}<h1>Héraut</h1></div>
+      <p class="error-title"><Icon name="toneError" size={18} />{t("error.title")}</p>
       <p class="muted">{app.error}</p>
-      <button class="button" onclick={() => location.reload()}>{t("common.reload")}</button>
+      <button class="btn primary wide" onclick={() => location.reload()}>{t("common.reload")}</button>
     </div>
   </div>
 {:else}
@@ -371,64 +374,96 @@
     padding: 1rem;
     text-align: center;
   }
+  /* Login and fatal error: a card in the middle, the server under it. */
+  .gate {
+    align-content: center;
+    gap: 16px;
+    background: var(--bg);
+  }
   .card {
-    background: var(--bg-side);
-    border-radius: var(--radius);
-    padding: 2rem 2.5rem;
-    max-width: 26rem;
+    width: min(100%, 24rem);
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--bg-raised);
+    text-align: left;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
   }
   h1 {
-    margin: 0 0 0.5rem;
+    margin: 0;
     color: var(--text-strong);
-    font-size: 1.4rem;
+    font-size: 1.5rem;
+    line-height: 2rem;
   }
   .muted {
+    margin: 0;
     color: var(--text-muted);
   }
-  .button {
-    display: inline-block;
-    margin-top: 0.75rem;
-    padding: 0.6rem 1.1rem;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--accent-text);
+  .error-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 4px;
     font-weight: 600;
+    color: var(--danger);
   }
-  .button:hover {
-    text-decoration: none;
-    filter: brightness(1.1);
-  }
-  .button.secondary {
-    background: var(--bg-active);
-    color: var(--text-strong);
-    font-weight: 500;
+  .wide {
+    width: 100%;
+    height: 40px;
+    justify-content: center;
+    margin-top: 20px;
   }
   .pw-login {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    text-align: left;
+    gap: 8px;
+    margin-top: 20px;
   }
-  .pw-login .button {
-    margin-top: 0.25rem;
+  .pw-login .wide {
+    margin-top: 8px;
   }
   .pw-login .form-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin: 0;
   }
   .or {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin: 1rem 0 0.25rem;
+    gap: 12px;
+    margin: 20px 0 0;
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.8125rem;
   }
   .or::before,
   .or::after {
     content: "";
     flex: 1;
     border-top: 1px solid var(--border);
+  }
+  .or + .wide {
+    margin-top: 16px;
+  }
+  .host {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+  .host-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
   }
 
   .peek-pane {

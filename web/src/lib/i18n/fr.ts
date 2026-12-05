@@ -641,6 +641,7 @@ export const fr: Record<Key, Message> = {
   "push.test.body": "Les notifications fonctionnent sur cet appareil.",
   "login.password": "Mot de passe",
   "login.or": "ou",
+  "login.reachable": "Serveur joignable",
   "login.withOidc": "Se connecter avec OIDC",
   "login.wrongPassword": "Mot de passe incorrect.",
   "login.tooMany": "Trop d'essais, réessayez dans une minute.",
