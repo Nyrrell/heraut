@@ -1,6 +1,6 @@
 # Using Héraut
 
-*English · [Français](using-heraut.fr.md)*
+*English · [Français](../fr/using-heraut.md)*
 
 Héraut is read in a browser, as an installed application (PWA) or in the
 Android app. All three show the same interface.
@@ -109,7 +109,7 @@ the home page or from the file), with "no message" for a declared thread
 that nothing has fed yet; **Learned rhythm** sets them back to default.
 The rhythm can also be declared in the file the administrator applies
 (`expect_every`, `grace` and `threads`, see the
-[README](../README.md#declaring-channels-and-tokens-in-a-file)).
+[installation guide](installing.md#declaring-channels-and-tokens-in-a-file)).
 
 ## Reading messages
 
@@ -342,7 +342,7 @@ and only the open channel and those with unread messages (muted channels
 aside) stay visible. The fold is remembered on the device.
 
 Two channels are **merged** on the command line, by the administrator
-(`heraut admin channel merge`, see the [README](../README.md#administration)):
+(`heraut admin channel merge`, see the [installation guide](installing.md#administration)):
 the messages of one move into the other, with their date, and its unread
 messages stay unread. A channel open on screen during the merge gives way
 to the channel that received it.
@@ -385,7 +385,7 @@ The secret is shown only once, at creation: copy it right away.
 
 A channel, a category or a token marked **file** is declared in a file
 the administrator applies (`heraut admin apply`, see the
-[README](../README.md#declaring-channels-and-tokens-in-a-file)).
+[installation guide](installing.md#declaring-channels-and-tokens-in-a-file)).
 
 - A **channel** is edited in the settings and moved in the sidebar like
   the others, except its slug, which links it to the file. What is

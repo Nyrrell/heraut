@@ -58,7 +58,7 @@ replaces it along with its notification. `--action "LABEL=URL"` adds a
 button that makes the Héraut server call the URL (POST),
 `--confirm-action` the same with a confirmation, `--link` a button that
 opens a link; three at most (see
-[Buttons](../../docs/sending-messages.md#buttons)). `notify --help` lists
+[Buttons](../../docs/en/sending-messages.md#buttons)). `notify --help` lists
 all the options. Any of `--description`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer` or `--timestamp` makes a rich
 message (embed).

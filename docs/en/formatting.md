@@ -1,6 +1,6 @@
 # Formatting a message
 
-*English · [Français](formatting.fr.md)*
+*English · [Français](../fr/formatting.md)*
 
 A message is made of, from top to bottom:
 

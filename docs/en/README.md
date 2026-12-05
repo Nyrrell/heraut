@@ -1,18 +1,16 @@
 # Héraut documentation
 
-*English · [Français](README.fr.md)*
+*English · [Français](../fr/README.md)*
 
 Héraut receives the messages of your scripts and services, files them in
 channels and notifies you on your devices.
 
 | Page | Content |
 |---|---|
+| [Installing and administering](installing.md) | Deployment, upgrading, environment variables, `heraut admin` commands, declaring channels and tokens in a file |
 | [Sending messages](sending-messages.md) | Tokens, the `POST /api/v1/messages` API, every field, linked messages, buttons (Home Assistant example), answers and errors, the `notify` tool, third-party tools through the Discord webhook |
 | [Formatting a message](formatting.md) | Markdown, embeds, colours, images, dates, tone, sender and avatar |
 | [Using Héraut](using-heraut.md) | The home page (quiet channels, problems, unread), reading and searching messages, channels and categories, tokens, message preview, devices, appearance, notifications, PWA and Android app |
-
-Installing and configuring the server is described in the
-[repository's README](../README.md).
 
 ## In short
 

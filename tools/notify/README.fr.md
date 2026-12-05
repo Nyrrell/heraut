@@ -57,7 +57,7 @@ le message aux précédents de même clé dans le salon : une alerte, puis son
 retour à la normale, qui la remplace avec sa notification. `--action "LIBELLÉ=URL"` ajoute un bouton qui fait appeler l'URL
 (POST) par le serveur Héraut, `--confirm-action` le même avec
 confirmation, `--link` un bouton qui ouvre un lien ; trois au plus (voir
-[Boutons](../../docs/sending-messages.fr.md#boutons)). `notify --help`
+[Boutons](../../docs/fr/sending-messages.md#boutons)). `notify --help`
 liste toutes les options. Une des options `--description`,
 `--color`, `--field`, `--image`, `--thumbnail`, `--author`, `--footer` ou
 `--timestamp` produit un message riche (embed).

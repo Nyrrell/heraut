@@ -1,0 +1,73 @@
+# Example Docker Compose file for heraut (also works with podman compose).
+# Copy next to a .env file, then: docker compose up -d
+#
+# Administration runs inside the container, on the same database:
+#   docker compose exec heraut /heraut admin channel create backups --name "Backups"
+#   docker compose exec heraut /heraut admin token create backup-nas --channel backups
+#   docker compose exec heraut /heraut admin password     (login password)
+#   docker compose exec heraut /heraut admin login-link   (if the OIDC provider is down)
+
+services:
+  heraut:
+    # Published at each release (or build it: make image, localhost/heraut:latest).
+    image: ghcr.io/nyrrell/heraut:latest
+    container_name: heraut
+    restart: unless-stopped
+
+    # Reachable by the reverse proxy on the host only. If the proxy runs in
+    # Docker too, put both on the same network and drop the published port.
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    # Data (database, image cache in blobs/, vapid.pem): include it in backups.
+    # For a bind mount instead (./data:/data), the folder must belong to the
+    # image's non-root user: sudo chown 65532:65532 ./data
+    volumes:
+      - heraut-data:/data
+
+    environment:
+      HERAUT_PUBLIC_URL: https://heraut.example.org
+      # Address of the reverse proxy as the container sees it (here the
+      # Docker bridge gateway): X-Forwarded-For is only trusted from there.
+      HERAUT_TRUSTED_PROXIES: 172.16.0.0/12
+      HERAUT_LOG_LEVEL: info
+      # Language of the texts heraut stores itself (a button's "Done: …"): en or fr.
+      #HERAUT_LANGUAGE: fr
+      # Images of messages are downloaded from public addresses only. Networks
+      # listed here are allowed too (e.g. a LAN whose services send their icons).
+      #HERAUT_IMAGE_ALLOWED_NETS: 192.168.1.0/24
+      # Disk space for those images (2G by default; past it, new ones show as unavailable).
+      #HERAUT_MEDIA_MAX_SIZE: 2G
+      # Login through an OpenID Connect provider (Authelia, Authentik, Keycloak,
+      # Pocket ID…), besides or instead of a password (heraut admin password).
+      #HERAUT_OIDC_ISSUER: https://auth.example.org
+      #HERAUT_OIDC_CLIENT_ID: heraut
+      #HERAUT_OIDC_NAME: Authelia
+      # The "sub" claim of your account. At the first login with a wrong value,
+      # heraut refuses it and logs the sub it received ("login refused").
+      #HERAUT_OIDC_ALLOWED_SUBJECT: REPLACE_WITH_YOUR_SUB
+
+    # The OIDC client secret stays out of this file, in .env:
+    #   HERAUT_OIDC_CLIENT_SECRET=<secret>
+    env_file:
+      - path: .env
+        required: false
+
+    # Hardening: read-only root filesystem, no capabilities, no privilege gain.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 256
+
+    healthcheck:
+      test: ["CMD", "/heraut", "healthcheck"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+    # Leave time for the graceful shutdown (10 s) before SIGKILL.
+    stop_grace_period: 20s
+
+volumes:
+  heraut-data:

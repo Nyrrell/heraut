@@ -1,6 +1,6 @@
 # Sending messages
 
-*English · [Français](sending-messages.fr.md)*
+*English · [Français](../fr/sending-messages.md)*
 
 A message comes from a script or a service, with a **sending token**, and
 lands in a **channel**. To see how it looks without sending it, paste its
@@ -346,7 +346,7 @@ try a bit later.
 
 ## The `notify` tool
 
-For shell scripts, [tools/notify](../tools/notify/README.md) saves
+For shell scripts, [tools/notify](../../tools/notify/README.md) saves
 writing JSON. Two versions with the same options: `notify` (bash and
 curl) and `notify.py` (Python 3, standard library only).
 
