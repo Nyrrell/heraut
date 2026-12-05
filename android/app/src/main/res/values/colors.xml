@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent">#5865F2</color>
-    <color name="ok">#23A55A</color>
-    <color name="warn">#F0B232</color>
-    <color name="danger">#F23F43</color>
+    <!-- The logo's emerald (notifications), and the tones of the light
+         theme (web/src/app.css), readable on the light pairing screen. -->
+    <color name="accent">#00876F</color>
+    <color name="ok">#1D7F47</color>
+    <color name="warn">#8A5D00</color>
+    <color name="danger">#B42A35</color>
 </resources>

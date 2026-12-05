@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Android adaptive icon (full layer): 108 dp, the 66 dp centre always
+       shows, the rest may be cut by the launcher's mask. -->
+  <rect width="108" height="108" fill="#0f1522"/>
+  <path transform="translate(54 54) scale(1.1) translate(-32 -32)" fill="#00a488" fill-rule="evenodd" d="M16 12H48V52L40 45 32 52 24 45 16 52Z M23.75 20.75H28.25V29.75H35.75V20.75H40.25V43.25H35.75V34.25H28.25V43.25H23.75Z"/>
+</svg>

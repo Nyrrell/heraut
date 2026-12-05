@@ -56,6 +56,9 @@ class MainActivity : Activity() {
     private var loadedServer = ""
     private var lastRelogin = 0L
 
+    /** The theme the page shows (Réglages → Apparence): auto, dark or light. */
+    private var pageTheme = "auto"
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -142,14 +145,19 @@ class MainActivity : Activity() {
 
     /**
      * Colors of the system bands, those of the web client's sidebar
-     * (--bg-side in web/src/app.css), with matching bar icons.
+     * (--bg-side in web/src/app.css), with matching bar icons. They follow
+     * the theme the page shows: the phone's, unless the page forces one.
      */
     private fun applyTheme() {
-        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val color = Color.parseColor(if (dark) "#2b2d31" else "#f2f3f5")
+        val dark = when (pageTheme) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
+        val color = Color.parseColor(if (dark) "#0b101b" else "#edf1f6")
         frame.setBackgroundColor(color)
-        web.setBackgroundColor(Color.parseColor(if (dark) "#313338" else "#ffffff"))
+        web.setBackgroundColor(Color.parseColor(if (dark) "#0f1522" else "#f6f8fb"))
         @Suppress("DEPRECATION")
         window.statusBarColor = color // before Android 15 (ignored after)
         @Suppress("DEPRECATION")
@@ -252,6 +260,15 @@ class MainActivity : Activity() {
 
     /** window.HerautApp in the web client (web/src/lib/native.ts). */
     private inner class Bridge {
+        /** The theme the page shows (auto, dark or light), for the system bands. */
+        @JavascriptInterface
+        fun setTheme(theme: String) {
+            runOnUiThread {
+                pageTheme = theme
+                applyTheme()
+            }
+        }
+
         /** The pairing screen (older clients: also the connection state and settings). */
         @JavascriptInterface
         fun openSettings() {

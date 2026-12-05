@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Status bar: Android keeps only the alpha channel, so a white silhouette. -->
-  <g fill="#fff">
-    <circle cx="8" cy="22" r="4"/>
-    <rect x="8" y="19" width="32" height="6" rx="3"/>
-    <path d="M36 19.5 L56 8 Q59 6.5 59 10 V36 Q59 39.5 56 38 L36 26.5 Z"/>
-    <path d="M13 27 H35 V54 L29.5 49 L24 54 L18.5 49 L13 54 Z"/>
-  </g>
+  <!-- Status bar: Android keeps only the alpha channel, so a white
+       silhouette; the H is a hole. -->
+  <path transform="translate(32 32) scale(1.4) translate(-32 -32)" fill="#fff" fill-rule="evenodd" d="M16 12H48V52L40 45 32 52 24 45 16 52Z M23.75 20.75H28.25V29.75H35.75V20.75H40.25V43.25H35.75V34.25H28.25V43.25H23.75Z"/>
 </svg>

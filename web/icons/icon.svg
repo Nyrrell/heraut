@@ -1,23 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d7cff"/>
-      <stop offset="1" stop-color="#4338ca"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fcd34d"/>
-      <stop offset="1" stop-color="#f59e0b"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <!-- Herald's trumpet: mouthpiece, tube, flared bell. -->
-  <g fill="#fff">
-    <circle cx="10" cy="24" r="3"/>
-    <rect x="10" y="22" width="30" height="4.5" rx="2"/>
-    <path d="M37 22.5 L54 13 Q56 12 56 14.5 V34 Q56 36.5 54 35.5 L37 26 Z"/>
-  </g>
-  <!-- Banner hanging from the tube, swallow-tailed. -->
-  <path d="M15 27 H35 V47 L30 43 L25 47 L20 43 L15 47 Z" fill="url(#gold)"/>
-  <path d="M15 27 H35" stroke="#b45309" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="25" cy="35" r="3.2" fill="#4338ca"/>
+  <!-- Héraut's pennant: swallow-tailed, emerald, an H cut out of it. -->
+  <rect width="64" height="64" rx="14" fill="#0f1522"/>
+  <path fill="#00a488" fill-rule="evenodd" d="M16 12H48V52L40 45 32 52 24 45 16 52Z M23.75 20.75H28.25V29.75H35.75V20.75H40.25V43.25H35.75V34.25H28.25V43.25H23.75Z"/>
 </svg>

@@ -16,6 +16,9 @@ interface Bridge {
   openAppSettings?(): void;
   checkUpdate?(): void;
   unpair?(): void;
+  // Since the redesign: the theme the page shows (auto, dark or light),
+  // so that the app colours its system bars to match.
+  setTheme?(theme: string): void;
 }
 
 export interface AppInfo {

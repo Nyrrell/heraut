@@ -109,13 +109,20 @@ android-secrets:
 android-debug:
 	$(ANDROID_RUN) gradle --no-daemon -q assembleDebug
 
-# App icons from their SVG sources (web/icons/); needs rsvg-convert.
+# App icons from their SVG sources (web/icons/), for the web client and
+# the Android app; needs rsvg-convert.
+ANDROID_RES = android/app/src/main/res
 icons:
 	cp web/icons/icon.svg web/public/favicon.svg
 	rsvg-convert -w 192 -h 192 web/icons/icon.svg -o web/public/icons/icon-192.png
 	rsvg-convert -w 512 -h 512 web/icons/icon.svg -o web/public/icons/icon-512.png
 	rsvg-convert -w 512 -h 512 web/icons/maskable.svg -o web/public/icons/maskable-512.png
 	rsvg-convert -w 96 -h 96 web/icons/badge.svg -o web/public/icons/badge-96.png
+	rsvg-convert -w 432 -h 432 web/icons/launcher.svg -o $(ANDROID_RES)/drawable-nodpi/ic_launcher_full.png
+	rsvg-convert -w 432 -h 432 web/icons/launcher-mono.svg -o $(ANDROID_RES)/drawable-nodpi/ic_launcher_mono.png
+	for d in mdpi:24 hdpi:36 xhdpi:48 xxhdpi:72 xxxhdpi:96; do \
+		rsvg-convert -w $${d#*:} -h $${d#*:} web/icons/badge.svg -o $(ANDROID_RES)/drawable-$${d%:*}/ic_notification.png; \
+	done
 
 # tools/notify against a fake server: needs bash, curl and python3 on the host.
 tools-test:

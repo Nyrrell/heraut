@@ -94,6 +94,8 @@ export function apply(a: Appearance, root: HTMLElement = document.documentElemen
   for (const [k, v] of Object.entries(data)) root.dataset[k] = v;
   for (const { variable } of Object.values(TONE_VARS)) root.style.removeProperty(variable);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  // The Android app colours its system bars to match.
+  window.HerautApp?.setTheme?.(a.theme);
   // Each meta keeps its media query; a forced theme gives them all its colour.
   for (const meta of root.ownerDocument.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const own = (meta.getAttribute("media") ?? "").includes("light") ? "light" : "dark";
