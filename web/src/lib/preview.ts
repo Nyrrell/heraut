@@ -111,3 +111,30 @@ export function remoteImages(m: Message, origin: string = location.origin): numb
   }
   return urls.filter((u) => u && !localImage(u, origin)).length;
 }
+
+// One token of JSON: a key (a string followed by a colon), a string, a
+// number, true/false/null, or punctuation. Anything else stays plain, so
+// that a JSON still being typed is coloured as far as it goes.
+const JSON_TOKEN =
+  /("(?:\\.|[^"\\\n])*"?)(?=\s*:)|("(?:\\.|[^"\\\n])*"?)|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}[\],:])/g;
+const TOKEN_CLASS = ["key", "str", "num", "lit", "punct"];
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// highlightJson is the HTML of the editor's coloured layer: the same text,
+// each token in a span of its class. A final newline gets a line of its
+// own, as in the textarea.
+export function highlightJson(text: string): string {
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(JSON_TOKEN)) {
+    const i = m.index ?? 0;
+    out += escapeHtml(text.slice(last, i));
+    const group = m.slice(1).findIndex((g) => g !== undefined);
+    out += `<span class="${TOKEN_CLASS[group]}">${escapeHtml(m[0])}</span>`;
+    last = i + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last)) + "\n";
+}

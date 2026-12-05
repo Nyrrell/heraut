@@ -464,7 +464,6 @@ export const en = {
   "tokenForm.priority.urgent": "Urgent",
 
   // Settings → Preview.
-  "preview.title": "Preview a message",
   "preview.hint": "Paste a message as a script sends it to see how Héraut will show it. The server checks it as on sending, but nothing is stored or notified.",
   "preview.format": "Format",
   "preview.sentBy": "Sent by",
@@ -480,7 +479,6 @@ export const en = {
   "preview.render": "Rendering",
   "preview.in": "In {channel}",
   "preview.ignored": "Ignored fields: ",
-  "preview.ignored.title": "Fields ignored by Héraut: {fields}",
   "preview.images": {
     one: "One image is not shown: Héraut downloads it on sending.",
     other: "{count} images are not shown: Héraut downloads them on sending.",

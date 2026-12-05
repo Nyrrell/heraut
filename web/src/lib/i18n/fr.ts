@@ -447,7 +447,6 @@ export const fr: Record<Key, Message> = {
   "tokenForm.priority.silent": "Silencieuse",
   "tokenForm.priority.urgent": "Urgente",
 
-  "preview.title": "Aperçu d'un message",
   "preview.hint": "Colle un message tel qu'un script l'envoie pour voir comment Héraut l'affichera. Il est vérifié par le serveur comme à l'envoi, mais rien n'est enregistré ni notifié.",
   "preview.format": "Format",
   "preview.sentBy": "Envoyé par",
@@ -463,7 +462,6 @@ export const fr: Record<Key, Message> = {
   "preview.render": "Rendu",
   "preview.in": "Dans {channel}",
   "preview.ignored": "Champs ignorés : ",
-  "preview.ignored.title": "Champs ignorés par Héraut : {fields}",
   "preview.images": {
     one: "Une image n'est pas affichée : Héraut la télécharge à l'envoi.",
     other: "{count} images ne sont pas affichées : Héraut les télécharge à l'envoi.",

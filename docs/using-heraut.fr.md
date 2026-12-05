@@ -405,17 +405,18 @@ n'est enregistré ni notifié.
   (expéditeur, avatar, priorité, tonalité) et le salon s'appliquent comme
   à l'envoi ; un salon que le token ne peut pas viser est signalé. Le
   token n'envoie rien.
-- En haut à droite de l'éditeur (estompés tant que la souris n'y est pas), **Exemple** remplit un éditeur vide,
+- Sous l'éditeur, **Exemple** remplit un éditeur vide,
   **Formater** réindente le JSON et **Vider** l'efface, après un second
   clic sur **Confirmer** (un clic ailleurs annule).
 
-Au-dessus de l'éditeur, une ligne donne **Message valide**, ou l'erreur
-que l'API renverrait, dans la langue de l'interface, avec le champ en cause (le dernier
-rendu valide reste affiché, grisé). L'API elle-même répond en anglais. En face, au-dessus du rendu, sont listés le salon du
-token et les **champs ignorés**, que Héraut ne lit pas : une faute de
-frappe s'y voit. Un texte trop long est coupé, en entier au survol.
+À côté de ces boutons, une ligne donne **Message valide**, ou l'erreur
+que l'API renverrait, dans la langue de l'interface, avec le champ en
+cause (le dernier rendu valide reste affiché, grisé). L'API elle-même
+répond en anglais. Au-dessus du rendu, à droite, figure le salon du
+token ; dessous sont listés les **champs ignorés**, que Héraut ne lit
+pas : une faute de frappe s'y voit.
 
-L'éditeur s'agrandit avec le texte jusqu'au bas de la fenêtre, puis défile.
+L'éditeur colore le JSON (clés, textes, nombres) et s'agrandit avec le texte jusqu'au bas de la fenêtre, puis défile.
 Agrandi à la main, il garde sa taille.
 
 L'aperçu ne montre pas tout :

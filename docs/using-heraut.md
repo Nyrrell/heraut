@@ -393,19 +393,18 @@ The server checks it as when sending, but nothing is stored or notified.
 - **Sent by**: a token of this format, whose defaults (sender, avatar,
   priority, tone) and channel apply as when sending; a channel the token
   cannot target is flagged. The token sends nothing.
-- At the top right of the editor (faded until the mouse is over it),
-  **Example** fills an empty editor, **Format** re-indents the JSON and
+- Under the editor, **Example** fills an empty editor, **Format** re-indents the JSON and
   **Clear** erases it, after a second click on **Confirm** (a click
   elsewhere cancels).
 
-Above the editor, a line gives **Valid message**, or the error the API
-would return, in the interface's language, with the field at fault (the
-last valid rendering stays shown, greyed out). The API itself answers in
-English. Opposite, above the rendering, the token's channel and the
-**ignored fields**, which Héraut does not read, are listed: a typo shows
-there. A text too long is cut, in full on hover.
+Beside these buttons, a line gives **Valid message**, or the error the
+API would return, in the interface's language, with the field at fault
+(the last valid rendering stays shown, greyed out). The API itself
+answers in English. Above the rendering, on the right, is the token's
+channel; under it, the **ignored fields**, which Héraut does not read,
+are listed: a typo shows there.
 
-The editor grows with the text down to the bottom of the window, then
+The editor colours the JSON (keys, strings, numbers) and grows with the text down to the bottom of the window, then
 scrolls. Resized by hand, it keeps its size.
 
 The preview does not show everything:
