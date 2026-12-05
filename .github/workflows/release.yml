@@ -7,7 +7,8 @@
 #                               $HERAUT_DATA_DIR/android, from where the
 #                               server offers the app and its updates.
 # and publishes the server's image: ghcr.io/nyrrell/heraut:<tag>, and
-# :latest for a pushed tag (not for a rebuild of an older one).
+# :latest for a pushed tag (not for a rebuild of an older one), once the
+# image has started and taken a message (smoke test).
 #
 # Repository secrets (make android-secrets prints them):
 #   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
@@ -115,6 +116,42 @@ jobs:
           if [ "${{ github.event_name }}" = push ]; then tags="$tags,$IMAGE:latest"; fi
           echo "tags=$tags" >>"$GITHUB_OUTPUT"
           echo "version=$(git describe --tags)" >>"$GITHUB_OUTPUT"
+
+      # Built and tried locally first: a broken image never reaches :latest.
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          load: true
+          tags: heraut:smoke
+          build-args: VERSION=${{ steps.tags.outputs.version }}
+
+      # The README's quick start, hardened like the deploy/ examples.
+      - name: Smoke test
+        env:
+          VERSION: ${{ steps.tags.outputs.version }}
+        run: |
+          set -eu
+          docker run -d --name heraut -p 127.0.0.1:8080:8080 \
+            -v heraut-data:/data --read-only --cap-drop ALL \
+            --security-opt no-new-privileges \
+            -e HERAUT_PUBLIC_URL=http://localhost:8080 heraut:smoke
+          trap 'docker logs heraut' EXIT
+          for _ in $(seq 30); do
+            docker exec heraut /heraut healthcheck && break
+            sleep 1
+          done
+          docker exec heraut /heraut healthcheck
+          test "$(docker exec heraut /heraut version)" = "$VERSION"
+          docker exec heraut /heraut admin channel create smoke --name Smoke
+          token=$(docker exec heraut /heraut admin token create smoke --channel smoke |
+            grep -o 'nt_[A-Za-z0-9_-]*')
+          curl -fsS -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" \
+            -d '{"title": "Smoke test", "content": "**ok**", "tone": "success"}' \
+            http://127.0.0.1:8080/api/v1/messages | grep -q '"channel":"smoke"'
+          docker exec heraut /heraut admin login-link >/dev/null
 
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
