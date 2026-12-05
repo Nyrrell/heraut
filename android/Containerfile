@@ -1,7 +1,7 @@
 # Local build environment of the Android app: JDK, Gradle, Android SDK
 # (make android-image). Releases are built by GitHub Actions
 # (.github/workflows/release.yml) with the same versions.
-FROM docker.io/library/gradle:8.11.1-jdk21@sha256:7990a44ed0ad609ee740426d3becc69ae7d10a5ed14da7e354ad83cf7ef1d087
+FROM docker.io/library/gradle:9.9.3-jdk21@sha256:6ff88c00498d0330eb2b2c23087cbcff90b12a2c5ac07c80ad55c1fe4de0d36a
 
 ENV ANDROID_HOME=/opt/android-sdk
 ARG CMDLINE_TOOLS=11076708
