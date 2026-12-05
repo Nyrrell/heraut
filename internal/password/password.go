@@ -8,6 +8,7 @@
 package password
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
@@ -64,6 +65,26 @@ func Hash(pw string) (string, error) {
 	key := argon2.IDKey([]byte(pw), salt, time, memory, threads, keyLen)
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, memory, time, threads, b64.EncodeToString(salt), b64.EncodeToString(key)), nil
+}
+
+// MaxConcurrent bounds the checks computed at once: each takes 19 MiB, and
+// a burst of login attempts must not exhaust the server's memory.
+const MaxConcurrent = 2
+
+var slots = make(chan struct{}, MaxConcurrent)
+
+// ErrBusy: no slot was free before the context ended.
+var ErrBusy = errors.New("too many password checks at once")
+
+// Slot waits for one of the MaxConcurrent check slots until ctx ends; the
+// caller calls Verify while holding it, then release.
+func Slot(ctx context.Context) (release func(), err error) {
+	select {
+	case slots <- struct{}{}:
+		return func() { <-slots }, nil
+	case <-ctx.Done():
+		return nil, ErrBusy
+	}
 }
 
 // Verify tells whether pw matches an encoded hash made by Hash (with

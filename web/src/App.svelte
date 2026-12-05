@@ -54,7 +54,9 @@
           ? t("login.wrongPassword")
           : err instanceof ApiError && err.code === "too_many_attempts"
             ? t("login.tooMany")
-            : err instanceof Error
+            : err instanceof ApiError && err.code === "password_suspended"
+              ? t("login.suspended")
+              : err instanceof Error
               ? err.message
               : String(err);
     } finally {

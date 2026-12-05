@@ -645,6 +645,8 @@ export const fr: Record<Key, Message> = {
   "login.withOidc": "Se connecter avec OIDC",
   "login.wrongPassword": "Mot de passe incorrect.",
   "login.tooMany": "Trop d'essais, réessayez dans une minute.",
+  "login.suspended":
+    "Connexion par mot de passe suspendue après trop d'échecs. Réessayez dans un quart d'heure ou connectez-vous autrement.",
   "password.show": "Afficher le mot de passe",
   "password.hide": "Masquer le mot de passe",
   "password.title": "Mot de passe",

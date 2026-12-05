@@ -54,8 +54,10 @@ func isTrusted(addr netip.Addr, trusted []netip.Prefix) bool {
 }
 
 // ipLimiter limits attempts per client IP on the unauthenticated routes
-// that check a secret (OIDC callback, rescue link, and later pairing):
-// 5 per minute.
+// that check a secret (OIDC callback, rescue link, password, pairing):
+// 5 per minute. An IPv6 client counts by its /64, the block a single
+// host or customer usually gets: per address, rotating within it would
+// escape the limit.
 type ipLimiter struct {
 	mu      sync.Mutex
 	now     func() time.Time
@@ -71,7 +73,16 @@ func newIPLimiter(now func() time.Time) *ipLimiter {
 	return &ipLimiter{now: now, buckets: make(map[netip.Addr]*rate.Limiter)}
 }
 
+// limitKey is what the limit counts: the address, or its /64 for IPv6.
+func limitKey(ip netip.Addr) netip.Addr {
+	if ip.Is6() && !ip.Is4In6() {
+		return netip.PrefixFrom(ip, 64).Masked().Addr()
+	}
+	return ip
+}
+
 func (l *ipLimiter) allow(ip netip.Addr) bool {
+	ip = limitKey(ip)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()

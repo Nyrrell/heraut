@@ -58,6 +58,7 @@ type Service struct {
 	language lang.Lang
 	pending  *pendingLogins
 	ipLimit  *ipLimiter
+	pwGate   failureGate
 	now      func() time.Time
 }
 

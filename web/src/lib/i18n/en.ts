@@ -667,6 +667,7 @@ export const en = {
   "login.withOidc": "Log in with OIDC",
   "login.wrongPassword": "Wrong password.",
   "login.tooMany": "Too many attempts, try again in a minute.",
+  "login.suspended": "Password login suspended after too many failures. Try again in a quarter of an hour, or log in another way.",
   "password.show": "Show the password",
   "password.hide": "Hide the password",
   "password.title": "Password",

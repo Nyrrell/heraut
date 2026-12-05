@@ -72,3 +72,56 @@ func TestDefaultDeviceName(t *testing.T) {
 		t.Errorf("French default name = %q", got)
 	}
 }
+
+// TestIPLimiterIPv6Block: the addresses of one IPv6 /64 share a budget,
+// another /64 has its own.
+func TestIPLimiterIPv6Block(t *testing.T) {
+	now := time.Unix(1_763_694_120, 0)
+	l := newIPLimiter(func() time.Time { return now })
+	for i := range attemptsPerMinute {
+		if !l.allow(netip.AddrFrom16([16]byte{0x20, 0x01, 0x0d, 0xb8, 15: byte(i + 1)})) {
+			t.Fatalf("attempt %d refused", i+1)
+		}
+	}
+	if l.allow(netip.MustParseAddr("2001:db8::ffff:1")) {
+		t.Error("another address of the same /64 escapes the limit")
+	}
+	if !l.allow(netip.MustParseAddr("2001:db8:0:1::1")) {
+		t.Error("another /64 is limited")
+	}
+}
+
+func TestFailureGate(t *testing.T) {
+	now := time.Unix(1_763_694_120, 0)
+	var g failureGate
+	for i := range maxPasswordFailures - 1 {
+		if g.fail(now) {
+			t.Fatalf("suspended after %d failures", i+1)
+		}
+	}
+	// Failures older than the window no longer count.
+	now = now.Add(failureWindow)
+	if g.fail(now) {
+		t.Fatal("old failures still counted")
+	}
+	for range maxPasswordFailures - 2 {
+		g.fail(now)
+	}
+	if g.blocked(now) != 0 {
+		t.Fatal("suspended too early")
+	}
+	if !g.fail(now) {
+		t.Fatal("not suspended after the maximum of failures")
+	}
+	if g.blocked(now) != suspension || g.blocked(now.Add(suspension)) != 0 {
+		t.Errorf("suspension: %v, then %v", g.blocked(now), g.blocked(now.Add(suspension)))
+	}
+	// A success forgets the failures.
+	for range maxPasswordFailures - 1 {
+		g.fail(now)
+	}
+	g.succeed()
+	if g.fail(now) {
+		t.Error("failures before a success still counted")
+	}
+}

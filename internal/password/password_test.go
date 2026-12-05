@@ -1,6 +1,7 @@
 package password
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -38,5 +39,32 @@ func TestCheck(t *testing.T) {
 	}
 	if _, err := Hash("short"); err != ErrTooShort {
 		t.Errorf("Hash(short) = %v", err)
+	}
+}
+
+// TestSlot: at most MaxConcurrent slots; a wait gives up with ErrBusy
+// when its context ends, and a released slot is free again.
+func TestSlot(t *testing.T) {
+	var releases []func()
+	for range MaxConcurrent {
+		release, err := Slot(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		releases = append(releases, release)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Slot(ctx); err != ErrBusy {
+		t.Errorf("all slots taken: %v", err)
+	}
+	releases[0]()
+	release, err := Slot(context.Background())
+	if err != nil {
+		t.Fatalf("released slot: %v", err)
+	}
+	release()
+	for _, r := range releases[1:] {
+		r()
 	}
 }

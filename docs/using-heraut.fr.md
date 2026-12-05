@@ -26,6 +26,13 @@ heraut admin password           # --clear le retire
 Il se change aussi dans **Réglages → Appareils** (voir
 [Appareils](#appareils)).
 
+Choisis une phrase de passe longue : le mot de passe ouvre à lui seul une
+session, sans le second facteur du fournisseur. Les essais ratés sont
+limités : 5 par minute depuis une adresse (depuis un bloc IPv6 /64), et
+après 20 échecs en 10 minutes, quelles que soient les adresses, la
+connexion par mot de passe est suspendue 15 minutes. Le fournisseur et
+les liens de secours fonctionnent toujours pendant ce temps.
+
 Si le fournisseur est indisponible et qu'aucun mot de passe n'est défini, l'administrateur peut générer un lien de
 connexion de secours, valable 5 minutes et une seule fois :
 

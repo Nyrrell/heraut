@@ -25,6 +25,12 @@ heraut admin password           # --clear removes it
 It can also be changed in **Settings → Devices** (see
 [Devices](#devices)).
 
+Choose a long passphrase: the password alone opens a session, without
+the provider's second factor. Wrong guesses are limited: 5 per minute
+from an address (from an IPv6 /64 block), and after 20 failures in 10
+minutes, whatever their addresses, the password login is suspended for
+15 minutes. The provider and rescue links still work meanwhile.
+
 If the provider is unavailable and no password is set, the administrator can make a rescue login
 link, valid for 5 minutes and only once:
 
