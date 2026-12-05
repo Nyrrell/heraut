@@ -34,7 +34,7 @@ func TestSPA(t *testing.T) {
 		"manifest.webmanifest": {Data: []byte(`{"name":"Héraut"}`)},
 		"icons/icon-192.png":   {Data: []byte("\x89PNG")},
 	})
-	for _, p := range []string{"/", "/c/backups", "/c/backups/m/1234", "/c/backups/t/1234", "/demo", "/settings", "/settings/tokens"} {
+	for _, p := range []string{"/", "/c/backups", "/c/backups/m/1234", "/c/backups/t/1234", "/demo", "/settings", "/settings/tokens", "/settings/channels/backups", "/settings/tokens/_new"} {
 		rec := get(mux, p)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Héraut") {
 			t.Errorf("%s = %d %q", p, rec.Code, rec.Body.String())

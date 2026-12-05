@@ -48,7 +48,8 @@ func (s *SPA) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /accueil", s.serveIndex)         // home page (phone)
 	mux.HandleFunc("GET /settings", s.serveIndex)
 	mux.HandleFunc("GET /settings/{tab}", s.serveIndex)
-	mux.HandleFunc("GET /demo", s.serveIndex) // reference rendering, no data
+	mux.HandleFunc("GET /settings/{tab}/{item}", s.serveIndex) // a channel's or a token's form
+	mux.HandleFunc("GET /demo", s.serveIndex)                  // reference rendering, no data
 	mux.HandleFunc("GET /assets/{file...}", s.serveAsset)
 	mux.HandleFunc("GET /favicon.svg", s.serveFile)
 	mux.HandleFunc("GET /icons/{file}", s.serveFile)

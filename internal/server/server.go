@@ -5,12 +5,14 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/nyrrell/heraut/internal/actions"
 	"github.com/nyrrell/heraut/internal/api"
 	"github.com/nyrrell/heraut/internal/auth"
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/htmlpage"
 	"github.com/nyrrell/heraut/internal/hub"
 	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/ingest"
@@ -99,10 +101,27 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	// The web client; without a build, "/" shows the session placeholder.
 	api.NewSPA(web.Dist(), authSvc.HandleHome).Register(mux)
 
-	var h http.Handler = mux
+	var h http.Handler = pageNotFound(mux)
 	h = logRequests(logger, h)
 	h = recoverPanics(logger, h)
 	return h
+}
+
+// pageNotFound answers an address of no page (a typo, an old link) with
+// the 404 page instead of plain text. The API and the endpoints of the app
+// keep their own answers (404, 405).
+func pageNotFound(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			p := r.URL.Path
+			api := strings.HasPrefix(p, "/api/") || p == "/token" || p == "/jwks" || strings.HasPrefix(p, "/.well-known/")
+			if _, pattern := mux.Handler(r); pattern == "" && !api {
+				htmlpage.NotFound(w, r)
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 // handleHealth reports that the process serves HTTP. It reveals nothing

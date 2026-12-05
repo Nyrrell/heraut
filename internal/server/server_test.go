@@ -104,3 +104,28 @@ func TestRecoverPanics(t *testing.T) {
 		t.Errorf("panic log contains the secret: %s", logs.String())
 	}
 }
+
+func TestUnknownPageIsAPage(t *testing.T) {
+	h, _ := newTestServer(t)
+	for _, p := range []string{"/nowhere", "/c/a/b/c"} {
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		req.Header.Set("Accept-Language", "fr")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") ||
+			!strings.Contains(rec.Body.String(), "Page introuvable") {
+			t.Errorf("%s = %d %q", p, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	// The API keeps its own answers.
+	for _, c := range []struct {
+		method, path string
+		code         int
+	}{{http.MethodGet, "/api/v1/nowhere", http.StatusNotFound}, {http.MethodPost, "/healthz", http.StatusMethodNotAllowed}} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(c.method, c.path, nil))
+		if rec.Code != c.code || strings.Contains(rec.Body.String(), "<html") {
+			t.Errorf("%s %s = %d", c.method, c.path, rec.Code)
+		}
+	}
+}

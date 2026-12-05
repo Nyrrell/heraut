@@ -15,7 +15,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"html/template"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -24,6 +23,7 @@ import (
 	"time"
 
 	"github.com/nyrrell/heraut/internal/config"
+	"github.com/nyrrell/heraut/internal/htmlpage"
 	"github.com/nyrrell/heraut/internal/lang"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/tokens"
@@ -296,25 +296,8 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 }
 
 // The login flow happens in the browser, before the web client exists:
-// its pages are minimal server-rendered HTML.
-var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
-<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} - Héraut</title>
-<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5}
-button,a.button{font:inherit;padding:.5rem 1rem;cursor:pointer}</style></head>
-<body><h1>{{.Title}}</h1><p>{{.Message}}</p>
-{{if .Code}}<form method="post" action="/api/v1/auth/login-link"><input type="hidden" name="code" value="{{.Code}}">
-<button type="submit">{{.Lang.Pick "Open a session" "Ouvrir une session"}}</button></form>{{end}}
-{{if .Link}}<p><a class="button" href="{{.Link}}">{{.LinkText}}</a></p>{{end}}
-</body></html>`))
-
-// page is a page of the login flow, in the browser's language (lang.FromRequest).
-type page struct {
-	Lang           lang.Lang
-	Title, Message string
-	Code           string // rescue login: confirmation form
-	Link, LinkText string
-}
+// its pages are server-rendered (htmlpage).
+type page = htmlpage.Page
 
 // providerName is the identity provider in a sentence: its name, or
 // "the identity provider" (capitalised at the start of a sentence).
@@ -349,16 +332,7 @@ func (s *Service) handleProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 func writePage(w http.ResponseWriter, r *http.Request, status int, p page) {
-	p.Lang = lang.FromRequest(r)
-	h := w.Header()
-	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-	// same-origin, not no-referrer: with no-referrer, browsers send
-	// "Origin: null" on form posts and the origin check refuses them.
-	h.Set("Referrer-Policy", "same-origin")
-	w.WriteHeader(status)
-	_ = pageTemplate.Execute(w, p)
+	htmlpage.Write(w, r, status, p)
 }
 
 // HandleHome is a placeholder for "/" until the web client (step 6).

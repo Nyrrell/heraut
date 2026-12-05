@@ -107,7 +107,8 @@ func (s *Service) handleLoginLinkPage(w http.ResponseWriter, r *http.Request) {
 	l := lang.FromRequest(r)
 	writePage(w, r, http.StatusOK, page{Title: l.Pick("Rescue link", "Lien de secours"),
 		Message: l.Pick("This link opens a session without going through "+s.providerName(l, false)+". It works only once.",
-			"Ce lien ouvre une session sans passer par "+s.providerName(l, false)+". Il ne marche qu'une fois."), Code: code})
+			"Ce lien ouvre une session sans passer par "+s.providerName(l, false)+". Il ne marche qu'une fois."),
+		Action: "/api/v1/auth/login-link", Name: "code", Value: code, Button: l.Pick("Open a session", "Ouvrir une session")})
 }
 
 // handleLoginLink consumes a rescue code made by "heraut admin login-link".
