@@ -592,8 +592,9 @@ French).
 1. On the phone, in a browser: **Settings → Devices → Download the
    app**, then allow installing from the browser.
 2. On the same page, give the phone a name, then **Generate a code**.
-3. **Open in the app** fills in the server's address and the code, and
-   pairs the phone. From another device, type them by hand in the app.
+3. **Open in the app** fills in the server's address and the code; the
+   app shows the server and asks you to confirm before pairing the phone
+   (only an https address is accepted). From another device, type them by hand in the app.
    The code works only once and expires after 10 minutes.
 4. Accept notifications, then **turning off battery optimization**:
    without it, Android cuts the connection when asleep and notifications

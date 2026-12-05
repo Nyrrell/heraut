@@ -23,6 +23,10 @@
     <string name="setup_version">Version %1$s (%2$d)</string>
     <string name="setup_missing">Enter the server address and the code.</string>
     <string name="setup_pairing">Pairing…</string>
+    <string name="pair_confirm_title">Pair this phone?</string>
+    <string name="pair_confirm_message">Server: %1$s\n\nAccept only if you just asked for this link in your Héraut.</string>
+    <string name="pair_confirm_ok">Pair</string>
+    <string name="pair_confirm_cancel">Cancel</string>
     <string name="setup_unreachable">Server unreachable: %1$s</string>
     <string name="setup_unpaired">Phone disconnected and revoked on the server.</string>
     <string name="status_revoked">Device revoked on the server</string>

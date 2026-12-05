@@ -607,8 +607,9 @@ en veille. Elle suit la langue du téléphone (anglais ou français).
 1. Sur le téléphone, dans un navigateur : **Réglages → Appareils →
    Télécharger l'app**, puis autorise l'installation depuis le navigateur.
 2. Sur la même page, donne un nom au téléphone, puis **Générer un code**.
-3. **Ouvrir dans l'app** remplit l'adresse du serveur et le code, et
-   appaire le téléphone. Depuis un autre appareil, saisis-les à la main
+3. **Ouvrir dans l'app** remplit l'adresse du serveur et le code ; l'app
+   affiche le serveur et demande confirmation avant d'appairer le
+   téléphone (seule une adresse https est acceptée). Depuis un autre appareil, saisis-les à la main
    dans l'app. Le code ne sert qu'une fois et expire au bout de 10
    minutes.
 4. Accepte les notifications, puis la **désactivation de l'optimisation de

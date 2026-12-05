@@ -2,6 +2,7 @@ package io.github.nyrrell.heraut
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,13 +92,35 @@ class SetupActivity : Activity() {
         super.onPause()
     }
 
-    /** heraut://pair?server=…&code=… (button of the web settings). */
+    /**
+     * heraut://pair?server=…&code=… (button of the web settings). Any page
+     * or app can open such a link: the pairing waits for the user to
+     * confirm the server, shown by its host, and only https is accepted.
+     * Paired already: the fields are filled, nothing more.
+     */
     private fun handleLink(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme != "heraut" || uri.host != "pair") return
-        uri.getQueryParameter("server")?.let { server.setText(it) }
-        uri.getQueryParameter("code")?.let { code.setText(it) }
-        if (!prefs.paired) pair()
+        val linkServer = uri.getQueryParameter("server") ?: return
+        val linkCode = uri.getQueryParameter("code") ?: return
+        val target = Uri.parse(Api.normalizeServer(linkServer))
+        val host = target.host
+        if (target.scheme != "https" || host.isNullOrEmpty()) return
+        if (prefs.paired) {
+            server.setText(linkServer)
+            code.setText(linkCode)
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pair_confirm_title)
+            .setMessage(getString(R.string.pair_confirm_message, host))
+            .setNegativeButton(R.string.pair_confirm_cancel, null)
+            .setPositiveButton(R.string.pair_confirm_ok) { _, _ ->
+                server.setText(linkServer)
+                code.setText(linkCode)
+                pair()
+            }
+            .show()
     }
 
     private fun askNotificationPermission() {
