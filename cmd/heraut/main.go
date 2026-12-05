@@ -96,6 +96,7 @@ func serve() int {
 
 	fetcher, err := media.New(st, logger, media.Options{
 		Dir: filepath.Join(cfg.DataDir, "blobs"), Allowed: cfg.ImageAllowedNets,
+		MaxTotal: cfg.MediaMaxSize,
 	})
 	if err != nil {
 		logger.Error("image cache", "error", err)

@@ -21,6 +21,8 @@ import (
 const (
 	defaultListen  = ":8080"
 	defaultDataDir = "/data"
+	// DefaultMediaMaxSize bounds the downloaded images on disk.
+	DefaultMediaMaxSize = 2 << 30
 )
 
 // Config is the validated runtime configuration.
@@ -41,6 +43,10 @@ type Config struct {
 	// though they are private (a LAN with internal services). By default
 	// only public addresses are contacted (HERAUT_IMAGE_ALLOWED_NETS).
 	ImageAllowedNets []netip.Prefix
+	// MediaMaxSize bounds the disk space of the downloaded images, in
+	// bytes; past it, new images are not downloaded (shown unavailable).
+	// 0: no bound (HERAUT_MEDIA_MAX_SIZE, 2 GiB by default).
+	MediaMaxSize int64
 	// VAPIDContact is the "sub" of the VAPID JWT, seen by push services
 	// (Google, Mozilla): a neutral mailto: or https: URL, not a personal
 	// address (HERAUT_VAPID_CONTACT).
@@ -110,6 +116,15 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, fmt.Errorf("HERAUT_IMAGE_ALLOWED_NETS: %w", err))
 	}
 	cfg.ImageAllowedNets = imageNets
+
+	cfg.MediaMaxSize = DefaultMediaMaxSize
+	if raw := getenv("HERAUT_MEDIA_MAX_SIZE"); raw != "" {
+		n, err := parseSize(raw)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("HERAUT_MEDIA_MAX_SIZE: %w", err))
+		}
+		cfg.MediaMaxSize = n
+	}
 
 	hosts, err := parseHosts(getenv("HERAUT_ACTION_HOSTS"))
 	if err != nil {
@@ -312,6 +327,25 @@ func HealthcheckURL(listen string) (string, error) {
 		host = "127.0.0.1"
 	}
 	return "http://" + net.JoinHostPort(host, port) + "/healthz", nil
+}
+
+// parseSize reads a size in bytes, with an optional binary unit: "500M",
+// "2G", "2GiB", "1048576". 0 is allowed.
+func parseSize(raw string) (int64, error) {
+	s := strings.ToUpper(strings.TrimSpace(raw))
+	s = strings.TrimSuffix(strings.TrimSuffix(s, "B"), "I")
+	shift := 0
+	if s != "" {
+		if i := strings.IndexByte("KMGT", s[len(s)-1]); i >= 0 {
+			shift = 10 * (i + 1)
+			s = strings.TrimSpace(s[:len(s)-1])
+		}
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n < 0 || n > (1<<62)>>shift {
+		return 0, fmt.Errorf("%q is not a size (a number of bytes, or with K, M, G or T)", raw)
+	}
+	return n << shift, nil
 }
 
 func valueOr(v, fallback string) string {

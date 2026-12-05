@@ -33,6 +33,8 @@ Environment=HERAUT_LOG_LEVEL=info
 # Images of messages are downloaded from public addresses only. Networks
 # listed here are allowed too (e.g. a LAN whose services send their icons).
 #Environment=HERAUT_IMAGE_ALLOWED_NETS=192.168.1.0/24
+# Disk space for those images (2G by default; past it, new ones show as unavailable).
+#Environment=HERAUT_MEDIA_MAX_SIZE=2G
 # Contact given to push services (Google, Mozilla) in the VAPID signature.
 # Keep it neutral; the default names no one (mailto:push@heraut.invalid).
 #Environment=HERAUT_VAPID_CONTACT=mailto:push@example.org

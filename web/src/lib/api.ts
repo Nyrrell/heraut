@@ -227,6 +227,8 @@ export function errorText(e: unknown): string {
       case "image_status":
         // The server says "the site answered 404".
         return t("error.image.status", { status: e.message.replace("the site answered", t("error.image.answered")) });
+      case "image_storage_full":
+        return t("error.image.storageFull");
       case "image_bad_url":
         return t("error.image.badUrl");
       case "image_unreachable":

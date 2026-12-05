@@ -134,6 +134,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé (une mauvaise valeur est refusée, et le `sub` reçu est écrit dans les logs) |
 | `HERAUT_OIDC_NAME` | — | Nom du fournisseur sur le bouton de connexion (« Se connecter avec Authelia ») ; absent : « Se connecter » |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Réseaux privés autorisés pour télécharger les images |
+| `HERAUT_MEDIA_MAX_SIZE` | `2G` | Espace disque des images téléchargées (`500M`, `10G`… ; `0` : sans limite) ; au-delà, les nouvelles images sont indisponibles |
 | `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](docs/sending-messages.fr.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
 | `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec, le nom par défaut d'un nouveau navigateur. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |

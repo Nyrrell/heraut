@@ -309,7 +309,10 @@ appareils ne contactent jamais le site d'origine.
   réseau local, l'administrateur doit l'autoriser
   (`HERAUT_IMAGE_ALLOWED_NETS`).
 - Une image impossible à télécharger n'empêche pas le message : elle est
-  remplacée par la mention « image indisponible ».
+  remplacée par la mention « image indisponible ». De même pour toute
+  nouvelle image quand les images stockées atteignent la limite du serveur
+  (`HERAUT_MEDIA_MAX_SIZE`, 2 Go par défaut) ; la place revient quand
+  d'anciens messages sont supprimés.
 - Un avatar donné par un nom d'icône (`mdi-…`, `si-…`, `sh-…`) est
   téléchargé depuis jsDelivr, une fois, et gardé par le serveur.
 

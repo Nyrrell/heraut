@@ -49,7 +49,12 @@ var (
 	ErrNotImage    = errors.New("not a supported image")
 	ErrRedirects   = errors.New("too many redirects")
 	ErrUnavailable = errors.New("image unavailable")
+	ErrStorageFull = errors.New("image storage full (HERAUT_MEDIA_MAX_SIZE)")
 )
+
+// maxDownloads bounds the downloads running at once, across all messages:
+// each holds up to MaxSize bytes in memory.
+const maxDownloads = 4
 
 // Allowed image types, as detected from the content (never from the
 // sender's Content-Type alone).
@@ -74,15 +79,19 @@ type Options struct {
 	Allowed []netip.Prefix
 	MaxSize int64
 	Timeout time.Duration
+	// MaxTotal bounds the stored images, in bytes; 0: no bound.
+	MaxTotal int64
 }
 
 // Fetcher downloads images and stores them.
 type Fetcher struct {
-	store   *store.Store
-	log     *slog.Logger
-	dir     string
-	client  *http.Client
-	maxSize int64
+	store    *store.Store
+	log      *slog.Logger
+	dir      string
+	client   *http.Client
+	maxSize  int64
+	maxTotal int64
+	slots    chan struct{} // maxDownloads
 
 	mu    sync.Mutex
 	cache map[string]cached // URL → recent result
@@ -128,6 +137,7 @@ func New(st *store.Store, logger *slog.Logger, opts Options) (*Fetcher, error) {
 	}
 	return &Fetcher{
 		store: st, log: logger, dir: opts.Dir, client: client, maxSize: opts.MaxSize,
+		maxTotal: opts.MaxTotal, slots: make(chan struct{}, maxDownloads),
 		cache: map[string]cached{},
 	}, nil
 }
@@ -156,6 +166,15 @@ func (f *Fetcher) FilePath(sha string) string { return filepath.Join(f.dir, sha)
 func (f *Fetcher) Fetch(ctx context.Context, raw string) (string, error) {
 	if sha, ok := f.cached(ctx, raw); ok {
 		return sha, nil
+	}
+	if f.maxTotal > 0 {
+		used, err := f.store.BlobsSize(ctx)
+		if err != nil {
+			return "", err
+		}
+		if used >= f.maxTotal {
+			return "", fmt.Errorf("%w: %d bytes stored", ErrStorageFull, used)
+		}
 	}
 	data, declared, err := f.Download(ctx, raw, f.maxSize,
 		"image/png,image/jpeg,image/gif,image/webp,image/*;q=0.8")
@@ -190,8 +209,15 @@ func (e *StatusError) Unwrap() error { return ErrStatus }
 // Download fetches raw with the same guards as Fetch (public addresses
 // only, redirects, time) and returns at most max bytes of its body with
 // its declared media type. It stores nothing and checks no content type:
-// the caller does.
+// the caller does. At most maxDownloads run at once; the others wait,
+// within ctx.
 func (f *Fetcher) Download(ctx context.Context, raw string, max int64, accept string) ([]byte, string, error) {
+	select {
+	case f.slots <- struct{}{}:
+		defer func() { <-f.slots }()
+	case <-ctx.Done():
+		return nil, "", fmt.Errorf("%w: %v", ErrUnavailable, ctx.Err())
+	}
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrBadURL, err)
@@ -282,7 +308,8 @@ type Result struct {
 	Err error
 }
 
-// FetchAll downloads several URLs, 4 at a time; each URL is fetched once.
+// FetchAll downloads several URLs, each once, within the shared bound of
+// downloads (maxDownloads).
 func (f *Fetcher) FetchAll(ctx context.Context, urls []string) map[string]Result {
 	unique := make(map[string]bool, len(urls))
 	for _, u := range urls {
@@ -291,13 +318,10 @@ func (f *Fetcher) FetchAll(ctx context.Context, urls []string) map[string]Result
 	out := make(map[string]Result, len(unique))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, 4)
 	for u := range unique {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
 			sha, err := f.Fetch(ctx, u)
 			mu.Lock()
 			out[u] = Result{SHA: sha, Err: err}

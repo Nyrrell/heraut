@@ -654,6 +654,7 @@ export const en = {
   "error.image.answered": "the site answered",
   "error.image.badUrl": "This is not an http(s) address.",
   "error.image.unreachable": "Image unreachable: the server could not contact this site.",
+  "error.image.storageFull": "Image not saved: the image storage is full (HERAUT_MEDIA_MAX_SIZE).",
   "error.icon.unknown": "Icon not found: check its name on its family's site (mdi-, si-, sh-, dashboard-icons).",
   "error.icon.unavailable": "The server could not download the icon (jsDelivr unreachable). Try again later, or pick an emoji.",
   "error.push": "The notification service refused the sending: {error}",

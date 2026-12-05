@@ -632,6 +632,7 @@ export const fr: Record<Key, Message> = {
   "error.image.answered": "le site a répondu",
   "error.image.badUrl": "Ce n'est pas une adresse http(s).",
   "error.image.unreachable": "Image injoignable : le serveur n'a pas pu contacter ce site.",
+  "error.image.storageFull": "Image non enregistrée : le stockage des images est plein (HERAUT_MEDIA_MAX_SIZE).",
   "error.icon.unknown": "Icône introuvable : vérifie son nom sur le site de sa famille (mdi-, si-, sh-, dashboard-icons).",
   "error.icon.unavailable": "Le serveur n'a pas pu télécharger l'icône (jsDelivr injoignable). Réessaie plus tard, ou choisis un emoji.",
   "error.push": "Le service de notification a refusé l'envoi : {error}",

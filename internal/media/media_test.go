@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -16,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -269,5 +271,64 @@ func TestPurge(t *testing.T) {
 	}
 	if _, err := os.Stat(f.FilePath(sha)); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("orphan file kept: %v", err)
+	}
+}
+
+// TestFetchStorageFull: past MaxTotal, no new image is downloaded.
+func TestFetchStorageFull(t *testing.T) {
+	data := pngBytes(t)
+	hits := 0
+	srv := serve(t, "127.0.0.2", func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(append(data, byte(hits))) // a new content each time
+	})
+	f, st := newFetcher(t, "127.0.0.2/32")
+	f.maxTotal = int64(len(data)) + 1
+	ctx := context.Background()
+	if _, err := f.Fetch(ctx, srv.URL+"/a.png"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Fetch(ctx, srv.URL+"/b.png"); !errors.Is(err, ErrStorageFull) || hits != 1 {
+		t.Errorf("over the bound: %v, hits=%d", err, hits)
+	}
+	if used, err := st.BlobsSize(ctx); err != nil || used != int64(len(data))+1 {
+		t.Errorf("BlobsSize = %d, %v", used, err)
+	}
+}
+
+// TestDownloadsShared: the bound of downloads holds across FetchAll calls.
+func TestDownloadsShared(t *testing.T) {
+	data := pngBytes(t)
+	var mu sync.Mutex
+	running, peak := 0, 0
+	srv := serve(t, "127.0.0.2", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		running++
+		peak = max(peak, running)
+		mu.Unlock()
+		time.Sleep(20 * time.Millisecond)
+		mu.Lock()
+		running--
+		mu.Unlock()
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(data)
+	})
+	f, _ := newFetcher(t, "127.0.0.2/32")
+	var wg sync.WaitGroup
+	for m := range 5 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			var urls []string
+			for i := range 6 {
+				urls = append(urls, fmt.Sprintf("%s/%d/%d.png", srv.URL, m, i))
+			}
+			f.FetchAll(context.Background(), urls)
+		}()
+	}
+	wg.Wait()
+	if peak > maxDownloads {
+		t.Errorf("%d downloads at once, want %d at most", peak, maxDownloads)
 	}
 }

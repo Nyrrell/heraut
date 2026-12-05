@@ -39,6 +39,13 @@ func (s *Store) BlobByHash(ctx context.Context, sha string) (Blob, error) {
 	return b, err
 }
 
+// BlobsSize is the total size of the stored blobs, in bytes.
+func (s *Store) BlobsSize(ctx context.Context) (int64, error) {
+	var n int64
+	err := s.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(size), 0) FROM blobs").Scan(&n)
+	return n, err
+}
+
 // OrphanBlobs lists blobs that no message uses and that were added
 // before the given time.
 func (s *Store) OrphanBlobs(ctx context.Context, before time.Time) ([]string, error) {

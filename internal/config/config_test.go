@@ -39,6 +39,24 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Language != "en" {
 		t.Errorf("Language = %q, want en", cfg.Language)
 	}
+	if cfg.MediaMaxSize != 2<<30 {
+		t.Errorf("MediaMaxSize = %d, want 2 GiB", cfg.MediaMaxSize)
+	}
+}
+
+func TestParseSize(t *testing.T) {
+	for raw, want := range map[string]int64{
+		"0": 0, "1048576": 1 << 20, "500M": 500 << 20, "2G": 2 << 30, "2GiB": 2 << 30, "2 gb": 2 << 30, "1T": 1 << 40, "64k": 64 << 10,
+	} {
+		if got, err := parseSize(raw); err != nil || got != want {
+			t.Errorf("parseSize(%q) = %d, %v; want %d", raw, got, err, want)
+		}
+	}
+	for _, bad := range []string{"", "G", "-1", "2X", "1.5G", "99999999999T"} {
+		if _, err := parseSize(bad); err == nil {
+			t.Errorf("parseSize(%q) accepted", bad)
+		}
+	}
 }
 
 func TestLoadAllSettings(t *testing.T) {

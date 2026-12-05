@@ -39,6 +39,8 @@ func classify(err error) *imageRefusal {
 		return &imageRefusal{"svg", "SVG images are refused"}
 	case errors.Is(err, media.ErrNotImage):
 		return &imageRefusal{"not_image", "not a PNG, JPEG, GIF, WebP, BMP or ICO image"}
+	case errors.Is(err, media.ErrStorageFull):
+		return &imageRefusal{"storage_full", "the image storage is full (HERAUT_MEDIA_MAX_SIZE)"}
 	case errors.Is(err, media.ErrTooLarge):
 		return &imageRefusal{"too_large", "the image is larger than 5 MB"}
 	case errors.As(err, &status):

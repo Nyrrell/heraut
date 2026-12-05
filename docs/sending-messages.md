@@ -304,7 +304,9 @@ contact the original site.
 - Only public addresses are contacted. For images on a local network,
   the administrator must allow it (`HERAUT_IMAGE_ALLOWED_NETS`).
 - An image that cannot be downloaded does not stop the message: it is
-  replaced by "Image unavailable".
+  replaced by "Image unavailable". So is every new image once the stored
+  images reach the server's limit (`HERAUT_MEDIA_MAX_SIZE`, 2 GB by
+  default); space comes back as old messages are deleted.
 - An avatar given by an icon name (`mdi-…`, `si-…`, `sh-…`) is downloaded
   from jsDelivr, once, and kept by the server.
 

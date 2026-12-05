@@ -133,6 +133,7 @@ Everything goes through environment variables:
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | The `sub` of the only allowed account (a wrong value is refused, and the `sub` received is logged) |
 | `HERAUT_OIDC_NAME` | — | Name of the provider on the login button ("Log in with Authelia"); unset: "Log in" |
 | `HERAUT_IMAGE_ALLOWED_NETS` | — | Private networks allowed for downloading images |
+| `HERAUT_MEDIA_MAX_SIZE` | `2G` | Disk space for downloaded images (`500M`, `10G`…; `0`: no limit); past it, new images show as unavailable |
 | `HERAUT_ACTION_HOSTS` | — | Hosts the [buttons of messages](docs/sending-messages.md#buttons) may call (`ha.lan:8123,nas.lan`); empty: http buttons turned off |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact given to Web Push services |
 | `HERAUT_LANGUAGE` | `en` | Language of the texts Héraut stores itself (`en` or `fr`): a button's "Done: …", the reason of a failure, the default name of a new browser. The interface, login pages and notifications follow the language of each browser or phone |
