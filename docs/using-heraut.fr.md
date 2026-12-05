@@ -43,17 +43,13 @@ qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
 la ligne **Accueil**, en tête de la liste des salons, y mène (adresse
 `/accueil`) : ses badges comptent les erreurs (urgents compris) en rouge,
 les avertissements en jaune et les salons silencieux en bleu. Il se met à
-jour en direct. Quatre parties :
+jour en direct. Son en-tête répète ce résumé : erreurs, avertissements
+et messages non lus. Quatre parties :
 
 - **À traiter** : les messages que tu as mis de côté pour plus tard (voir
   les actions sur un message, dans [Lire les messages](#lire-les-messages)),
   le dernier mis en premier. Elle n'apparaît que si elle n'est pas vide.
   **Traité** retire un message de la liste.
-- **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
-  d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude
-  (« rien depuis 3 j · d'habitude chaque jour »). Un rapport de sauvegarde
-  qui s'arrête de venir se voit ici. **Ignorer** ne surveille plus ce salon
-  ou ce fil (voir [Le rythme d'un salon](#le-rythme-dun-salon)).
 - **Problèmes récents** : les messages urgents, d'erreur ou
   d'avertissement des dernières 24 heures, un par fil. Ceux dont le fil
   s'est rétabli depuis, ou marqués comme résolus, se replient en une
@@ -62,6 +58,11 @@ jour en direct. Quatre parties :
   résolu à la main : pour une alerte qui n'envoie jamais de retour à la
   normale.
   **Rouvrir** l'annule.
+- **Salons silencieux** : les salons, ou les [fils](#lire-les-messages)
+  d'un salon, qui n'ont rien envoyé depuis plus longtemps que d'habitude
+  (« rien depuis 3 j · d'habitude chaque jour »). Un rapport de sauvegarde
+  qui s'arrête de venir se voit ici. **Ignorer** ne surveille plus ce salon
+  ou ce fil (voir [Le rythme d'un salon](#le-rythme-dun-salon)).
 - **À lire** : les salons qui ont des non-lus (hors salons muets), avec
   leurs trois derniers messages, le plus récent de chaque fil. Un clic
   ouvre le message ; **Marquer comme lu** vide le salon sans l'ouvrir.

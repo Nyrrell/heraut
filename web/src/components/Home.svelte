@@ -45,6 +45,15 @@
     return dateFormat({ day: "numeric", month: "short" }).format(d);
   }
 
+  // The summary in the header: open errors and warnings, unread messages.
+  const errors = $derived(open.filter((p) => severity(p).level === "danger").length);
+  const warnings = $derived(open.filter((p) => severity(p).level === "warn").length);
+  const TONE_ICON = { error: "toneError", warning: "toneWarning", success: "toneSuccess", info: "toneInfo" } as const;
+  const LEVEL_ICON = { danger: "toneError", warn: "toneWarning" } as const;
+  function toneOf(m: Message): keyof typeof TONE_ICON | null {
+    return m.tone ?? (m.priority === "urgent" ? "error" : null);
+  }
+
   const today = $derived(dateFormat({ weekday: "long", day: "numeric", month: "long" }).format(new Date()));
 
   function messagePath(m: Message): string {
@@ -83,6 +92,13 @@
     </button>
     <h1>{t("sidebar.home")}</h1>
     <span class="date">{today}</span>
+    {#if data}
+      <p class="chips">
+        {#if errors > 0}<span class="pill danger">{t("summary.errors", { count: errors })}</span>{/if}
+        {#if warnings > 0}<span class="pill warn">{t("summary.warnings", { count: warnings })}</span>{/if}
+        {#if unreadTotal > 0}<span class="pill">{t("badge.unread", { count: unreadTotal })}</span>{/if}
+      </p>
+    {/if}
   </header>
 
   <div class="content">
@@ -95,14 +111,19 @@
           <ul class="card">
             {#each todo as m (m.id)}
               {@const ch = chan(m.channel_id)!}
+              {@const tone = toneOf(m)}
               <li class="row">
-                <span class="todo-icon" aria-hidden="true"><Icon name="bookmark" size={14} /></span>
+                <span class="lead todo" aria-hidden="true"><Icon name="bookmark" size={18} /></span>
                 <a class="main" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
                   <span class="title">{summary(m)}</span>
-                  <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(m.created_at)}</span>
+                  <span class="meta"
+                    ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(m.created_at)}{#if tone}{" · "}<span class="tone-{tone}"
+                        >{t(`tone.${tone}`)}</span
+                      >{/if}</span
+                  >
                 </a>
-                <button class="btn small ok-outline resolve" onclick={() => app.setTodo(m.id, false)} title={t("home.todo.done.title")}
-                  ><Icon name="check" size={14} />{t("home.todo.done")}</button
+                <button class="act ok" onclick={() => app.setTodo(m.id, false)} title={t("home.todo.done.title")} aria-label={t("home.todo.done")}
+                  ><Icon name="bookmarkOff" size={16} /><span class="act-label">{t("home.todo.done")}</span></button
                 >
               </li>
             {/each}
@@ -110,6 +131,65 @@
         </section>
       {/if}
       <div class="top">
+        <section>
+          <h2>{t("home.problems.title")} <span class="sub">24 h</span></h2>
+          {#if open.length === 0 && resolved.length === 0}
+            <p class="calm">{t("home.problems.none")}</p>
+          {:else}
+            <ul class="card">
+              {#if open.length === 0}<li class="row calm-row">{t("home.problems.none")}</li>{/if}
+              {#each open as p (p.message.id)}
+                {@const ch = chan(p.message.channel_id)!}
+                {@const sev = severity(p)}
+                <li class="row">
+                  <span class="lead {sev.level}" aria-hidden="true"><Icon name={LEVEL_ICON[sev.level]} size={18} /></span>
+                  <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
+                    <span class="title">{summary(p.message)}</span>
+                    <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
+                  </a>
+                  <button class="act ok" onclick={() => resolve(p.message.id, true)} title={t("home.resolve.title")} aria-label={t("home.resolve")}
+                    ><Icon name="check" size={16} /><span class="act-label">{t("home.resolve")}</span></button
+                  >
+                </li>
+              {/each}
+              {#if resolved.length > 0}
+                <li class="resolved-item">
+                  <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
+                    <span class="check" aria-hidden="true"><Icon name="check" size={16} /></span>
+                    {t("home.resolved.count", { count: resolved.length })}
+                    <span class="chevron" class:open={showResolved}><Icon name="chevron" size={14} /></span>
+                  </button>
+                  {#if showResolved}
+                    <ul class="resolved">
+                      {#each resolved as p (p.message.id)}
+                        {@const ch = chan(p.message.channel_id)!}
+                        <li class="row">
+                          <span class="lead ok" aria-hidden="true"><Icon name="toneSuccess" size={18} /></span>
+                          <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
+                            <span class="title">{summary(p.message)}</span>
+                            <span class="meta"
+                              ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {p.manual
+                                ? p.outage_ms != null
+                                  ? t("home.resolved.manualAfter", { duration: duration(p.outage_ms) })
+                                  : t("home.resolved.manual")
+                                : p.outage_ms != null
+                                  ? t("home.resolved.recovered", { duration: duration(p.outage_ms) })
+                                  : t("home.resolved.plain")}</span
+                            >
+                          </a>
+                          {#if p.manual}
+                            <button class="link-btn" onclick={() => resolve(p.message.id, false)}>{t("home.reopen")}</button>
+                          {/if}
+                        </li>
+                      {/each}
+                    </ul>
+                  {/if}
+                </li>
+              {/if}
+            </ul>
+          {/if}
+        </section>
+
         <section>
           <h2>{t("home.quiet.title")}</h2>
           {#if ignoreError}<p class="form-error" role="alert">{ignoreError}</p>{/if}
@@ -120,7 +200,7 @@
               {#each quiet as q (q.channel_id + "/" + (q.thread_key ?? ""))}
                 {@const ch = chan(q.channel_id)!}
                 <li class="row">
-                  <span class="dot quiet" aria-hidden="true"></span>
+                  <span class="lead quiet" aria-hidden="true"><Icon name="clock" size={18} /></span>
                   <a class="main" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="title">
                       <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}{#if q.thread_key}<span class="sep">›</span
@@ -137,62 +217,6 @@
                 </li>
               {/each}
             </ul>
-          {/if}
-        </section>
-
-        <section>
-          <h2>{t("home.problems.title")} <span class="sub">24 h</span></h2>
-          {#if open.length === 0}
-            <p class="calm">{t("home.problems.none")}</p>
-          {:else}
-            <ul class="card">
-              {#each open as p (p.message.id)}
-                {@const ch = chan(p.message.channel_id)!}
-                {@const sev = severity(p)}
-                <li class="row">
-                  <span class="dot {sev.level}" aria-hidden="true"></span>
-                  <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
-                    <span class="title">{summary(p.message)}</span>
-                    <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
-                  </a>
-                  <button class="btn small ok-outline resolve" onclick={() => resolve(p.message.id, true)} title={t("home.resolve.title")}
-                    ><Icon name="check" size={14} />{t("home.resolve")}</button
-                  >
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          {#if resolved.length > 0}
-            <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
-              <span class="check" aria-hidden="true"><Icon name="check" size={14} /></span>
-              {t("home.resolved.count", { count: resolved.length })}
-              <span class="chevron" class:open={showResolved}><Icon name="chevron" size={14} /></span>
-            </button>
-            {#if showResolved}
-              <ul class="card resolved">
-                {#each resolved as p (p.message.id)}
-                  {@const ch = chan(p.message.channel_id)!}
-                  <li class="row">
-                    <span class="dot ok" aria-hidden="true"></span>
-                    <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
-                      <span class="title">{summary(p.message)}</span>
-                      <span class="meta"
-                        ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {p.manual
-                          ? p.outage_ms != null
-                            ? t("home.resolved.manualAfter", { duration: duration(p.outage_ms) })
-                            : t("home.resolved.manual")
-                          : p.outage_ms != null
-                            ? t("home.resolved.recovered", { duration: duration(p.outage_ms) })
-                            : t("home.resolved.plain")}</span
-                      >
-                    </a>
-                    {#if p.manual}
-                      <button class="link-btn" onclick={() => resolve(p.message.id, false)}>{t("home.reopen")}</button>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {/if}
           {/if}
         </section>
       </div>
@@ -214,20 +238,26 @@
               <div class="card group">
                 <div class="group-head">
                   <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
-                    <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span><strong>{ch.name}</strong>
+                    <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}
                   </a>
-                  <span class="badge {ch.unread_level ?? ''}" aria-label={t("badge.unread", { count: ch.unread }) + levelLabel(ch.unread_level)}
-                    >{ch.unread}</span
+                  <span class="badge {ch.unread_level ?? ''}"
+                    ><span aria-hidden="true">{ch.unread}</span><span class="sr-only"
+                      >{t("badge.unread", { count: ch.unread }) + levelLabel(ch.unread_level)}</span
+                    ></span
                   >
                   <button class="link-btn right" onclick={() => readAll(ch)}>{t("sidebar.menu.markRead")}</button>
                 </div>
                 <ul>
                   {#each g.messages as m (m.id)}
+                    {@const tone = toneOf(m)}
                     <li>
                       <a class="msg" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
                         <time datetime={new Date(m.created_at).toISOString()}>{when(m.created_at)}</time>
+                        <span class="msg-tone {tone ?? ''}" role="img" aria-label={t(tone ? `tone.${tone}` : "tone.none")}
+                          >{#if tone}<Icon name={TONE_ICON[tone]} size={16} />{:else}<span class="dot"></span>{/if}</span
+                        >
                         <span class="title">{summary(m)}</span>
-                        {#if m.priority === "urgent"}<span class="pill danger">{t("common.urgent")}</span>{/if}
+                        {#if m.priority === "urgent"}<span class="pill danger small">{t("common.urgent")}</span>{/if}
                       </a>
                     </li>
                   {/each}
@@ -252,29 +282,39 @@
     flex-direction: column;
     height: 100%;
   }
+  /* Header: the page's name in large type, today, and the summary. */
   header {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    height: 48px;
-    padding: 0 1.5rem;
-    border-bottom: 1px solid var(--bg-deep);
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 22px 32px 18px;
+    border-bottom: 1px solid var(--border);
     flex: none;
   }
   h1 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 700;
     color: var(--text-strong);
   }
   .date {
     color: var(--text-muted);
-    font-size: 0.85rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 0 auto;
   }
   .back {
     display: none;
     place-items: center;
+    flex: none;
     width: 44px;
     height: 44px;
+    border-radius: 10px;
     color: var(--text);
   }
   .content {
@@ -282,37 +322,44 @@
     overflow-y: auto;
     /* Centred, 1400px wide at most; the padding does it so that the
        scrollbar stays at the edge of the window. */
-    padding: 1.5rem max(1.5rem, calc((100% - 1400px) / 2));
+    padding: 24px max(32px, calc((100% - 1400px) / 2)) 40px;
     display: flex;
     flex-direction: column;
-    gap: 1.75rem;
-    width: 100%;
-    box-sizing: border-box;
+    gap: 28px;
   }
   .top {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 28px;
     align-items: start;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
   }
   h2 {
     display: flex;
     align-items: baseline;
-    gap: 0.6rem;
-    margin: 0 0 0.75rem;
+    gap: 8px;
+    margin: 0;
     font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
     color: var(--text-strong);
   }
   .sub {
-    font-size: 0.85rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
     font-weight: 400;
     color: var(--text-muted);
   }
   .calm {
     margin: 0;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius);
-    background: var(--bg-side);
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-raised);
     color: var(--text-muted);
   }
   ul {
@@ -321,18 +368,43 @@
     padding: 0;
   }
   .card {
-    border-radius: var(--radius);
-    background: var(--bg-side);
+    border-radius: 12px;
+    background: var(--bg-raised);
     overflow: hidden;
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.65rem 1rem;
+    gap: 12px;
+    padding: 12px 16px;
   }
-  .row + .row {
-    border-top: 1px solid var(--separator);
+  .card > li + li,
+  .resolved > li {
+    border-top: 1px solid var(--border);
+  }
+  .calm-row {
+    color: var(--text-muted);
+  }
+  .lead {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+  }
+  .lead.todo {
+    color: var(--accent);
+  }
+  .lead.danger {
+    color: var(--tone-error);
+  }
+  .lead.warn {
+    color: var(--tone-warning);
+  }
+  .lead.quiet {
+    color: var(--info);
+  }
+  .lead.ok {
+    color: var(--tone-success);
   }
   .main {
     flex: 1;
@@ -347,6 +419,7 @@
   @media (hover: hover) {
     .main:hover .title {
       text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
   .title {
@@ -356,150 +429,138 @@
     white-space: nowrap;
   }
   .row .title {
-    font-weight: 600;
+    font-weight: 550;
   }
   .meta {
     color: var(--text-muted);
-    font-size: 0.8rem;
+  }
+  .tone-error {
+    color: var(--tone-error);
+    font-weight: 550;
+  }
+  .tone-warning {
+    color: var(--tone-warning);
+    font-weight: 550;
   }
   .sep {
-    margin: 0 0.35rem;
-    color: var(--text-faint);
+    margin: 0 6px;
+    color: var(--text-muted);
   }
   .ch-icon {
-    margin-right: 0.35rem;
+    margin-right: 6px;
   }
-  .todo-icon {
+  /* "Traité", "Marquer résolu": green outline, filled on hover. Icons
+     only on a phone. */
+  .act {
     flex: none;
-    display: grid;
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--ok);
+    border-radius: 8px;
+    color: var(--ok);
+    font-weight: 550;
+    transition:
+      background-color var(--dur-fast) ease-out,
+      color var(--dur-fast) ease-out;
   }
-  .dot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-  }
-  .dot.danger {
-    background: var(--tone-error);
-  }
-  .dot.warn {
-    background: var(--tone-warning);
-  }
-  .dot.quiet {
-    background: var(--info);
-  }
-  .dot.ok {
-    background: var(--tone-success);
+  .act:hover {
+    background: var(--ok);
+    color: var(--on-ok);
   }
   .link-btn {
     flex: none;
-    color: var(--text-muted);
-    font-size: 0.85rem;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--text);
+    font-weight: 550;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .link-btn:hover {
-    color: var(--text);
-    text-decoration: underline;
+    background: var(--bg-hover);
+  }
+  h2 .link-btn {
+    height: auto;
+    padding: 0;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+  }
+  h2 .link-btn:hover {
+    background: none;
   }
   .right {
     margin-left: auto;
   }
-  .resolve {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    align-self: center;
-  }
   .resolved-toggle {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-    padding: 0.4rem 0.5rem;
-    border-radius: 6px;
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 16px;
     color: var(--text-muted);
-    font-size: 0.85rem;
+    text-align: left;
   }
   .resolved-toggle:hover {
     background: var(--bg-hover);
     color: var(--text);
   }
   .check {
+    display: inline-flex;
     color: var(--tone-success);
   }
   .chevron {
     display: inline-flex;
     transform: rotate(-90deg);
-    transition: transform 150ms ease-out;
+    transition: transform var(--dur-mid) ease-out;
   }
   .chevron.open {
     transform: none;
   }
-  .resolved {
-    margin-top: 0.25rem;
-    opacity: 0.85;
+  .resolved .title {
+    font-weight: 400;
   }
+  /* To read: a card per channel, its latest unread messages under it. */
   .groups {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 1rem;
+    gap: 12px;
     align-items: start;
   }
   .group-head {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1rem;
-    border-bottom: 1px solid var(--separator);
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 8px 4px 16px;
+    border-bottom: 1px solid var(--border);
   }
   .group-head a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-strong);
+    font-weight: 550;
   }
-  .badge {
-    /* Odd: the 9 px digits get as much room above as below. */
-    --badge-h: 21px;
-    min-width: var(--badge-h);
-    padding: 0 0.35rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text-strong) 12%, transparent);
-    color: var(--text-strong);
+  .group-head .link-btn {
+    height: 28px;
     font-size: 0.75rem;
-    font-weight: 700;
-    line-height: var(--badge-h);
-    text-align: center;
-  }
-  /* An open problem among the unread messages: its tone, tinted as the
-     overview's chips. */
-  .badge.danger {
-    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
-    color: color-mix(in srgb, var(--tone-error) 45%, var(--text-strong));
-  }
-  .badge.warn {
-    background: color-mix(in srgb, var(--tone-warning) 16%, transparent);
-    color: color-mix(in srgb, var(--tone-warning) 55%, var(--text-strong));
-  }
-  /* Centre the digits, not the line: it leaves more room under them than
-     above, so they sat a bit low. */
-  @supports (text-box: trim-both cap alphabetic) {
-    .badge {
-      /* Drawn as one piece: the digits keep their place in the disc
-         wherever the badge falls between two pixels. */
-      will-change: transform;
-      line-height: 1;
-      text-box: trim-both cap alphabetic;
-      padding-block: calc((var(--badge-h) - 1cap) / 2);
-    }
   }
   .msg {
     display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding: 0.5rem 1rem;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 16px;
     color: inherit;
   }
   li + li .msg {
-    border-top: 1px solid var(--separator);
+    border-top: 1px solid var(--border);
   }
   .msg:hover {
     background: var(--bg-hover);
@@ -509,64 +570,112 @@
     flex: none;
     min-width: 4.5rem;
     white-space: nowrap;
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-size: 0.75rem;
+  }
+  .msg-tone {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    color: var(--text-muted);
+  }
+  .msg-tone.error {
+    color: var(--tone-error);
+  }
+  .msg-tone.warning {
+    color: var(--tone-warning);
+  }
+  .msg-tone.success {
+    color: var(--tone-success);
+  }
+  .msg-tone.info {
+    color: var(--tone-info);
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
   .msg .title {
     flex: 1;
     min-width: 0;
   }
-  .pill {
-    flex: none;
-    padding: 0 0.5rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 600;
-  }
-  .pill.danger {
-    background: color-mix(in srgb, var(--tone-error) 18%, transparent);
-    color: var(--tone-error);
+  .pill.small {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
   }
   .more {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 0.5rem 1rem;
-    border-top: 1px solid var(--separator);
-    font-size: 0.85rem;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 550;
   }
   .muted {
     color: var(--text-muted);
   }
   @media (max-width: 760px) {
+    /* A bar like the channel's; the summary on its own line under it. */
     header {
-      /* The back chevron and the title as in the other headers. */
-      gap: 0.5rem;
-      padding: 0 1rem 0 0.25rem;
+      gap: 2px 8px;
+      padding: 8px 12px 10px 4px;
+      background: var(--bg-side);
+      border-bottom: 0;
     }
     .back {
       display: grid;
     }
+    h1 {
+      font-size: 1rem;
+      line-height: 1.375rem;
+    }
     .date {
       margin-left: auto;
+      font-size: 0.75rem;
+    }
+    .chips {
+      flex-basis: 100%;
+      margin: 0 0 0 8px;
+    }
+    .chips:empty {
+      display: none;
     }
     .content {
-      padding: 1rem 0.75rem;
-      gap: 1.25rem;
+      padding: 16px 12px 24px;
+      gap: 22px;
     }
     .top {
       grid-template-columns: minmax(0, 1fr);
-      gap: 1.25rem;
+      gap: 22px;
     }
     .groups {
       grid-template-columns: minmax(0, 1fr);
     }
     .row {
       min-height: 44px;
+      padding: 8px 8px 8px 14px;
+    }
+    .act {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .act-label {
+      display: none;
+    }
+    .link-btn {
+      height: 44px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .chevron {
+    .chevron,
+    .act {
       transition: none;
     }
   }

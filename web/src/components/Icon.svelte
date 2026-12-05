@@ -15,6 +15,8 @@
     // Mark as unread: a speech bubble with a dot.
     unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     plus: "M12 5v14M5 12h14",
+    bookmarkOff: "m2 2 20 20M5 5v16l7-4 7 4v-2M9 3h8a2 2 0 0 1 2 2v9",
+    clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
     // The tones, on the rail of a channel.
     toneError: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15 9l-6 6M9 9l6 6",
     toneWarning: "M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",

@@ -736,34 +736,8 @@
     color: var(--text-muted);
   }
 
-  /* Counts: a tinted pill, its number in the tone's colour. */
-  .badge {
-    flex: none;
-    min-width: 22px;
-    padding: 0 7px;
-    border-radius: 6px;
-    background: var(--badge-bg);
-    color: var(--badge-text);
-    font-size: 0.6875rem;
-    line-height: 1.25rem;
-    font-weight: 550;
-    text-align: center;
-  }
   .badge + .badge {
     margin-left: -6px;
-  }
-  .badge.danger {
-    background: color-mix(in srgb, var(--tone-error) 14%, var(--bg-side));
-    color: var(--tone-error);
-  }
-  .badge.warn {
-    background: color-mix(in srgb, var(--tone-warning) 14%, var(--bg-side));
-    color: var(--tone-warning);
-  }
-  /* A channel gone quiet is news, not an alert: the info blue. */
-  .badge.quiet {
-    background: color-mix(in srgb, var(--info) 14%, var(--bg-side));
-    color: var(--info);
   }
 
   .channels {

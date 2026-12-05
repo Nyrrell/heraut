@@ -41,23 +41,25 @@ The home page sums up what needs attention. On a computer, it is what
 shows when Héraut opens, and the **Héraut** logo leads back to it;
 everywhere, the **Home** row, at the top of the channel list, leads to
 it (address `/accueil`): its badges count errors (urgent ones included)
-in red, warnings in yellow and quiet channels in blue. It updates live. Four parts:
+in red, warnings in yellow and quiet channels in blue. It updates live.
+Its header repeats the summary: errors, warnings and unread messages.
+Four parts:
 
 - **To do**: the messages you put aside for later (see the actions on a
   message, in [Reading messages](#reading-messages)), the latest put aside
   first. It shows only when it is not empty. **Done** removes a message
   from the list.
-- **Quiet channels**: the channels, or the [threads](#reading-messages)
-  of a channel, that have sent nothing for longer than usual ("nothing for
-  3 d · usually every day"). A backup report that stops coming shows
-  here. **Ignore** stops watching this channel or thread (see
-  [The rhythm of a channel](#the-rhythm-of-a-channel)).
 - **Recent problems**: the urgent, error or warning messages of the last
   24 hours, one per thread. Those whose thread has recovered since, or
   marked as resolved, fold into one line, "2 resolved incidents", which
   unfolds (with how long the outage lasted). **Mark resolved**, on an
   ongoing problem, marks it as resolved by hand: for an alert that never
   sends a recovery. **Reopen** undoes it.
+- **Quiet channels**: the channels, or the [threads](#reading-messages)
+  of a channel, that have sent nothing for longer than usual ("nothing for
+  3 d · usually every day"). A backup report that stops coming shows
+  here. **Ignore** stops watching this channel or thread (see
+  [The rhythm of a channel](#the-rhythm-of-a-channel)).
 - **To read**: the channels that have unread messages (muted channels
   aside), with their last three messages, the latest of each thread. A
   click opens the message; **Mark as read** empties the channel without
