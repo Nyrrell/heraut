@@ -50,7 +50,8 @@ Four parts:
   first. It shows only when it is not empty. **Done** removes a message
   from the list.
 - **Recent problems**: the urgent, error or warning messages of the last
-  24 hours, one per thread. Those whose thread has recovered since, or
+  24 hours, one per thread, the latest five first (**Show the N
+  others** shows the rest). Those whose thread has recovered since, or
   marked as resolved, fold into one line, "2 resolved incidents", which
   unfolds (with how long the outage lasted). **Mark resolved**, on an
   ongoing problem, marks it as resolved by hand: for an alert that never
@@ -261,6 +262,10 @@ These actions open the same forms as the Settings, in a window over the
 open channel. What is declared in a file cannot be deleted there: it has
 to be removed from the file.
 
+In the Settings, **New channel** and each channel of the list open its
+form on a screen of its own; on a phone, **Delete** is at the bottom of
+that form.
+
 A channel receives the messages of one or more tokens. Its settings:
 
 | Setting | Role |
@@ -268,7 +273,7 @@ A channel receives the messages of one or more tokens. Its settings:
 | Name | Shown in the sidebar |
 | Slug | Identifier in addresses and in the `channel` field of messages: lowercase letters, digits and dashes |
 | Icon | A line icon, a logo or an emoji (see below), `#` by default |
-| Colour | Colour of the line icon or of `#`, optional |
+| Colour | Colour of the line icon or of `#`, optional: one of the 14 of the palette, which has its version for the light theme, or a colour of your own (the pipette), the same in both themes, with a warning if it reads poorly on one of them |
 | Category | Group in the sidebar |
 | Default notifications | Mode of the channel on the devices that have not changed it (see [Notifications](#notifications)) |
 | Retention | Deletes the messages older than N days, or beyond the N latest. Empty: everything is kept |
@@ -281,9 +286,10 @@ can sit anywhere among the categories: at the top, between two, or at the
 bottom. The order of channels and categories is set in the sidebar, by
 dragging them.
 
-The **Icon** field opens a grid of common icons. The field below it also
-accepts any name of these families, written as in Homepage, with a
-preview before choosing:
+The **Icon** field (**Choose an icon** in a channel's form) opens a grid
+of common icons, with a field above it. What is typed there narrows the
+grid; it also accepts any name of these families, written as in
+Homepage, with a preview before choosing:
 
 | Family | Example | Result |
 |---|---|---|

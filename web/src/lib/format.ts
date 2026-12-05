@@ -88,6 +88,34 @@ export function cssColor(c: number | null | undefined, fallback = "var(--accent)
   return "#" + c.toString(16).padStart(6, "0");
 }
 
+// The colours offered for a channel: its stored value (the dark theme's)
+// and the version for the light theme. Red, amber, green and blue are the
+// tones'.
+export const PALETTE = [
+  { name: "red", dark: 0xff9aa0, light: 0xb42a35 },
+  { name: "orange", dark: 0xffad75, light: 0xad4a0c },
+  { name: "amber", dark: 0xf2c45a, light: 0x8a5d00 },
+  { name: "lime", dark: 0xc4dc6a, light: 0x5f7a12 },
+  { name: "green", dark: 0x62d394, light: 0x1d7f47 },
+  { name: "emerald", dark: 0x4fd6b8, light: 0x00806a },
+  { name: "cyan", dark: 0x5fd0d8, light: 0x0f7c85 },
+  { name: "blue", dark: 0x8fb3ff, light: 0x2d5bc4 },
+  { name: "indigo", dark: 0xa9b0ff, light: 0x4d4fc4 },
+  { name: "violet", dark: 0xc7a6ff, light: 0x6b46c1 },
+  { name: "magenta", dark: 0xe591f0, light: 0x9a2fad },
+  { name: "pink", dark: 0xf49ac9, light: 0xb0337a },
+  { name: "sand", dark: 0xd8c3a0, light: 0x7a6440 },
+  { name: "slate", dark: 0xa3b1c6, light: 0x4f5d75 },
+] as const;
+
+// A channel's colour: a colour of the palette follows the theme, any
+// other is the same in both.
+export function channelColor(c: number | null | undefined, fallback = "var(--text-faint)"): string {
+  const p = PALETTE.find((p) => p.dark === c);
+  if (p) return `light-dark(${cssColor(p.light)}, ${cssColor(p.dark)})`;
+  return cssColor(c, fallback);
+}
+
 // Discord timestamp styles (<t:unix:style>).
 export type TimeStyle = "t" | "T" | "d" | "D" | "f" | "F" | "R";
 

@@ -51,7 +51,8 @@ et messages non lus. Quatre parties :
   le dernier mis en premier. Elle n'apparaît que si elle n'est pas vide.
   **Traité** retire un message de la liste.
 - **Problèmes récents** : les messages urgents, d'erreur ou
-  d'avertissement des dernières 24 heures, un par fil. Ceux dont le fil
+  d'avertissement des dernières 24 heures, un par fil, les cinq derniers
+  d'abord (**Voir les N autres** affiche le reste). Ceux dont le fil
   s'est rétabli depuis, ou marqués comme résolus, se replient en une
   ligne, « 2 incidents résolus », qui se déplie (avec la durée de la
   panne). **Marquer résolu**, sur un problème en cours, le marque comme
@@ -270,6 +271,10 @@ Ces actions ouvrent les mêmes formulaires que les Réglages, dans une
 fenêtre par-dessus le salon ouvert. Ce qui est déclaré dans un fichier ne
 s'y supprime pas : il faut le retirer du fichier.
 
+Dans les Réglages, **Nouveau salon** et chaque salon de la liste ouvrent
+son formulaire sur un écran à part ; sur téléphone, **Supprimer** est en
+bas de ce formulaire.
+
 Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 
 | Réglage | Rôle |
@@ -277,7 +282,7 @@ Un salon reçoit les messages d'un ou plusieurs tokens. Ses réglages :
 | Nom | Affiché dans la barre latérale |
 | Slug | Identifiant dans les adresses et le champ `channel` des messages : minuscules, chiffres et tirets |
 | Icône | Une icône au trait, un logo ou un emoji (voir plus bas), `#` par défaut |
-| Couleur | Couleur de l'icône au trait ou de `#`, facultative |
+| Couleur | Couleur de l'icône au trait ou de `#`, facultative : une des 14 de la palette, qui a sa version pour le thème clair, ou une couleur à soi (la pipette), la même dans les deux thèmes, avec un avertissement si elle se lit mal sur l'un d'eux |
 | Catégorie | Groupe de la barre latérale |
 | Notifications par défaut | Mode du salon sur les appareils qui ne l'ont pas changé (voir [Notifications](#notifications)) |
 | Rétention | Supprime les messages plus vieux que N jours, ou au-delà des N plus récents. Vide : tout est gardé |
@@ -290,9 +295,10 @@ salons. Un salon sans catégorie se range librement parmi les catégories :
 en tête, entre deux, ou en bas. L'ordre des salons et des catégories se
 règle dans la barre latérale, en les faisant glisser.
 
-Le champ **Icône** ouvre une grille d'icônes courantes. Le champ en
-dessous accepte aussi n'importe quel nom de ces familles, écrit comme dans
-Homepage, avec un aperçu avant de choisir :
+Le champ **Icône** (**Choisir une icône** dans le formulaire d'un salon)
+ouvre une grille d'icônes courantes, avec un champ au-dessus. Ce qu'on y
+tape filtre la grille ; il accepte aussi n'importe quel nom de ces
+familles, écrit comme dans Homepage, avec un aperçu avant de choisir :
 
 | Famille | Exemple | Rendu |
 |---|---|---|

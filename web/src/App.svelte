@@ -16,7 +16,7 @@
   import Home from "./components/Home.svelte";
   import { swipe } from "./lib/swipe";
   import { channelPath, parseRoute } from "./lib/router";
-  import { cssColor } from "./lib/format";
+  import { channelColor } from "./lib/format";
   import { t } from "./lib/i18n.svelte";
 
   // How to log in. With a password set, its form comes first and OIDC
@@ -172,7 +172,7 @@
         <!-- Swiping from the list: the channel it goes back to. -->
         <div class="peek-pane">
           <div class="peek-head">
-            <span style:color={cssColor(lastChannel.color, "var(--text-faint)")}><IconGlyph icon={lastChannel.icon} fallback="#" /></span>
+            <span style:color={channelColor(lastChannel.color)}><IconGlyph icon={lastChannel.icon} fallback="#" /></span>
             {lastChannel.name}
           </div>
           <div class="peek-list">

@@ -3,7 +3,7 @@
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
   import { t } from "../lib/i18n.svelte";
-  import { cssColor } from "../lib/format";
+  import { channelColor } from "../lib/format";
   import { channelPath, HOME_PATH, SETTINGS_PATH } from "../lib/router";
   import { home } from "../lib/home.svelte";
   import { severity } from "../lib/home";
@@ -522,7 +522,7 @@
             ontouchstart={(e) => onTouchStart(e, { ch })}
             oncontextmenu={(e) => openMenu(e, channelMenu(ch), ch.name)}
           >
-            <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
+            <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
             <span class="name">{ch.name}</span>
             <!-- The same icons as a thread's modes. -->
             {#if mode === "silent"}<span class="mode" title={t("sidebar.mode.silent")}><Icon name="bellMinus" size={14} /></span>{/if}
@@ -548,7 +548,7 @@
   {#if drag}
     <div class="ghost" class:cat={!!drag.cat} style:left="{drag.x + 12}px" style:top="{drag.y - 16}px" aria-hidden="true">
       {#if drag.ch}
-        <span class="icon" style:color={cssColor(drag.ch.color, "var(--text-faint)")}><IconGlyph icon={drag.ch.icon} fallback="#" /></span>
+        <span class="icon" style:color={channelColor(drag.ch.color)}><IconGlyph icon={drag.ch.icon} fallback="#" /></span>
         {drag.ch.name}
       {:else}
         {#if drag.cat.icon}<span class="icon"><IconGlyph icon={drag.cat.icon} /></span>{/if}

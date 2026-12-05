@@ -15,6 +15,9 @@
     // Mark as unread: a speech bubble with a dot.
     unread: "M13 4H5a2 2 0 0 0-2 2v13l4-4h11a2 2 0 0 0 2-2v-3M19 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
     plus: "M12 5v14M5 12h14",
+    // A channel's colour: none, or one of its own.
+    ban: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8",
+    pipette: "m2 22 1-1h3l9-9M3 21v-3l9-9M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4",
     // The sections of the settings.
     hash: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18",
     key: "M7.5 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM11.4 12.1 21 2.5M15.5 8.5l3 3M18 6l2.5 2.5",

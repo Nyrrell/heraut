@@ -8,7 +8,7 @@
   import { channelById } from "../lib/model";
   import { messageURL } from "../lib/notify";
   import { threadPath } from "../lib/router";
-  import { cssColor, fullDate, shortDate } from "../lib/format";
+  import { channelColor, fullDate, shortDate } from "../lib/format";
   import {
     stripMarkdown,
     PERIODS,
@@ -220,7 +220,7 @@
         <li>
           <button class="hit" class:tone={!!m.tone} data-tone={m.tone} onclick={() => open(m)}>
             <span class="meta">
-              {#if ch}<span class="ch" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name}{/if}
+              {#if ch}<span class="ch" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name}{/if}
               {#if m.author_name}· {m.author_name}{/if}
               · <time title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
               {#if m.priority === "urgent"}<span class="tag bad">{t("severity.urgent")}</span>{/if}

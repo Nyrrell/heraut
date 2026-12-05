@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cssColor, dayLabel, discordTime, duration, relativeTime, shortDate } from "./format";
+import { channelColor, cssColor, dayLabel, discordTime, duration, relativeTime, shortDate } from "./format";
 import { i18n } from "./i18n.svelte";
 import { channelPath, parseRoute, settingsPath, threadPath } from "./router";
 
@@ -27,12 +27,15 @@ describe("format", () => {
     expect(cssColor(0x0000ff)).toBe("#0000ff");
     expect(cssColor(null, "x")).toBe("x");
     expect(cssColor(0x1000000, "x")).toBe("x");
+    expect(channelColor(0xff9aa0)).toBe("light-dark(#b42a35, #ff9aa0)");
+    expect(channelColor(0x123456)).toBe("#123456");
+    expect(channelColor(null)).toBe("var(--text-faint)");
   });
 });
 
 describe("router", () => {
   it("parses channel routes", () => {
-    const none = { channel: null, message: null, thread: null, settings: null, settingsRoot: false, home: false };
+    const none = { channel: null, message: null, thread: null, settings: null, settingsRoot: false, settingsItem: null, home: false };
     expect(parseRoute("/")).toEqual(none);
     expect(parseRoute("/accueil")).toEqual({ ...none, home: true });
     expect(parseRoute("/c/backups")).toEqual({ ...none, channel: "backups" });
@@ -44,6 +47,9 @@ describe("router", () => {
     expect(parseRoute("/c/Bad_Slug")).toEqual(none);
     expect(parseRoute("/settings")).toEqual({ ...none, settings: "channels", settingsRoot: true });
     expect(parseRoute("/settings/channels")).toEqual({ ...none, settings: "channels" });
+    expect(parseRoute("/settings/channels/backups")).toEqual({ ...none, settings: "channels", settingsItem: "backups" });
+    expect(parseRoute("/settings/channels/_new/")).toEqual({ ...none, settings: "channels", settingsItem: "_new" });
+    expect(parseRoute("/settings/tokens/x")).toEqual(none);
     expect(parseRoute("/settings/tokens/")).toEqual({ ...none, settings: "tokens" });
     expect(threadPath("infra", 12)).toBe("/c/infra/t/12");
     expect(parseRoute("/settings/inconnu")).toEqual(none);

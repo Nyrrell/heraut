@@ -8,7 +8,9 @@
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { nextPosition } from "../lib/model";
-  import { cssColor } from "../lib/format";
+  import { channelColor } from "../lib/format";
+  import { channelFormPath, NEW_CHANNEL, settingsPath } from "../lib/router";
+  import Icon from "../components/Icon.svelte";
   import { channelFields, emptyChannel, modeLabel, retentionLabel, sortByPosition } from "../lib/settings";
   import type { ChannelFields, ChannelState } from "../lib/types";
   import ChannelForm from "./ChannelForm.svelte";
@@ -18,8 +20,15 @@
   const channels = $derived(sortByPosition(app.state.channels));
   const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? t("channels.noCategory");
 
-  // Which form is open: "new", a channel id, or none.
-  let editing = $state<"new" | number | null>(null);
+  // The form open, by the address: a channel's slug, or NEW_CHANNEL.
+  const item = $derived(app.route.settingsItem);
+  const editing = $derived(item && item !== NEW_CHANNEL ? channels.find((c) => c.slug === item) : undefined);
+  const toList = () => app.navigate(settingsPath("channels"));
+  function open(e: MouseEvent, slug: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.navigate(channelFormPath(slug));
+  }
   let deleting = $state<number | null>(null);
   let deletingCategory = $state<number | null>(null);
   let channelError = $state<string | null>(null);
@@ -27,7 +36,7 @@
   async function createChannel(f: ChannelFields): Promise<string | null> {
     try {
       await api.createChannel(f);
-      editing = null;
+      toList();
       return null;
     } catch (e) {
       return app.failed(e);
@@ -37,7 +46,7 @@
   async function updateChannel(id: number, f: ChannelFields): Promise<string | null> {
     try {
       await api.updateChannel(id, f);
-      editing = null;
+      toList();
       return null;
     } catch (e) {
       return app.failed(e);
@@ -48,7 +57,7 @@
     channelError = null;
     try {
       await api.deleteChannel(ch.id);
-      if (app.route.channel === ch.slug) app.go(null);
+      if (item) toList();
     } catch (e) {
       channelError = `« ${ch.name} » : ${app.failed(e)}`;
     }
@@ -107,76 +116,78 @@
   const next = $derived(nextPosition(app.state));
 </script>
 
-<section>
-  <div class="title-row">
-    <h2>{t("sidebar.channels")}</h2>
-    {#if editing !== "new"}
-      <button class="btn primary" onclick={() => (editing = "new")}>{t("sidebar.menu.newChannel")}</button>
-    {/if}
+{#if item === NEW_CHANNEL}
+  <div class="form-card">
+    <ChannelForm initial={emptyChannel(next)} {categories} creating save={createChannel} cancel={toList} />
   </div>
-
-  {#if editing === "new"}
-    <ChannelForm
-      initial={emptyChannel(next)}
-      {categories}
-      creating
-      save={createChannel}
-      cancel={() => (editing = null)}
-    />
+{:else if item}
+  {#if editing}
+    {@const ch = editing}
+    {#key ch.id}
+      <div class="form-card">
+      <ChannelForm
+        initial={channelFields(ch)}
+        {categories}
+        managed={ch.managed}
+        channelId={ch.id}
+        save={(f) => updateChannel(ch.id, f)}
+        cancel={toList}
+        remove={() => deleteChannel(ch)}
+      />
+      </div>
+    {/key}
+    {#if channelError}<p class="form-error" role="alert">{channelError}</p>{/if}
+  {:else}
+    <p class="hint-text">{t("app.noSuchChannel")}</p>
   {/if}
+{:else}
+<section>
+  <!-- On a computer, "Nouveau salon" is beside the page's title. -->
+  <a class="btn primary new" href={channelFormPath(NEW_CHANNEL)} onclick={(e) => open(e, NEW_CHANNEL)}>{t("sidebar.menu.newChannel")}</a>
   {#if channelError}<p class="form-error" role="alert">{channelError}</p>{/if}
 
   {#if channels.length === 0}
     <p class="hint-text">{t("channels.none")}</p>
-  {/if}
-  <ul class="list">
-    {#each channels as ch (ch.id)}
-      <li>
-        <div class="item">
-          <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
-          <div class="main">
-            <div class="name">
-              {ch.name} <span class="mono slug">{ch.slug}</span>
-              {#if ch.managed}<span
-                  class="tag"
-                  title={t("channels.fromFile")}
-                  >{t("channels.fileTag")}</span
-                >{/if}
+  {:else}
+    <ul class="list channels">
+      {#each channels as ch (ch.id)}
+        <li>
+          <div class="item">
+            <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
+            <a class="main" href={channelFormPath(ch.slug)} onclick={(e) => open(e, ch.slug)} aria-label={t("channelForm.edit", { name: ch.name })}>
+              <span class="name">
+                <span class="label">{ch.name}</span>
+                <span class="mono slug">{ch.slug}</span>
+                {#if ch.managed}<span class="tag" title={t("channels.fromFile")}>{t("channels.fileTag")}</span>{/if}
+              </span>
+              <span class="meta">
+                {categoryName(ch.category_id)} · {modeLabel(ch.default_mode)} · {t("channels.retention", {
+                  retention: retentionLabel(ch.retention_days, ch.retention_count),
+                })}
+              </span>
+            </a>
+            <span class="go"><Icon name="forward" size={18} /></span>
+            <div class="buttons">
+              <a class="btn small" href={channelFormPath(ch.slug)} onclick={(e) => open(e, ch.slug)}>{t("common.edit")}</a>
+              <!-- A channel declared in a file is deleted by removing it from the file. -->
+              {#if !ch.managed}
+                <ConfirmButton
+                  label={t("common.delete")}
+                  armed={deleting === ch.id}
+                  onarm={() => (deleting = ch.id)}
+                  ondisarm={() => (deleting = null)}
+                  onconfirm={() => deleteChannel(ch)}
+                />
+              {/if}
             </div>
-            <div class="meta">
-              {categoryName(ch.category_id)} · {modeLabel(ch.default_mode)} · {t("channels.retention", { retention: retentionLabel(ch.retention_days, ch.retention_count) })}
-            </div>
-          </div>
-          <div class="actions-row">
-            <button class="btn small" onclick={() => (editing = editing === ch.id ? null : ch.id)}>{t("common.edit")}</button>
-            <!-- A channel declared in a file is deleted by removing it from the file. -->
-            {#if !ch.managed}
-              <ConfirmButton
-                label={t("common.delete")}
-                armed={deleting === ch.id}
-                onarm={() => (deleting = ch.id)}
-                ondisarm={() => (deleting = null)}
-                onconfirm={() => deleteChannel(ch)}
-              />
-            {/if}
           </div>
           {#if deleting === ch.id}
-            <ConfirmText><p>{t("channels.deleteConfirm")}</p></ConfirmText>
+            <div class="confirm"><ConfirmText><p>{t("channels.deleteConfirm")}</p></ConfirmText></div>
           {/if}
-        </div>
-        {#if editing === ch.id}
-          <ChannelForm
-            initial={channelFields(ch)}
-            {categories}
-            managed={ch.managed}
-            channelId={ch.id}
-            save={(f) => updateChannel(ch.id, f)}
-            cancel={() => (editing = null)}
-          />
-        {/if}
-      </li>
-    {/each}
-  </ul>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </section>
 
 <section>
@@ -232,80 +243,153 @@
       </li>
     {/each}
   </ul>
-  <form class="item add" onsubmit={addCategory}>
+  <form class="add" onsubmit={addCategory}>
     <IconPicker bind:value={newIcon} fallback="" compact />
     <input class="grow" bind:value={newCategory} placeholder={t("sidebar.menu.newCategory")} maxlength="100" required />
     <button class="btn" type="submit">{t("common.add")}</button>
   </form>
 </section>
+{/if}
 
 <style>
-  section + section {
-    margin-top: 2rem;
-  }
-  .title-row {
+  section {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
+    flex-direction: column;
+    gap: 12px;
+  }
+  section + section {
+    margin-top: 32px;
+  }
+  .new {
+    display: none;
   }
   h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
     color: var(--text-strong);
   }
-  .title-row h2 {
+  .hint-text {
     margin: 0;
   }
+  .form-card {
+    padding: 4px 20px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-raised);
+  }
+  /* A card of rows. */
   .list {
     list-style: none;
-    margin: 0.5rem 0 0;
+    margin: 0;
     padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-raised);
+    overflow: hidden;
   }
-  .list li {
-    border-bottom: 1px solid var(--border);
-  }
-  .list li > :global(.panel) {
-    margin-bottom: 0.75rem;
+  .list > li + li {
+    border-top: 1px solid var(--border);
   }
   .item {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding: 0.6rem 0;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 12px 8px 16px;
   }
   .icon {
-    width: 1.5rem;
-    text-align: center;
-    font-weight: 700;
-    font-size: 1.1rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
   }
   .main {
     flex: 1;
-    min-width: 12rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+  }
+  .main:hover {
+    text-decoration: none;
+  }
+  .main:hover .label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .name {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-strong);
-    font-weight: 500;
+    font-weight: 550;
   }
   .slug {
-    margin-left: 0.35rem;
-    color: var(--text-faint);
+    flex: none;
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
   .meta {
-    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1rem;
     color: var(--text-muted);
+  }
+  .buttons {
+    flex: none;
+    display: flex;
+    gap: 6px;
+  }
+  .go {
+    display: none;
+    flex: none;
+    color: var(--text-muted);
+  }
+  .confirm {
+    padding: 0 16px 12px;
   }
   .grow {
     flex: 1;
     min-width: 10rem;
   }
   .add {
-    border: 0;
+    display: flex;
+    gap: 8px;
   }
   .cat-icon {
-    margin-right: 0.4rem;
+    margin-right: 6px;
+  }
+  .list form.item {
+    flex-wrap: wrap;
+  }
+  /* Phone: a row opens the channel's form; deleting is in there. */
+  @media (max-width: 760px) {
+    .new {
+      display: inline-flex;
+      height: 44px;
+    }
+    .channels .buttons {
+      display: none;
+    }
+    .channels .go {
+      display: grid;
+    }
+    .item {
+      min-height: 60px;
+      padding: 8px 12px;
+    }
+    .form-card {
+      padding: 0 14px 12px;
+    }
   }
 </style>

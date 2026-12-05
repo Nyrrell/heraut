@@ -5,7 +5,7 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
-  import { cssColor } from "../lib/format";
+  import { channelColor } from "../lib/format";
   import { deviceKindLabel, modeHint, modeLabel, MODES, sortByPosition } from "../lib/settings";
   import { t } from "../lib/i18n.svelte";
   import type { DeviceInfo, Mode } from "../lib/types";
@@ -99,7 +99,7 @@
           {@const own = settings[String(ch.id)]}
           <tr>
             <td>
-              <span class="icon" style:color={cssColor(ch.color, "var(--text-faint)")}><IconGlyph icon={ch.icon} fallback="#" /></span>
+              <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
               {ch.name}
             </td>
             <td>

@@ -3,7 +3,7 @@
   // On a phone, "/settings" lists the sections (SettingsNav), each opening
   // its own screen; on a computer the sections are in the left column.
   import { app } from "../lib/app.svelte";
-  import { SETTINGS_PATH, type SettingsTab } from "../lib/router";
+  import { channelFormPath, NEW_CHANNEL, SETTINGS_PATH, settingsPath, type SettingsTab } from "../lib/router";
   import { PHONE } from "../lib/swipe";
   import Icon from "../components/Icon.svelte";
   import SettingsNav from "./SettingsNav.svelte";
@@ -29,16 +29,46 @@
   // The list of sections: "/settings" on a phone.
   const menu = $derived(phone && app.route.settingsRoot);
 
+  // A channel's form, over the list of channels.
+  const item = $derived(app.route.settingsItem);
+  const itemName = $derived(app.state.channels.find((c) => c.slug === item)?.name ?? "");
+  const title = $derived(
+    menu
+      ? t("settings.title")
+      : item === NEW_CHANNEL
+        ? t("sidebar.menu.newChannel")
+        : item
+          ? t("channelForm.edit", { name: itemName })
+          : t(`settings.tab.${tab}`),
+  );
+
   function back() {
-    if (menu || !phone) app.go(null);
+    if (item) app.navigate(settingsPath(tab));
+    else if (menu || !phone) app.go(null);
     else app.navigate(SETTINGS_PATH);
+  }
+  function go(e: MouseEvent, path: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.navigate(path);
   }
 </script>
 
 <div class="settings" class:wide={tab === "preview"}>
   <header>
-    <button class="back" onclick={back} aria-label={menu ? t("settings.back") : t("settings.title")}><Icon name="back" size={22} /></button>
-    <h1>{menu ? t("settings.title") : t(`settings.tab.${tab}`)}</h1>
+    <button
+      class="back"
+      class:shown={!!item}
+      title={item ? t("channelForm.back") : undefined}
+      onclick={back}
+      aria-label={item ? t("channelForm.back") : menu ? t("settings.back") : t("settings.title")}><Icon name="back" size={22} /></button
+    >
+    <h1>{title}</h1>
+    {#if tab === "channels" && !item && !menu}
+      <a class="btn primary new" href={channelFormPath(NEW_CHANNEL)} onclick={(e) => go(e, channelFormPath(NEW_CHANNEL))}
+        >{t("sidebar.menu.newChannel")}</a
+      >
+    {/if}
   </header>
   {#if menu}
     <SettingsNav variant="list" />
@@ -86,8 +116,14 @@
     padding: 28px max(32px, calc((100% - var(--column)) / 2)) 0;
     flex: none;
   }
+  .new {
+    margin-left: auto;
+  }
   h1 {
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 1.75rem;
     line-height: 2.125rem;
     font-weight: 700;
@@ -100,6 +136,19 @@
     width: 44px;
     height: 44px;
     border-radius: 10px;
+    color: var(--text);
+  }
+  /* A channel's form, on a computer: back to the list, before its title. */
+  .back.shown {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    margin-left: -6px;
+    border-radius: 8px;
+    color: var(--text-muted);
+  }
+  .back.shown:hover {
+    background: var(--bg-hover);
     color: var(--text);
   }
   .content {
@@ -115,8 +164,16 @@
       padding: 0 4px;
       background: var(--bg-side);
     }
-    .back {
+    .back,
+    .back.shown {
       display: grid;
+      width: 44px;
+      height: 44px;
+      margin-left: 0;
+      color: var(--text);
+    }
+    .new {
+      display: none;
     }
     h1 {
       font-size: 1rem;

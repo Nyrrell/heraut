@@ -1,6 +1,11 @@
 <script lang="ts">
   // Create or edit a channel. save() returns an error sentence, or null.
   import IconPicker from "../components/IconPicker.svelte";
+  import Icon from "../components/Icon.svelte";
+  import Segmented from "../components/Segmented.svelte";
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
+  import { channelColor, PALETTE } from "../lib/format";
   import { hexColor, modeHint, modeLabel, MODES, optionalInt, parseHex, slugify, SLUG_PATTERN } from "../lib/settings";
   import type { Category, ChannelFields, Expectation, Mode } from "../lib/types";
   import { app } from "../lib/app.svelte";
@@ -19,6 +24,7 @@
     channelId,
     save,
     cancel,
+    remove,
   }: {
     initial: ChannelFields;
     categories: Category[];
@@ -30,6 +36,8 @@
     channelId?: number;
     save: (f: ChannelFields) => Promise<string | null>;
     cancel: () => void;
+    // Deleting the channel, from its form in the settings.
+    remove?: () => void;
   } = $props();
 
   // A copy: the form edits its own values until saved.
@@ -40,7 +48,10 @@
   // svelte-ignore state_referenced_locally
   let slugTouched = $state(!creating);
   let icon = $state(start.icon);
-  let hasColor = $state(start.color !== null);
+  // A colour of the palette (its stored value), none, or one of its own.
+  let colorChoice = $state<number | "none" | "custom">(
+    start.color === null ? "none" : PALETTE.some((p) => p.dark === start.color) ? start.color : "custom",
+  );
   let color = $state(hexColor(start.color));
   let categoryId = $state(start.category_id === null ? "" : String(start.category_id));
   let mode = $state<Mode>(start.default_mode);
@@ -50,6 +61,28 @@
   let busy = $state(false);
 
   const uid = Math.random().toString(36).slice(2, 8);
+  let deleting = $state(false);
+
+  // A colour of its own is the same in both themes: say where it reads
+  // poorly (under 3:1 against the channel list).
+  function luminance(c: number): number {
+    const ch = [c >> 16, (c >> 8) & 255, c & 255].map((v) => {
+      const x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+  function contrast(a: number, b: number): number {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  }
+  const lowContrast = $derived.by(() => {
+    const c = parseHex(color);
+    if (colorChoice !== "custom" || c === null) return null;
+    if (contrast(c, 0xedf1f6) < 3) return t("channelForm.color.lowLight");
+    if (contrast(c, 0x0b101b) < 3) return t("channelForm.color.lowDark");
+    return null;
+  });
 
   // The rhythm: learned ("auto"), declared, or never watched; and the
   // threads' own (set by "Ignorer" on the home page or by the file).
@@ -120,7 +153,7 @@
       name: name.trim(),
       slug,
       icon: icon.trim(),
-      color: hasColor ? parseHex(color) : null,
+      color: colorChoice === "none" ? null : colorChoice === "custom" ? parseHex(color) : colorChoice,
       category_id: categoryId === "" ? null : Number(categoryId),
       default_mode: mode,
       position: start.position, // set by dragging the channel in the sidebar
@@ -162,77 +195,128 @@
   }
 </script>
 
-<form class="panel channel-form" onsubmit={submit}>
-  <div class="grid">
-    <label class="field">
-      <span>{t("common.name")}</span>
-      <input bind:value={name} maxlength="100" required />
-    </label>
-    <label class="field">
-      <span>Slug</span>
-      <input class="mono" bind:value={slug} oninput={() => (slugTouched = true)} maxlength="64" required disabled={managed} />
-      {#if managed}
-        {@const [before, after] = tParts("channelForm.slug.fromFile", "command")}
-        <small>{before}<span class="mono">heraut admin apply</span>{after}</small>
-      {:else}
-        {@const [before, after] = tParts("channelForm.slug.hint", "params")}
-        <small>{before}<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>{after}</small>
-      {/if}
-    </label>
-    <div class="field">
-      <span>{t("common.icon")}</span>
-      <span><IconPicker bind:value={icon} /></span>
+<!-- Labels on the left when there is room, above their field otherwise
+     (a phone, the dialog of the sidebar). -->
+<form class="channel-form" onsubmit={submit}>
+  <div class="frow">
+    <label class="flabel" for="name-{uid}">{t("common.name")}</label>
+    <div class="fctl">
+      <input id="name-{uid}" bind:value={name} maxlength="100" required />
+    </div>
+  </div>
+  <div class="frow">
+    <label class="flabel" for="slug-{uid}">Slug</label>
+    <div class="fctl">
+      <input
+        id="slug-{uid}"
+        class="mono"
+        bind:value={slug}
+        oninput={() => (slugTouched = true)}
+        maxlength="64"
+        required
+        disabled={managed}
+        aria-describedby="slug-hint-{uid}"
+      />
+      <small id="slug-hint-{uid}">
+        {#if managed}
+          {@const [before, after] = tParts("channelForm.slug.fromFile", "command")}
+          {before}<span class="mono">heraut admin apply</span>{after}
+        {:else}
+          {@const [before, after] = tParts("channelForm.slug.hint", "params")}
+          {before}<span class="mono">?channel=</span>, <span class="mono">heraut::channel</span>{after}
+        {/if}
+      </small>
+    </div>
+  </div>
+  <div class="frow">
+    <span class="flabel" id="icon-{uid}">{t("common.icon")}</span>
+    <div class="fctl">
+      <IconPicker bind:value={icon} inline tint={colorChoice === "none" ? undefined : colorChoice === "custom" ? color : channelColor(colorChoice)} />
       <small>{t("channelForm.icon.hint")}</small>
     </div>
-    <div class="field">
-      <span>{t("channelForm.color")}</span>
-      <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={hasColor} /> {t("channelForm.color.custom")}</label>
-        {#if hasColor}<input type="color" bind:value={color} aria-label={t("channelForm.color")} />{/if}
+  </div>
+  <div class="frow">
+    <span class="flabel" id="color-{uid}">{t("channelForm.color")}</span>
+    <div class="fctl">
+      <div class="swatches" role="radiogroup" aria-labelledby="color-{uid}">
+        <label class="swatch none" class:on={colorChoice === "none"} title={t("channelForm.color.none")}>
+          <input class="sr-only" type="radio" name="color-{uid}" value="none" bind:group={colorChoice} aria-label={t("channelForm.color.none")} />
+          <Icon name="ban" size={16} />
+        </label>
+        {#each PALETTE as p (p.name)}
+          <label class="swatch" class:on={colorChoice === p.dark} title={t(`channelForm.color.${p.name}`)}>
+            <input class="sr-only" type="radio" name="color-{uid}" value={p.dark} bind:group={colorChoice} aria-label={t(`channelForm.color.${p.name}`)} />
+            <span class="disc" style:background={channelColor(p.dark)}></span>
+          </label>
+        {/each}
+        <label class="swatch custom" class:on={colorChoice === "custom"} title={t("channelForm.color.custom")}>
+          <input class="sr-only" type="radio" name="color-{uid}" value="custom" bind:group={colorChoice} aria-label={t("channelForm.color.custom")} />
+          {#if colorChoice === "custom"}<span class="disc" style:background={color}></span>{:else}<Icon name="pipette" size={15} />{/if}
+        </label>
       </div>
+      {#if colorChoice === "custom"}
+        <input class="custom-color" type="color" bind:value={color} aria-label={t("channelForm.color.custom")} />
+      {/if}
+      {#if lowContrast}<small class="warn-text">{lowContrast}</small>{/if}
+      <small>{t("channelForm.color.hint")}</small>
     </div>
-    <label class="field">
-      <span>{t("channelForm.category")}</span>
-      <select bind:value={categoryId}>
+  </div>
+  <div class="frow">
+    <label class="flabel" for="cat-{uid}">{t("channelForm.category")}</label>
+    <div class="fctl">
+      <select id="cat-{uid}" bind:value={categoryId}>
         <option value="">{t("channelForm.category.none")}</option>
         {#each categories as c (c.id)}<option value={String(c.id)}>{c.name}</option>{/each}
       </select>
-    </label>
-    <label class="field">
-      <span>{t("channelForm.mode")}</span>
-      <select bind:value={mode}>
-        {#each MODES as m (m)}<option value={m}>{modeLabel(m)}</option>{/each}
-      </select>
+    </div>
+  </div>
+  <div class="frow">
+    <span class="flabel" id="mode-{uid}">{t("channelForm.mode")}</span>
+    <div class="fctl">
+      <Segmented bind:value={mode} labelledby="mode-{uid}" options={MODES.map((m) => ({ value: m, label: modeLabel(m) }))} />
       <small>{t("channelForm.mode.hint", { hint: modeHint(mode) })}</small>
-    </label>
-    <div class="field">
-      <span>{t("channelForm.retention")}</span>
-      <div class="row">
-        <label class="inline" for="days-{uid}">
-          <input id="days-{uid}" type="number" min="1" step="1" bind:value={days} placeholder="∞" /> {t("channelForm.retention.days")}
+    </div>
+  </div>
+  <div class="frow">
+    <span class="flabel">{t("channelForm.retention")}</span>
+    <div class="fctl">
+      <div class="inputs">
+        <label class="inline">
+          <input type="number" min="1" step="1" bind:value={days} placeholder="∞" />
+          {t("channelForm.retention.days")}
         </label>
-        <label class="inline" for="count-{uid}">
-          <input id="count-{uid}" type="number" min="1" step="1" bind:value={count} placeholder="∞" /> {t("channelForm.retention.messages")}
+        <label class="inline">
+          <input type="number" min="1" step="1" bind:value={count} placeholder="∞" />
+          {t("channelForm.retention.messages")}
         </label>
       </div>
       <small>{t("channelForm.retention.hint")}</small>
     </div>
-    {#if rhythmLoaded}
-      <div class="field">
-        <span>{t("channelForm.quiet")}</span>
-        <div class="row">
-          <select bind:value={rhythmKind} aria-label={t("channelForm.quiet.label")}>
-            <option value="auto">{t("channelForm.quiet.auto")}</option>
-            <option value="every">{t("channelForm.quiet.every")}</option>
-            <option value="none">{t("channelForm.quiet.none")}</option>
-          </select>
-          {#if rhythmKind === "every"}
-            <input class="mono short" bind:value={every} placeholder="1d" aria-label={t("channelForm.quiet.interval")} />
-          {/if}
-          {#if rhythmKind !== "none"}
-            <label class="inline">{t("channelForm.quiet.grace")} <input class="mono short" bind:value={grace} placeholder="auto" /></label>
-          {/if}
-        </div>
+  </div>
+  {#if rhythmLoaded}
+    <div class="frow">
+      <span class="flabel" id="quiet-{uid}">{t("channelForm.quiet")}</span>
+      <div class="fctl">
+        <Segmented
+          bind:value={rhythmKind}
+          label={t("channelForm.quiet.label")}
+          options={[
+            { value: "auto", label: t("channelForm.quiet.auto") },
+            { value: "every", label: t("channelForm.quiet.every") },
+            { value: "none", label: t("channelForm.quiet.none") },
+          ]}
+        />
+        {#if rhythmKind !== "none"}
+          <div class="inputs">
+            {#if rhythmKind === "every"}
+              <label class="inline">
+                {t("channelForm.quiet.interval")}
+                <input class="mono" bind:value={every} placeholder="1d" />
+              </label>
+            {/if}
+            <label class="inline">{t("channelForm.quiet.grace")} <input class="mono" bind:value={grace} placeholder="auto" /></label>
+          </div>
+        {/if}
         <small>
           {#if rhythmKind === "none"}
             {t("channelForm.quiet.none.hint")}
@@ -243,12 +327,12 @@
           {/if}
         </small>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
   {#if threadRhythms.length > 0}
-    <div class="field">
-      <span>{t("channelForm.threadRhythms")}</span>
-      <ul class="threads">
+    <div class="frow">
+      <span class="flabel">{t("channelForm.threadRhythms")}</span>
+      <ul class="threads fctl">
         {#each threadRhythms as th (th.thread_key)}
           <li>
             <span class="mono">{th.thread_key}</span>
@@ -259,7 +343,7 @@
             >
             {#if th.last_at === undefined}<small class="muted">{t("channelForm.noMessage")}</small>{/if}
             {#if th.managed}<small class="muted">({t("channels.fileTag")})</small>{/if}
-            <button class="btn ghost small" type="button" onclick={() => forgetThread(th)}>{t("channelForm.quiet.auto")}</button>
+            <button class="btn small" type="button" onclick={() => forgetThread(th)}>{t("channelForm.quiet.auto")}</button>
           </li>
         {/each}
       </ul>
@@ -267,14 +351,14 @@
   {/if}
 
   {#if threadModes.length > 0}
-    <div class="field">
-      <span>{t("channelForm.threadModes")}</span>
-      <ul class="threads">
+    <div class="frow">
+      <span class="flabel">{t("channelForm.threadModes")}</span>
+      <ul class="threads fctl">
         {#each threadModes as th (th.key)}
           <li>
             <span class="mono">{th.key}</span>
             <span class="muted">{t("channelForm.threadModes.everywhere", { mode: threadModeInfo(th.mode).label.toLowerCase() })}</span>
-            <button class="btn ghost small" type="button" onclick={() => app.setThreadMode(th.cid, th.key, "")}
+            <button class="btn small" type="button" onclick={() => app.setThreadMode(th.cid, th.key, "")}
               >{t("channelForm.threadModes.reset")}</button
             >
           </li>
@@ -290,58 +374,172 @@
   {/if}
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
 
-  <div class="actions-row">
-    <button class="btn primary" type="submit" disabled={busy}>{creating ? t("channelForm.create") : t("common.save")}</button>
-    <button class="btn ghost" type="button" onclick={cancel}>{t("common.cancel")}</button>
+  <div class="frow">
+    <span></span>
+    <div class="buttons">
+      <button class="btn primary" type="submit" disabled={busy}>{creating ? t("channelForm.create") : t("common.save")}</button>
+      <button class="btn ghost" type="button" onclick={cancel}>{t("common.cancel")}</button>
+      <!-- A channel declared in a file is deleted by removing it from the file. -->
+      {#if remove && !managed}
+        <span class="end">
+          <ConfirmButton
+            label={t("common.delete")}
+            small={false}
+            armed={deleting}
+            onarm={() => (deleting = true)}
+            ondisarm={() => (deleting = false)}
+            onconfirm={remove}
+          />
+        </span>
+      {/if}
+    </div>
   </div>
+  {#if deleting}
+    <ConfirmText><p>{t("channels.deleteConfirm")}</p></ConfirmText>
+  {/if}
 </form>
 
 <style>
   .channel-form {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
   }
-  .grid {
+  .frow {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0.75rem 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px 0;
   }
-  .row {
+  .frow + .frow {
+    border-top: 1px solid var(--border);
+  }
+  .channel-form > :global(.form-warn),
+  .channel-form > :global(.form-error) {
+    margin: 4px 0 10px;
+  }
+  .flabel {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 550;
+    color: var(--text-strong);
+  }
+  .fctl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+  .fctl > input,
+  .fctl > select {
+    width: 100%;
+    max-width: 420px;
+  }
+  .fctl small {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--text-muted);
+  }
+  .fctl small.warn-text {
+    color: var(--warn-strong);
+  }
+  /* Room enough: the labels in a column on the left, level with the
+     fields' text. */
+  @container (min-width: 560px) {
+    .frow {
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 16px;
+    }
+    .flabel {
+      padding-top: 8px;
+    }
+  }
+  /* Two rows of eight: none, the fourteen colours, one's own. */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 28px);
+    gap: 8px;
+  }
+  .swatch {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    color: var(--text-muted);
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .swatch.on {
+    box-shadow:
+      0 0 0 2px var(--bg-raised),
+      0 0 0 4px var(--text-strong);
+  }
+  .swatch:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .swatch.none,
+  .swatch.custom {
+    border: 1px dashed var(--field-border);
+  }
+  .disc {
+    width: 100%;
+    height: 100%;
+  }
+  .swatch.custom .disc {
+    border-radius: 6px;
+  }
+  .custom-color {
+    grid-column: 1 / -1;
+  }
+  .inputs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 2rem;
+    gap: 8px 16px;
   }
   .inline {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.9rem;
+    gap: 8px;
+    color: var(--text-muted);
   }
-  .inline input,
-  .short {
-    width: 5.5rem;
+  .inline input {
+    width: 6rem;
   }
   .threads {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    align-items: stretch;
   }
   .threads li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
+    min-height: 36px;
   }
   .threads .btn {
     margin-left: auto;
   }
   .muted {
     color: var(--text-muted);
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .end {
+    margin-left: auto;
+  }
+  @media (max-width: 760px) {
+    .inline input {
+      width: 5rem;
+    }
   }
 </style>

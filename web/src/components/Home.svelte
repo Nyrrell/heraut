@@ -32,6 +32,12 @@
   );
   const unreadTotal = $derived(unread.reduce((n, g) => n + (chan(g.channel_id)?.unread ?? 0), 0));
   let showResolved = $state(false);
+  // The five latest problems; a line unfolds the others.
+  const FEW = 5;
+  let allProblems = $state(false);
+  const openShown = $derived(allProblems ? open : open.slice(0, FEW));
+  // The line's icon: the worst of the problems it hides.
+  const hiddenLevel = $derived(open.slice(FEW).some((p) => severity(p).level === "danger") ? "danger" : "warn");
 
   // A short time for the previews: 06:22, hier 22:16, 24 nov.
   function when(ms: number): string {
@@ -138,7 +144,7 @@
           {:else}
             <ul class="card">
               {#if open.length === 0}<li class="row calm-row">{t("home.problems.none")}</li>{/if}
-              {#each open as p (p.message.id)}
+              {#each openShown as p (p.message.id)}
                 {@const ch = chan(p.message.channel_id)!}
                 {@const sev = severity(p)}
                 <li class="row">
@@ -152,6 +158,16 @@
                   >
                 </li>
               {/each}
+              {#if open.length > FEW}
+                <li class="resolved-item">
+                  <!-- Built like the resolved incidents' line below. -->
+                  <button class="resolved-toggle" aria-expanded={allProblems} onclick={() => (allProblems = !allProblems)}>
+                    <span class="check {hiddenLevel}" aria-hidden="true"><Icon name={LEVEL_ICON[hiddenLevel]} size={16} /></span>
+                    {allProblems ? t("home.problems.less") : t("home.problems.more", { count: open.length - FEW })}
+                    <span class="chevron" class:open={allProblems}><Icon name="chevron" size={14} /></span>
+                  </button>
+                </li>
+              {/if}
               {#if resolved.length > 0}
                 <li class="resolved-item">
                   <button class="resolved-toggle" aria-expanded={showResolved} onclick={() => (showResolved = !showResolved)}>
@@ -512,6 +528,12 @@
   .check {
     display: inline-flex;
     color: var(--tone-success);
+  }
+  .check.danger {
+    color: var(--tone-error);
+  }
+  .check.warn {
+    color: var(--tone-warning);
   }
   .chevron {
     display: inline-flex;
