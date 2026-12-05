@@ -211,10 +211,13 @@ without momentum, it springs back. Code blocks and tables that scroll
 sideways keep their gesture.
 
 Without a network, Héraut shows the last known copy of the messages and
-catches up as soon as the server answers.
+catches up as soon as the server answers. While the server does not
+answer, an amber band at the top of the content says so; **Try again**
+reconnects without waiting for the next try.
 
 After a server update, a page already open (tab, app) keeps the old
-interface: a "New version of Héraut" banner then offers to **Reload**.
+interface: a "Héraut vX.Y.Z is available" banner then offers to
+**Reload**.
 The cross hides it until the next version.
 
 ## Searching

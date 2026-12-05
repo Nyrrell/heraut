@@ -2,7 +2,9 @@
   import { onDestroy, onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, threads } from "../lib/model";
-  import { dayHeading, sameDay } from "../lib/format";
+  import { channelColor, dayHeading, sameDay } from "../lib/format";
+  import IconGlyph from "./IconGlyph.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import type { ChannelState } from "../lib/types";
   import { t, tParts } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
@@ -354,7 +356,11 @@
           {/if}
         {/each}
         {#if cm.messages.length === 0}
-          <p class="hint">{t("channel.empty")}</p>
+          {@const [before, after] = tParts("channel.empty.hint", "slug")}
+          <EmptyState title={t("channel.empty")}>
+            {#snippet icon()}<span style:color={channelColor(channel.color)}><IconGlyph icon={channel.icon} fallback="#" /></span>{/snippet}
+            {#snippet hint()}{before}<code>{channel.slug}</code>{after}{/snippet}
+          </EmptyState>
         {/if}
         {#if cm.newer}
           <p class="hint">{t("channel.loadingNewer")}</p>

@@ -189,17 +189,29 @@ class App {
 
   #scheduleRetry(): void {
     if (this.#retry) return;
-    this.#retry = setTimeout(async () => {
-      this.#retry = null;
-      try {
-        // Catch up through the REST API, then reopen the stream.
-        await this.#catchUp();
-        this.#connect();
-      } catch (e) {
-        if (e instanceof Unauthorized) this.#fail(e);
-        else this.#scheduleRetry();
-      }
-    }, RETRY_MS);
+    this.#retry = setTimeout(() => void this.#tryAgain(), RETRY_MS);
+  }
+
+  async #tryAgain(): Promise<void> {
+    this.#retry = null;
+    try {
+      // Catch up through the REST API, then reopen the stream.
+      await this.#catchUp();
+      this.#connect();
+    } catch (e) {
+      if (e instanceof Unauthorized) this.#fail(e);
+      else this.#scheduleRetry();
+    }
+  }
+
+  // retryNow is Réessayer, offline: the next try, without waiting for it.
+  retryNow(): void {
+    if (this.link !== "offline") return;
+    if (this.#retry) clearTimeout(this.#retry);
+    this.link = "connecting";
+    void this.#tryAgain().then(() => {
+      if (this.link === "connecting" && !this.#source) this.link = "offline";
+    });
   }
 
   async #catchUp(): Promise<void> {

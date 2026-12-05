@@ -14,10 +14,11 @@
   import IconGlyph from "./components/IconGlyph.svelte";
   import MessageItem from "./components/MessageItem.svelte";
   import Home from "./components/Home.svelte";
+  import EmptyState from "./components/EmptyState.svelte";
   import { swipe } from "./lib/swipe";
-  import { channelPath, parseRoute } from "./lib/router";
+  import { channelPath, HOME_PATH, itemPath, NEW_ITEM, parseRoute } from "./lib/router";
   import { channelColor } from "./lib/format";
-  import { t } from "./lib/i18n.svelte";
+  import { t, tParts } from "./lib/i18n.svelte";
 
   // How to log in. With a password set, its form comes first and OIDC
   // second. The OIDC button names the identity provider when the server
@@ -105,12 +106,31 @@
           : "Héraut";
     document.title = unread > 0 ? `(${unread}) ${name}` : name;
   });
+  function go(e: MouseEvent, path: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    app.navigate(path);
+  }
 </script>
 
 <svelte:window onkeydown={onKey} />
 
+{#snippet logo(size: number)}
+  <!-- The pennant of web/icons, its H cut out. -->
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"
+    ><path
+      fill="var(--logo)"
+      fill-rule="evenodd"
+      d="M16 12H48V52L40 45 32 52 24 45 16 52ZM23.75 20.75H28.25V29.75H35.75V20.75H40.25V43.25H35.75V34.25H28.25V43.25H23.75Z"
+    /></svg
+  >
+{/snippet}
+
 {#if app.phase === "loading"}
-  <div class="center"><p class="muted">{t("common.loading")}</p></div>
+  <div class="center loading" role="status">
+    {@render logo(40)}
+    <p class="muted">{t("common.loading")}</p>
+  </div>
 {:else if app.phase === "login"}
   <div class="center">
     <div class="card">
@@ -152,6 +172,7 @@
     {#if app.route.settings}<SettingsNav />{/if}
     <Sidebar />
     <main
+      class:offline={app.link === "offline"}
       use:swipe={{
         dir: 1,
         enabled: () => (!!current || !!app.route.settings || app.route.home) && !app.route.thread,
@@ -160,6 +181,14 @@
         onEnd: () => (app.peek = false),
       }}
     >
+      <!-- Over the content, which stays readable under it. -->
+      {#if app.link === "offline"}
+        <div class="offline-bar" role="status">
+          <Icon name="toneWarning" size={16} />
+          <span>{t("app.offline.banner")}</span>
+          <button class="btn small" onclick={() => app.retryNow()}>{t("app.retry")}</button>
+        </div>
+      {/if}
       {#if app.route.settings}
         <Settings tab={app.route.settings} />
       {:else if current}
@@ -167,7 +196,13 @@
           <ChannelView channel={current} />
         {/key}
       {:else if app.route.channel}
-        <div class="center"><p class="muted">{t("app.noSuchChannel")}</p></div>
+        <div class="center">
+          <EmptyState title={t("app.noSuchChannel")}>
+            {#snippet icon()}<Icon name="hash" size={22} />{/snippet}
+            {#snippet hint()}{t("app.noSuchChannel.hint")}{/snippet}
+            {#snippet action()}<a class="btn" href={HOME_PATH} onclick={(e) => go(e, HOME_PATH)}>{t("app.backHome")}</a>{/snippet}
+          </EmptyState>
+        </div>
       {:else if app.peek && lastChannel}
         <!-- Swiping from the list: the channel it goes back to. -->
         <div class="peek-pane">
@@ -184,7 +219,15 @@
         <Home />
       {:else}
         <div class="center empty">
-          <p class="muted">{t("app.noChannel")}</p>
+          <EmptyState title={t("app.noChannel")}>
+            {#snippet icon()}<Icon name="hash" size={22} />{/snippet}
+            {#snippet hint()}{t("app.noChannel.hint")}{/snippet}
+            {#snippet action()}
+              <a class="btn primary" href={itemPath("channels", NEW_ITEM)} onclick={(e) => go(e, itemPath("channels", NEW_ITEM))}
+                ><Icon name="plus" size={16} />{t("sidebar.menu.newChannel")}</a
+              >
+            {/snippet}
+          </EmptyState>
         </div>
       {/if}
     </main>
@@ -194,46 +237,60 @@
   {/if}
   {#if app.updateAvailable}
     <div class="update" role="status">
-      {t("app.newVersion")}
+      <span class="update-icon"><Icon name="download" size={16} /></span>
+      <span>
+        {#if app.serverVersion}
+          {@const [before, after] = tParts("app.newVersion.named", "version")}{before}<strong>{app.serverVersion}</strong>{after}
+        {:else}{t("app.newVersion")}{/if}
+      </span>
       <button class="reload" onclick={() => location.reload()}>{t("common.reload")}</button>
       <button class="dismiss" onclick={() => (app.updateAvailable = false)} aria-label={t("app.later")} title={t("app.later")}
         ><Icon name="close" size={16} /></button
       >
     </div>
   {/if}
-  {#if app.cached}
-    <div class="cached" role="status">{t("app.cached")}</div>
-  {/if}
+
 {/if}
 
 <style>
+  /* A new server: a small panel at the bottom, until reloaded or put off. */
   .update {
     position: fixed;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     z-index: 50;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 10px;
     max-width: calc(100% - 32px);
-    padding: 6px 6px 6px 14px;
-    border-radius: var(--radius);
-    background: var(--bg-deep);
+    padding: 6px 6px 6px 12px;
+    border-radius: 12px;
+    background: var(--bg-over);
+    color: var(--text);
+    border: 1px solid var(--border-over);
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-over);
+  }
+  .update strong {
     color: var(--text-strong);
-    border: 1px solid var(--border);
-    font-size: 0.9rem;
-    white-space: nowrap;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+    font-weight: 600;
+  }
+  .update-icon {
+    display: grid;
+    place-items: center;
+    color: var(--ok);
   }
   .update button {
+    flex: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     font: inherit;
     cursor: pointer;
   }
   .reload {
-    padding: 4px 12px;
+    height: 30px;
+    padding: 0 12px;
     background: var(--accent);
     color: var(--accent-text);
     font-weight: 600;
@@ -249,18 +306,37 @@
   .dismiss:hover {
     color: var(--text-strong);
   }
-  .cached {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100% - 32px);
-    padding: 6px 12px;
-    border-radius: var(--radius);
-    background: var(--warn);
-    color: var(--on-warn);
-    font-size: 0.85rem;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  /* Offline: a band over the content, which stays readable under it. */
+  main.offline {
+    display: flex;
+    flex-direction: column;
+  }
+  main.offline > :global(:not(.offline-bar)) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .offline-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+    background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+    color: var(--warn-strong);
+    font-size: 0.8125rem;
+  }
+  .offline-bar span {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+  }
+  .loading {
+    gap: 12px;
+    align-content: center;
+  }
+  .loading p {
+    margin: 0;
   }
   /* The window never scrolls: each pane scrolls inside, so the sidebar
      stays in place. dvh: the visible height on phones (browser bars). */

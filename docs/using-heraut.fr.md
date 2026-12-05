@@ -217,10 +217,12 @@ relâché avant le tiers de la largeur, sans élan, il revient en place. Les
 blocs de code et tableaux qui défilent de côté gardent leur geste.
 
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
-remet à jour dès que le serveur répond.
+remet à jour dès que le serveur répond. Tant que le serveur ne répond
+pas, un bandeau ambre en haut du contenu le signale ; **Réessayer** tente
+de se reconnecter sans attendre le prochain essai.
 
 Après une mise à jour du serveur, une page déjà ouverte (onglet, app)
-garde l'ancienne interface : un bandeau « Nouvelle version d'Héraut »
+garde l'ancienne interface : un bandeau « Héraut vX.Y.Z est disponible »
 propose alors de **Recharger**. La croix le masque jusqu'à la version suivante.
 
 ## Rechercher

@@ -24,6 +24,7 @@
   import { t } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
   import FilterMenu from "./FilterMenu.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import MessageItem from "./MessageItem.svelte";
   import { PHONE } from "../lib/swipe";
   import { sortByPosition } from "../lib/settings";
@@ -336,7 +337,10 @@
       {:else if !toParams(form)}
         <p class="hint">{t("search.help")}</p>
       {:else if searched && results.length === 0 && !loading}
-        <p class="hint">{t("search.none")}</p>
+        <EmptyState title={t("search.none")}>
+          {#snippet icon()}<Icon name="search" size={20} />{/snippet}
+          {#snippet hint()}{t("search.none.hint")}{/snippet}
+        </EmptyState>
       {:else if searched}
         <div class="count">
           <span>{t("search.count", { count: results.length, more: more ? "+" : "" })}</span>

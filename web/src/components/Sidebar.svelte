@@ -4,7 +4,8 @@
   import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
   import { t } from "../lib/i18n.svelte";
   import { channelColor } from "../lib/format";
-  import { channelPath, HOME_PATH, SETTINGS_PATH } from "../lib/router";
+  import { channelPath, HOME_PATH, itemPath, NEW_ITEM, SETTINGS_PATH } from "../lib/router";
+  import EmptyState from "./EmptyState.svelte";
   import { home } from "../lib/home.svelte";
   import { severity } from "../lib/home";
   import { channelById } from "../lib/model";
@@ -543,6 +544,20 @@
     {#if drag?.ch}
       <div class="loose-end" class:drop-into={drop?.top && drop.end} data-drop-end>{t("sidebar.noCategory")}</div>
     {/if}
+    <!-- No channel yet: on a phone, the list is the screen. -->
+    {#if app.state.channels.length === 0}
+      <div class="no-channel">
+        <EmptyState title={t("app.noChannel")} compact>
+          {#snippet icon()}<Icon name="hash" size={20} />{/snippet}
+          {#snippet hint()}{t("app.noChannel.hint")}{/snippet}
+          {#snippet action()}
+            <a class="btn primary" href={itemPath("channels", NEW_ITEM)} onclick={(e) => goHome(e, itemPath("channels", NEW_ITEM))}
+              ><Icon name="plus" size={16} />{t("sidebar.menu.newChannel")}</a
+            >
+          {/snippet}
+        </EmptyState>
+      </div>
+    {/if}
   </div>
 
   {#if drag}
@@ -1044,6 +1059,14 @@
     }
     footer {
       padding-left: 24px;
+    }
+  }
+  .no-channel {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .no-channel {
+      display: block;
     }
   }
 </style>
