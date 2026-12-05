@@ -144,9 +144,24 @@ func New(st *store.Store, logger *slog.Logger, opts Options) (*Fetcher, error) {
 
 func checkURL(u *url.URL) error {
 	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		return fmt.Errorf("%w: %s", ErrBadURL, u.Redacted())
+		return fmt.Errorf("%w: %s", ErrBadURL, LogURL(u.String()))
 	}
 	return nil
+}
+
+// LogURL is how an image URL is written to the logs: its scheme and host
+// only. The path or query may carry a credential (a signed link, an API
+// key); "/…" says that there was more.
+func LogURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "(invalid URL)"
+	}
+	s := u.Scheme + "://" + u.Host
+	if (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		s += "/…"
+	}
+	return s
 }
 
 // Path is the client path of a blob.
@@ -234,6 +249,12 @@ func (f *Fetcher) Download(ctx context.Context, raw string, max int64, accept st
 	req.Header.Set("Accept", accept)
 	resp, err := f.client.Do(req)
 	if err != nil {
+		// The error repeats the URL (or a redirect's): logged, it would
+		// show its path and query.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			ue.URL = LogURL(ue.URL)
+		}
 		return nil, "", err
 	}
 	defer resp.Body.Close()

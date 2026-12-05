@@ -26,7 +26,7 @@ func (h *Handler) checkImage(ctx context.Context, url string) (string, *imageRef
 		return media.Path(sha), nil
 	}
 	refusal := classify(err)
-	h.log.Info("image refused", "url", url, "reason", refusal.reason, "error", err)
+	h.log.Info("image refused", "url", media.LogURL(url), "reason", refusal.reason, "error", err)
 	return "", refusal
 }
 

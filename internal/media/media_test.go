@@ -332,3 +332,27 @@ func TestDownloadsShared(t *testing.T) {
 		t.Errorf("%d downloads at once, want %d at most", peak, maxDownloads)
 	}
 }
+
+func TestLogURL(t *testing.T) {
+	for raw, want := range map[string]string{
+		"https://grafana.lan/render/d/x?apiKey=s3cret": "https://grafana.lan/…",
+		"https://cdn.example.org":                      "https://cdn.example.org",
+		"https://cdn.example.org/":                     "https://cdn.example.org",
+		"https://u:p@cdn.example.org/a.png":            "https://cdn.example.org/…",
+		"not a url":                                    "(invalid URL)",
+	} {
+		if got := LogURL(raw); got != want {
+			t.Errorf("LogURL(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+// TestDownloadErrorHidesPath: a failed download's error names the host,
+// not the path and query.
+func TestDownloadErrorHidesPath(t *testing.T) {
+	f, _ := newFetcher(t)
+	_, err := f.Fetch(context.Background(), "http://127.0.0.1:1/render?apiKey=s3cret")
+	if err == nil || strings.Contains(err.Error(), "s3cret") || strings.Contains(err.Error(), "render") {
+		t.Errorf("error = %v", err)
+	}
+}
