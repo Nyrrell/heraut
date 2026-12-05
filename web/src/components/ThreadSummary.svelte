@@ -42,15 +42,16 @@
 
 <style>
   /* In a card: a band along its bottom, in the thread's tone. Elsewhere: a
-     framed line of the same look. */
+     framed line of the same look, out to the message's padding, so that its
+     edges line up with the cards around it. */
   .thread {
     --c: var(--tone, var(--accent));
     display: flex;
     align-items: center;
     gap: 10px;
     min-height: 36px;
-    margin-top: 4px;
-    padding: 0 12px;
+    margin: 4px -16px 0;
+    padding: 0 16px;
     border: 1px solid color-mix(in srgb, var(--c) 25%, transparent);
     border-radius: 8px;
     background: color-mix(in srgb, var(--c) 8%, transparent);
@@ -105,6 +106,11 @@
   @container (max-width: 560px) {
     .since {
       display: none;
+    }
+    /* The message has no padding on the left there, 15px on the right. */
+    .thread {
+      margin: 4px -15px 0 0;
+      padding: 0 14px;
     }
     :global(.card) .thread {
       margin: 4px -14px -12px;
