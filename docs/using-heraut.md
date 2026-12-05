@@ -661,4 +661,6 @@ later.
 
 Revoked from **Settings → Devices**, the phone is warned by a
 notification, and the app goes back to the pairing screen. A new code is
-enough to reconnect it.
+enough to reconnect it. Only a refusal from Héraut itself does this: a
+401 or 403 from a proxy or an authentication gate in front of it is
+treated as a passing outage, and the app keeps trying.

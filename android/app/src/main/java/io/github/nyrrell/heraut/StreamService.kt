@@ -203,13 +203,17 @@ class StreamService : Service() {
                 scheduleReconnect(getString(R.string.stream_closed))
             }
 
-            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) = onMain(gen) {
+            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
                 val code = response?.code
-                Log.w(TAG, "stream failure: ${code ?: t?.message}")
-                when (code) {
-                    401, 403 -> revoked()
-                    null -> scheduleReconnect(t?.message ?: getString(R.string.network_unavailable))
-                    else -> scheduleReconnect("HTTP $code")
+                // Read here: the body is closed once this returns.
+                val revoked = code != null && isRevocation(code, response)
+                onMain(gen) {
+                    Log.w(TAG, "stream failure: ${code ?: t?.message}")
+                    when {
+                        revoked -> revoked()
+                        code == null -> scheduleReconnect(t?.message ?: getString(R.string.network_unavailable))
+                        else -> scheduleReconnect("HTTP $code")
+                    }
                 }
             }
         })
@@ -232,6 +236,23 @@ class StreamService : Service() {
         // timer must run even if the screen is off.
         wakeLock.acquire((delay + 10) * 1000)
         handler.postDelayed(reconnect, delay * 1000)
+    }
+
+    /**
+     * Whether heraut itself refused the device: its JSON error
+     * ("unauthenticated", "not_native"). A 401 or 403 from something in
+     * between (a proxy, a captive portal, an SSO gate) is a passing failure:
+     * it must not erase the pairing.
+     */
+    private fun isRevocation(code: Int, response: Response): Boolean {
+        if (code != 401 && code != 403) return false
+        return try {
+            val body = response.peekBody(4096).string()
+            val err = JSONObject(body).optJSONObject("error")?.optString("code")
+            (code == 401 && err == "unauthenticated") || (code == 403 && err == "not_native")
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun revoked() {

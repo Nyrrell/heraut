@@ -680,4 +680,7 @@ Android 12 et plus.
 
 Révoqué depuis **Réglages → Appareils**, le téléphone est prévenu par une
 notification, et l'app revient à l'écran d'appairage. Un nouveau code
-suffit pour le reconnecter.
+suffit pour le reconnecter. Seul un refus de Héraut lui-même a cet effet :
+un 401 ou 403 venu d'un proxy ou d'une passerelle d'authentification
+placée devant est traité comme une coupure passagère, et l'app continue
+d'essayer.
