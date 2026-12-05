@@ -254,7 +254,7 @@
     padding: 6px 12px;
     border-radius: var(--radius);
     background: var(--warn);
-    color: #000;
+    color: var(--on-warn);
     font-size: 0.85rem;
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
   }

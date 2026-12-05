@@ -492,7 +492,7 @@
   }
   .urgent .priority {
     background: var(--tone-error);
-    color: #fff;
+    color: var(--on-tone);
   }
   time {
     font-size: 0.75rem;
@@ -572,7 +572,7 @@
   }
   .act.confirm {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
     font-weight: 600;
   }
 
@@ -645,7 +645,7 @@
   }
   .sheet-btn.confirm {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
     font-weight: 600;
   }
   .sheet-btn.cancel {

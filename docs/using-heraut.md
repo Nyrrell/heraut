@@ -418,6 +418,8 @@ app, which is paired apart.
 **Settings → Appearance** sets the interface of this device, at once and
 without changing the others:
 
+- **Theme**: automatic (as the browser, or the phone in the app), dark or
+  light;
 - **Language**: automatic (the browser's, or the phone's in the app:
   French if it is in French, English otherwise), English or French. The
   device's push notifications follow this choice;

@@ -1,62 +1,82 @@
-/* Colors are variables: dark by default, light when the system asks. */
+/* Colors are variables. Each one holds its light and dark value
+   (light-dark()): the theme follows the system, unless Réglages →
+   Apparence forces one on this device (data-theme on <html>). */
 :root {
-  --bg: #313338;
-  --bg-side: #2b2d31;
-  --bg-deep: #1e1f22;
-  --bg-hover: #3a3c42;
-  --bg-active: #404249;
-  --bg-embed: #2b2d31;
-  --bg-code: #1e1f22;
-  --text: #dbdee1;
-  --text-strong: #f2f3f5;
-  --text-muted: #949ba4;
-  --text-faint: #6d727a;
-  --border: #3f4147;
-  --separator: #3b3d43;
-  --accent: #5865f2;
-  --accent-text: #fff;
-  --link: #00a8fc;
-  --danger: #f23f43;
-  --warn: #f0b232;
+  color-scheme: light dark;
+  /* Surfaces, from the deepest to the highest: a menu or a dialog takes
+     the level above the surface it opens on. In light, elevation comes
+     mostly from the shadow. */
+  --bg-deep: light-dark(#e6ebf3, #0b101b);
+  --bg-side: light-dark(#edf1f6, #0b101b);
+  --bg: light-dark(#f6f8fb, #0f1522);
+  --bg-raised: light-dark(#ffffff, #151d2d);
+  --bg-over: light-dark(#ffffff, #1a2336);
+  --bg-embed: var(--bg-raised);
+  /* Hover and selection: neutral veils over whatever surface. */
+  --bg-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --bg-active: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1));
+  --bg-code: light-dark(#e9eef4, #080c14);
+  --bg-code-inline: light-dark(#e6ebf3, #1f2a3f);
+  --code-border: light-dark(#d0d8e4, #2c3a55);
+  /* Two text colours: normal and muted (--text-strong and --text-faint
+     are kept as names, with the same values). */
+  --text: light-dark(#172033, #e1e6ee);
+  --text-strong: var(--text);
+  --text-muted: light-dark(#5a6478, #8a94a8);
+  --text-faint: var(--text-muted);
+  /* Lines between surfaces stay faint; the edge of a field reaches 3:1
+     against its background, so that it can be found. */
+  --border: light-dark(#d9e0ea, #1f2a3d);
+  --border-over: light-dark(#d9e0ea, #2a3650);
+  --separator: var(--border);
+  --field-border: light-dark(#8a94a8, #6a7690);
+  /* One accent: focus rings, filled buttons, selection. */
+  --accent: light-dark(#1b2a44, #e6ebf2);
+  --accent-text: light-dark(#ffffff, #0f1522);
+  --link: light-dark(#2d5bc4, #8fb3ff);
+  --logo: light-dark(#00876f, #00a488);
+  --danger: light-dark(#b42a35, #ff9aa0);
+  --on-danger: light-dark(#ffffff, #0f1522);
+  --warn: light-dark(#8a5d00, #f2c45a);
   /* Warn as text, border or fill (readable on --bg), and text on that fill. */
-  --warn-strong: #f0b232;
-  --on-warn: #1e1f22;
-  --ok: #23a55a;
-  --info: #3b9cf6;
+  --warn-strong: var(--warn);
+  --on-warn: light-dark(#ffffff, #0f1522);
+  --ok: light-dark(#1d7f47, #62d394);
+  --on-ok: light-dark(#ffffff, #0f1522);
+  --info: light-dark(#2d5bc4, #8fb3ff);
+  /* Text on a tone's fill (the urgent tag). */
+  --on-tone: light-dark(#ffffff, #0f1522);
   /* The tones of messages (and the home page's and overview's dots): the
      colours above by default, chosen in Réglages → Apparence. */
   --tone-success: var(--ok);
   --tone-info: var(--info);
   --tone-warning: var(--warn);
   --tone-error: var(--danger);
-  --unread-line: #f23f43;
+  --unread-line: var(--danger);
   --radius: 8px;
+  /* Shadow of what floats (menus, dialogs, toasts). */
+  --shadow-over: light-dark(0 12px 28px rgb(23 32 51 / 0.14), 0 12px 28px rgb(0 0 0 / 0.45));
+  /* Three speeds, by the size of what moves: entering, then leaving one
+     step faster. */
+  --dur-fast: 80ms;
+  --dur-fast-exit: 60ms;
+  --dur-mid: 160ms;
+  --dur-mid-exit: 120ms;
+  --dur-slow: 200ms;
+  --dur-slow-exit: 160ms;
+  /* Body text in Schibsted Grotesk; titles, times and code in JetBrains
+     Mono. Both are bundled (no font is fetched from elsewhere). */
+  --font-sans: "Schibsted Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
   /* The channel list (computer): follows the text size, grows a little on
      wide screens, within bounds. */
   --side-width: clamp(18.75rem, 17vw, 21.25rem);
+}
+:root[data-theme="dark"] {
   color-scheme: dark;
 }
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #ffffff;
-    --bg-side: #f2f3f5;
-    --bg-deep: #e3e5e8;
-    --bg-hover: #ebedef;
-    --bg-active: #dfe1e5;
-    --bg-embed: #f2f3f5;
-    --bg-code: #ebedef;
-    --text: #313338;
-    --text-strong: #060607;
-    --text-muted: #5c5e66;
-    --text-faint: #80848e;
-    --border: #e1e2e4;
-    --separator: #ebecee;
-    --link: #006ce7;
-    --warn-strong: #a86200;
-    --on-warn: #fff;
-    color-scheme: light;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 *,
@@ -71,8 +91,19 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font: 0.9375rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font: 0.8125rem/1.25rem var(--font-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+time,
+code,
+pre,
+samp,
+.mono {
+  font-family: var(--font-mono);
 }
 /* Text size (Réglages → Apparence): everything in rem follows. */
 html {
@@ -142,7 +173,7 @@ button {
 }
 .btn.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 .btn.ghost {
   background: none;
@@ -165,7 +196,7 @@ button {
 .btn.danger-outline,
 .btn.ok-outline {
   --c: var(--danger);
-  --on-c: #fff;
+  --on-c: var(--on-danger);
   background: none;
   border: 1px solid var(--c);
   color: var(--c);
@@ -177,6 +208,7 @@ button {
 }
 .btn.ok-outline {
   --c: var(--ok);
+  --on-c: var(--on-ok);
 }
 .btn.small.danger-outline,
 .btn.small.ok-outline {
@@ -202,8 +234,8 @@ textarea {
   font: inherit;
   font-size: 0.9rem;
   color: var(--text);
-  background: var(--bg-deep);
-  border: 1px solid var(--border);
+  background: var(--bg);
+  border: 1px solid var(--field-border);
   border-radius: 4px;
   padding: 0.4rem 0.5rem;
   min-width: 0;
@@ -218,7 +250,7 @@ input[type="color"] {
   width: 2.5rem;
   height: 2rem;
   padding: 0.1rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 4px;
   background: var(--bg-deep);
 }
@@ -298,7 +330,6 @@ input[type="checkbox"] {
   color: var(--text-strong);
 }
 .mono {
-  font-family: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
   font-size: 0.85em;
 }
 

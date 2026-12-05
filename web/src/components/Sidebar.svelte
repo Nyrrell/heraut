@@ -814,7 +814,7 @@
   }
   .confirm-actions .danger {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
   }
   .channels {
     flex: 1;
@@ -1026,7 +1026,7 @@
     padding: 0.4rem 0.5rem;
     border-radius: 4px;
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
     font-size: 0.8rem;
   }
   .icon {

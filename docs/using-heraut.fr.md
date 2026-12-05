@@ -429,6 +429,8 @@ Android, appairée à part.
 **Réglages → Apparence** règle l'interface de cet appareil, tout de suite
 et sans rien changer aux autres :
 
+- **Thème** : automatique (comme le navigateur, ou le téléphone dans
+  l'app), sombre ou clair ;
 - **Langue** : automatique (celle du navigateur, ou du téléphone dans
   l'app : français s'il est en français, anglais sinon), English ou
   Français. Les notifications push de l'appareil suivent ce choix ;

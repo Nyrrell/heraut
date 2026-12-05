@@ -314,4 +314,6 @@ Code layout:
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The web client bundles two fonts under the
+[SIL Open Font License 1.1](https://openfontlicense.org): Schibsted
+Grotesk and JetBrains Mono.

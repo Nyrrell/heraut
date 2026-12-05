@@ -146,7 +146,7 @@
   button:hover:not(:disabled),
   button:focus-visible {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-text);
     outline: none;
   }
   button.danger {
@@ -155,7 +155,7 @@
   button.danger:hover:not(:disabled),
   button.danger:focus-visible {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
   }
   button:disabled {
     opacity: 0.45;

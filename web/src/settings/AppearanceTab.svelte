@@ -6,9 +6,11 @@
     DEFAULT_APPEARANCE,
     load,
     save,
+    systemTheme,
     TONE_VARS,
     type Appearance,
     type Density,
+    type Theme,
     type TextSize,
     type Tinted,
     type ToneName,
@@ -44,6 +46,24 @@
   const autoHint = $derived(
     t(inApp ? "appearance.language.autoHint.phone" : "appearance.language.autoHint.browser", {
       language: t(systemLanguage() === "fr" ? "appearance.language.name.fr" : "appearance.language.name.en"),
+    }),
+  );
+  const themes = $derived<{ id: Theme; label: string }[]>([
+    { id: "auto", label: t("appearance.language.auto") },
+    { id: "dark", label: t("appearance.theme.dark") },
+    { id: "light", label: t("appearance.theme.light") },
+  ]);
+  // The system's theme, followed live while this tab is open.
+  let system = $state(systemTheme());
+  $effect(() => {
+    const mq = matchMedia("(prefers-color-scheme: light)");
+    const update = () => (system = systemTheme());
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  });
+  const themeHint = $derived(
+    t(inApp ? "appearance.theme.autoHint.phone" : "appearance.theme.autoHint.browser", {
+      theme: t(system === "light" ? "appearance.theme.name.light" : "appearance.theme.name.dark"),
     }),
   );
   const clocks = $derived<{ id: ClockPref; label: string }[]>([
@@ -96,6 +116,16 @@
 <section>
   <h2>{t("appearance.title")}</h2>
   <p class="hint-text">{t("appearance.hint")}</p>
+
+  <div class="field">
+    <span>{t("appearance.theme")}</span>
+    <div class="seg" role="group" aria-label={t("appearance.theme")}>
+      {#each themes as o (o.id)}
+        <button type="button" aria-pressed={a.theme === o.id} onclick={() => set({ theme: o.id })}>{o.label}</button>
+      {/each}
+    </div>
+    <small>{themeHint}</small>
+  </div>
 
   <div class="field">
     <span>{t("appearance.language")}</span>

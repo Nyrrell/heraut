@@ -317,4 +317,6 @@ Organisation du code :
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Le client web embarque deux polices sous
+[SIL Open Font License 1.1](https://openfontlicense.org) : Schibsted
+Grotesk et JetBrains Mono.

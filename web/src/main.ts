@@ -2,6 +2,9 @@ import { mount } from "svelte";
 import App from "./App.svelte";
 import { apply, load } from "./lib/appearance";
 import { initLanguage } from "./lib/i18n.svelte";
+// The two bundled fonts (OFL 1.1), before the styles that use them.
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
 
 const target = document.getElementById("app")!;
