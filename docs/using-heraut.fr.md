@@ -465,7 +465,10 @@ et sans rien changer aux autres :
   urgent) : la teinte des messages, leurs badges « Urgent » et
   « Résolu », les pastilles de l'accueil et de l'aperçu, les badges de
   non-lus orange et rouges, et les filtres de la recherche. Le reste de
-  l'interface (boutons, état de la connexion) garde ses couleurs.
+  l'interface (boutons, état de la connexion) garde ses couleurs. Chaque
+  thème a les siennes : on règle celles du thème affiché (changer de
+  **Thème** pour régler l'autre). Une couleur peu lisible sur le fond
+  du thème (contraste sous 4,5:1) est signalée.
 
 Un aperçu montre l'effet au fur et à mesure. Ces choix sont gardés par
 le navigateur (ou l'app) ; **Tout remettre par défaut** les efface

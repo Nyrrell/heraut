@@ -6,12 +6,16 @@
     value = $bindable(),
     label,
     labelledby,
+    onchange,
   }: {
-    options: { value: T; label: string }[];
+    // lang: an option in another language than the page (English).
+    options: { value: T; label: string; lang?: string }[];
     value: T;
     // The group's name, or the id of what names it.
     label?: string;
     labelledby?: string;
+    // Called on a choice, when the value is not bound.
+    onchange?: (value: T) => void;
   } = $props();
 
   const name = "seg-" + Math.random().toString(36).slice(2, 8);
@@ -19,8 +23,18 @@
 
 <div class="segmented" role="radiogroup" aria-label={label} aria-labelledby={labelledby}>
   {#each options as o (o.value)}
-    <label class:on={value === o.value}>
-      <input class="sr-only" type="radio" {name} value={o.value} bind:group={value} />{o.label}
+    <label class:on={value === o.value} lang={o.lang}>
+      <input
+        class="sr-only"
+        type="radio"
+        {name}
+        value={o.value}
+        checked={value === o.value}
+        onchange={() => {
+          value = o.value;
+          onchange?.(o.value);
+        }}
+      />{o.label}
     </label>
   {/each}
 </div>

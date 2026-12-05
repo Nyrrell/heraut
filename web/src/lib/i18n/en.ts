@@ -62,6 +62,11 @@ export const en = {
   "appearance.tones.default": "Default",
   "appearance.tones.hint":
     "Messages, dots of the home page and of the overview, search filters, unread badges. The rest of the interface keeps its colours.",
+  "appearance.tones.which": "For the {theme} theme; the {other} theme has its own colours.",
+  "appearance.tones.contrast": "Contrast {ratio}:1",
+  "appearance.tones.low": "Hard to read on this background",
+  "appearance.tones.resetOne": "Reset the colour to its default: {name}",
+  "appearance.tones.pick": "Colour: {name}",
   "appearance.tone.success": "Success",
   "appearance.tone.info": "Info",
   "appearance.tone.warning": "Warning",

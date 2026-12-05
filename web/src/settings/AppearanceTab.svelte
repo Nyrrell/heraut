@@ -8,6 +8,8 @@
     save,
     systemTheme,
     TONE_VARS,
+    THEME_BG,
+    contrast,
     type Appearance,
     type Density,
     type Theme,
@@ -18,6 +20,8 @@
   import MessageItem from "../components/MessageItem.svelte";
   import { i18n, setClock, setLanguage, systemClock, systemLanguage, t, type ClockPref, type LangPref } from "../lib/i18n.svelte";
   import { inApp } from "../lib/native";
+  import Segmented from "../components/Segmented.svelte";
+  import Icon from "../components/Icon.svelte";
 
   let a = $state<Appearance>(load());
 
@@ -26,15 +30,28 @@
     apply(a);
     save(a);
   }
+  // The system's theme, followed live while this tab is open.
+  let system = $state(systemTheme());
+  $effect(() => {
+    const mq = matchMedia("(prefers-color-scheme: light)");
+    const update = () => (system = systemTheme());
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  });
+  // The tones of the theme shown: each theme has its own.
+  const toneTheme = $derived<"dark" | "light">(a.theme === "auto" ? system : a.theme);
+  const toneKey = $derived(toneTheme === "light" ? "tonesLight" : "tones");
+  const toneDefault = (name: ToneName) => (toneTheme === "light" ? TONE_VARS[name].light : TONE_VARS[name].color);
   function setTone(name: ToneName, color: string | null) {
-    const tones = { ...a.tones };
-    if (color === null || color === TONE_VARS[name].color) delete tones[name];
+    const tones = { ...a[toneKey] };
+    if (color === null || color === toneDefault(name)) delete tones[name];
     else tones[name] = color;
-    set({ tones });
+    set({ [toneKey]: tones });
   }
   function reset() {
-    set({ ...DEFAULT_APPEARANCE, tones: {} });
+    set({ ...DEFAULT_APPEARANCE, tones: {}, tonesLight: {} });
   }
+  const ratio = (c: string) => contrast(c, THEME_BG[toneTheme]).toLocaleString(i18n.lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
   // English and Français stay in their own language: anyone finds them.
   const languages = $derived<{ id: LangPref; label: string }[]>([
@@ -52,14 +69,6 @@
     { id: "dark", label: t("appearance.theme.dark") },
     { id: "light", label: t("appearance.theme.light") },
   ]);
-  // The system's theme, followed live while this tab is open.
-  let system = $state(systemTheme());
-  $effect(() => {
-    const mq = matchMedia("(prefers-color-scheme: light)");
-    const update = () => (system = systemTheme());
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  });
   const themeHint = $derived(
     t(inApp ? "appearance.theme.autoHint.phone" : "appearance.theme.autoHint.browser", {
       theme: t(system === "light" ? "appearance.theme.name.light" : "appearance.theme.name.dark"),
@@ -107,173 +116,209 @@
   ]);
 </script>
 
-<section>
-  <h2>{t("appearance.title")}</h2>
+<section class="form-rows">
   <p class="hint-text">{t("appearance.hint")}</p>
 
-  <div class="field">
-    <span>{t("appearance.theme")}</span>
-    <div class="seg" role="group" aria-label={t("appearance.theme")}>
-      {#each themes as o (o.id)}
-        <button type="button" aria-pressed={a.theme === o.id} onclick={() => set({ theme: o.id })}>{o.label}</button>
-      {/each}
+  <div class="frow">
+    <span class="flabel" id="ap-theme">{t("appearance.theme")}</span>
+    <div class="fctl">
+      <Segmented value={a.theme} labelledby="ap-theme" options={themes.map((o) => ({ value: o.id, label: o.label }))} onchange={(v) => set({ theme: v })} />
+      <small>{themeHint}</small>
     </div>
-    <small>{themeHint}</small>
   </div>
-
-  <div class="field">
-    <span>{t("appearance.language")}</span>
-    <div class="seg" role="group" aria-label={t("appearance.language")}>
-      {#each languages as o (o.id)}
-        <button type="button" lang={o.id === "auto" ? undefined : o.id} aria-pressed={i18n.pref === o.id} onclick={() => setLanguage(o.id)}
-          >{o.label}</button
-        >
-      {/each}
+  <div class="frow">
+    <span class="flabel" id="ap-lang">{t("appearance.language")}</span>
+    <div class="fctl">
+      <Segmented
+        value={i18n.pref}
+        labelledby="ap-lang"
+        options={languages.map((o) => ({ value: o.id, label: o.label, lang: o.id === "auto" ? undefined : o.id }))}
+        onchange={(v) => setLanguage(v)}
+      />
+      <small>{autoHint}</small>
     </div>
-    <small>{autoHint}</small>
   </div>
-
-  <div class="field">
-    <span>{t("appearance.clock")}</span>
-    <div class="seg" role="group" aria-label={t("appearance.clock")}>
-      {#each clocks as o (o.id)}
-        <button type="button" aria-pressed={i18n.clock === o.id} onclick={() => setClock(o.id)}>{o.label}</button>
-      {/each}
+  <div class="frow">
+    <span class="flabel" id="ap-clock">{t("appearance.clock")}</span>
+    <div class="fctl">
+      <Segmented value={i18n.clock} labelledby="ap-clock" options={clocks.map((o) => ({ value: o.id, label: o.label }))} onchange={(v) => setClock(v)} />
+      <small>{clockHint}</small>
     </div>
-    <small>{clockHint}</small>
   </div>
-
-  <div class="grid">
-    <div class="field">
-      <span>{t("appearance.density")}</span>
-      <div class="seg" role="group" aria-label={t("appearance.density")}>
-        {#each density as o (o.id)}
-          <button type="button" aria-pressed={a.density === o.id} onclick={() => set({ density: o.id })}>{o.label}</button>
-        {/each}
-      </div>
-      <small>{t("appearance.density.hint")}</small>
-    </div>
-    <div class="field">
-      <span>{t("appearance.text")}</span>
-      <div class="seg" role="group" aria-label={t("appearance.text")}>
-        {#each text as o (o.id)}
-          <button type="button" aria-pressed={a.text === o.id} onclick={() => set({ text: o.id })}>{o.label}</button>
-        {/each}
-      </div>
+  <div class="frow">
+    <span class="flabel" id="ap-text">{t("appearance.text")}</span>
+    <div class="fctl">
+      <Segmented value={a.text} labelledby="ap-text" options={text.map((o) => ({ value: o.id, label: o.label }))} onchange={(v) => set({ text: v })} />
       <small>{t("appearance.text.hint")}</small>
     </div>
   </div>
-
-  <div class="field tones">
-    <span>{t("appearance.tones")}</span>
-    <ul>
-      {#each tones as [name, tone] (name)}
-        <li>
-          <input
-            id="tone-{name}"
-            type="color"
-            value={a.tones[name] ?? tone.color}
-            oninput={(e) => setTone(name, e.currentTarget.value)}
-          />
-          <label for="tone-{name}">{t(`appearance.tone.${name}`)}</label>
-          {#if a.tones[name]}
-            <button class="btn ghost small" type="button" onclick={() => setTone(name, null)}>{t("appearance.tones.default")}</button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-    <small>{t("appearance.tones.hint")}</small>
-  </div>
-
-  <div class="field">
-    <span>{t("appearance.preview")}</span>
-    <div class="preview">
-      {#each preview as m (m.id)}<MessageItem message={m} readonly />{/each}
+  <div class="frow">
+    <span class="flabel" id="ap-density">{t("appearance.density")}</span>
+    <div class="fctl">
+      <Segmented value={a.density} labelledby="ap-density" options={density.map((o) => ({ value: o.id, label: o.label }))} onchange={(v) => set({ density: v })} />
+      <small>{t("appearance.density.hint")}</small>
     </div>
   </div>
-
-  <div class="actions-row">
-    <button class="btn ghost" type="button" onclick={reset}>{t("appearance.reset")}</button>
+  <div class="frow">
+    <span class="flabel" id="ap-tones">{t("appearance.tones")}</span>
+    <div class="fctl">
+      <small
+        >{t("appearance.tones.which", {
+          theme: t(toneTheme === "light" ? "appearance.theme.name.light" : "appearance.theme.name.dark"),
+          other: t(toneTheme === "light" ? "appearance.theme.name.dark" : "appearance.theme.name.light"),
+        })}</small
+      >
+      <ul class="tones" aria-labelledby="ap-tones">
+        {#each tones as [name] (name)}
+          {@const own = a[toneKey][name]}
+          {@const c = own ?? toneDefault(name)}
+          {@const low = contrast(c, THEME_BG[toneTheme]) < 4.5}
+          <li>
+            <label class="swatch" style:background={c} title={t("appearance.tones.pick", { name: t(`appearance.tone.${name}`) })}>
+              <input
+                class="sr-only"
+                type="color"
+                value={c}
+                aria-label={t("appearance.tones.pick", { name: t(`appearance.tone.${name}`) })}
+                oninput={(e) => setTone(name, e.currentTarget.value)}
+              />
+            </label>
+            <span class="tone-name">{t(`appearance.tone.${name}`)}</span>
+            <span class="mono hex">{c}</span>
+            {#if own}
+              <button
+                class="reset"
+                type="button"
+                title={t("appearance.tones.default")}
+                aria-label={t("appearance.tones.resetOne", { name: t(`appearance.tone.${name}`) })}
+                onclick={() => setTone(name, null)}><Icon name="reopen" size={16} /></button
+              >
+            {/if}
+            <!-- Only when it reads poorly; the ratio itself on hover. -->
+            {#if low}
+              <span class="ratio" title={t("appearance.tones.contrast", { ratio: ratio(c) })}>
+                <Icon name="toneWarning" size={14} />{t("appearance.tones.low")}
+              </span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <small>{t("appearance.tones.hint")}</small>
+    </div>
+  </div>
+  <div class="frow">
+    <span class="flabel">{t("appearance.preview")}</span>
+    <div class="fctl">
+      <div class="preview">
+        {#each preview as m (m.id)}<MessageItem message={m} readonly />{/each}
+      </div>
+    </div>
+  </div>
+  <div class="frow">
+    <span></span>
+    <div class="fctl">
+      <button class="btn" type="button" onclick={reset}>{t("appearance.reset")}</button>
+    </div>
   </div>
 </section>
 
 <style>
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
-    color: var(--text-strong);
-  }
   .hint-text {
-    margin: -0.75rem 0 0;
+    margin: 0 0 4px;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1rem 1.5rem;
-  }
-  .seg {
-    display: inline-flex;
-    align-self: flex-start;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .seg button {
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 0.875rem;
-    padding: 0.4rem 0.8rem;
-    cursor: pointer;
-  }
-  .seg button + button {
-    border-left: 1px solid var(--border);
-  }
-  .seg button:hover {
-    background: var(--bg-hover);
-  }
-  .seg button[aria-pressed="true"] {
-    background: var(--accent);
-    color: var(--accent-text);
-  }
-  .tones ul {
+  /* Four tiles, two by two; a warning or a reset only when there is one. */
+  .tones {
     list-style: none;
-    margin: 0;
+    margin: 4px 0 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   .tones li {
-    display: flex;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "swatch name reset"
+      "swatch hex reset"
+      "ratio ratio ratio";
+    column-gap: 10px;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2rem;
-  }
-  .tones input {
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
+    padding: 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: none;
+    border-radius: 10px;
+    background: var(--bg-raised);
+  }
+  /* The colour itself is the button that opens the picker. */
+  .swatch {
+    grid-area: swatch;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-strong) 20%, transparent);
     cursor: pointer;
   }
+  .swatch:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tone-name {
+    grid-area: name;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: var(--text-strong);
+    font-weight: 550;
+  }
+  .hex {
+    grid-area: hex;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .reset {
+    grid-area: reset;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
+  .reset:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+  .ratio {
+    grid-area: ratio;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--warn-strong);
+  }
+  .ratio :global(svg) {
+    flex: none;
+    margin-top: 1px;
+  }
+  @media (max-width: 760px) {
+    .reset {
+      width: 36px;
+      height: 36px;
+    }
+  }
   .preview {
+    width: 100%;
+    padding: 18px 16px 2px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 12px;
     background: var(--bg);
-    padding: 0.25rem 0;
+    color: var(--text);
     overflow: hidden;
     pointer-events: none;
-  }
-  .preview > :global(.message:first-child) {
-    border-top-color: transparent;
+    container-type: inline-size;
   }
 </style>

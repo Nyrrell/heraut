@@ -57,6 +57,11 @@ export const fr: Record<Key, Message> = {
   "appearance.tones.default": "Par défaut",
   "appearance.tones.hint":
     "Messages, pastilles de l'accueil et de l'aperçu, filtres de la recherche, badges de non-lus. Le reste de l'interface garde ses couleurs.",
+  "appearance.tones.which": "Pour le thème {theme} ; le thème {other} a ses propres couleurs.",
+  "appearance.tones.contrast": "Contraste {ratio}:1",
+  "appearance.tones.low": "Peu lisible sur ce fond",
+  "appearance.tones.resetOne": "Remettre la couleur par défaut : {name}",
+  "appearance.tones.pick": "Couleur : {name}",
   "appearance.tone.success": "Succès",
   "appearance.tone.info": "Info",
   "appearance.tone.warning": "Avertissement",

@@ -454,7 +454,9 @@ without changing the others:
   messages, their "Urgent" and "Resolved" badges, the dots of the home
   page and of the overview, the orange and red unread badges, and the
   search filters. The rest of the interface (buttons, connection state)
-  keeps its colours.
+  keeps its colours. Each theme has its own: those of the theme shown are
+  set (change the **Theme** to set the other's). A colour hard to read on the
+  theme's background (contrast under 4.5:1) is flagged.
 
 A preview shows the effect as you go. These choices are kept by the
 browser (or the app); **Reset everything** clears them (except the
