@@ -8,6 +8,12 @@
   import type { PayloadMode, Transport } from "../lib/types";
   import { t } from "../lib/i18n.svelte";
   import { dateFormat } from "../lib/format";
+  import Icon from "../components/Icon.svelte";
+  import ConfirmButton from "../components/ConfirmButton.svelte";
+  import ConfirmText from "../components/ConfirmText.svelte";
+
+  // Désactiver drops the subscription: it asks once.
+  let confirmOff = $state(false);
 
   let transports = $state<Transport[]>([]);
   let loaded = $state(false);
@@ -57,8 +63,10 @@
   const setMode = (mode: PayloadMode) => act(() => api.updateTransport(wp!.id, { payload_mode: mode }));
 </script>
 
-<section class="panel push">
-  <h2>{t("push.title")}</h2>
+<!-- A card: the bell, this browser's state, what can be done. -->
+<section class="push" class:on={!!wp?.enabled}>
+  <h2><span class="bell" aria-hidden="true"><Icon name={wp?.enabled ? "bell" : "bellOff"} size={18} /></span>{t("push.title")}</h2>
+  <div class="body">
   {#if !supported}
     <p class="hint-text">{t("push.unsupported")}</p>
   {:else if dev}
@@ -73,22 +81,36 @@
     <p class="hint-text">{t("push.blocked")}</p>
   {:else if !wp}
     <p class="hint-text">{t("push.off")}</p>
-    <div class="actions-row">
+    <div class="actions-row push-actions">
       <button class="btn primary" disabled={busy} onclick={() => enable()}>{t("push.enable")}</button>
     </div>
   {:else if !wp.enabled && wp.disabled_reason === "user"}
     <p class="hint-text">{t("push.paused")}</p>
-    <div class="actions-row">
+    <div class="actions-row push-actions">
       <button class="btn primary" disabled={busy} onclick={() => pause(true)}>{t("push.resume")}</button>
-      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
+      <ConfirmButton
+        label={t("push.disable")}
+        small={false}
+        armed={confirmOff}
+        onarm={() => (confirmOff = true)}
+        ondisarm={() => (confirmOff = false)}
+        onconfirm={() => ((confirmOff = false), disable())}
+      />
     </div>
   {:else if !wp.enabled}
     <p class="form-warn">
       {t("push.stopped", { reason: reason(wp.disabled_reason) })}
     </p>
-    <div class="actions-row">
+    <div class="actions-row push-actions">
       <button class="btn primary" disabled={busy} onclick={() => enable(true)}>{t("push.reenable")}</button>
-      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
+      <ConfirmButton
+        label={t("push.disable")}
+        small={false}
+        armed={confirmOff}
+        onarm={() => (confirmOff = true)}
+        ondisarm={() => (confirmOff = false)}
+        onconfirm={() => ((confirmOff = false), disable())}
+      />
     </div>
   {:else}
     <p class="hint-text">
@@ -107,27 +129,81 @@
         <option value="signal">{t("push.payload.signal")}</option>
       </select>
     </label>
-    <div class="actions-row">
+    <div class="actions-row push-actions">
       <button class="btn primary" disabled={busy} onclick={test}>{t("push.test")}</button>
-      <button class="btn" disabled={busy} onclick={() => pause(false)}>{t("push.pause")}</button>
-      <button class="btn" disabled={busy} onclick={disable}>{t("push.disable")}</button>
+      <button class="btn danger-outline warn" disabled={busy} onclick={() => pause(false)}>{t("push.pause")}</button>
+      <ConfirmButton
+        label={t("push.disable")}
+        small={false}
+        armed={confirmOff}
+        onarm={() => (confirmOff = true)}
+        ondisarm={() => (confirmOff = false)}
+        onconfirm={() => ((confirmOff = false), disable())}
+      />
     </div>
+  {/if}
+  {#if confirmOff}
+    <ConfirmText><p>{t("push.disable.confirm")}</p></ConfirmText>
   {/if}
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
   {#if info}<p class="hint-text" role="status">{info}</p>{/if}
+  </div>
 </section>
 
 <style>
+  /* The title above the card, its icon green when notifications come. */
   .push {
-    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
     color: var(--text-strong);
+  }
+  .bell {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+  .push.on .bell {
+    color: var(--ok);
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-raised);
+  }
+  .body > p {
+    margin: 0;
   }
   .mode {
     max-width: 32rem;
-    margin: 0.5rem 0;
+  }
+  @media (max-width: 760px) {
+    .body {
+      padding: 14px 12px;
+    }
+    /* Two buttons side by side, halves; a third (the test) above them. */
+    .push-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .push-actions > :global(.btn) {
+      height: 44px;
+    }
+    .push-actions > :global(.btn:first-child:nth-last-child(3)),
+    .push-actions > :global(.btn:only-child) {
+      grid-column: 1 / -1;
+    }
   }
 </style>

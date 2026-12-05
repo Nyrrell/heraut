@@ -10,6 +10,7 @@
     trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5",
     external: "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
     copy: "M9 9h11v11H9zM15 9V4H4v11h5",
+    download: "M12 3v12M7 10l5 5 5-5M5 21h14",
     // Thread: two speech bubbles.
     thread: "M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1",
     // Mark as unread: a speech bubble with a dot.

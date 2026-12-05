@@ -62,7 +62,8 @@
   <p class="hint-text">{t("app.onlyInApp")}</p>
 {:else}
   <section>
-    <h2>{t("app.connection")}</h2>
+    <h2 class="settings-h2">{t("app.connection")}</h2>
+    <div class="card">
     <p class="status {connection.tone}"><span class="dot" aria-hidden="true"></span>{connection.text}</p>
     <dl>
       <dt>{t("notifications.device")}</dt>
@@ -70,10 +71,12 @@
       <dt>{t("app.server")}</dt>
       <dd>{host}{app.serverVersion ? ` · ${app.serverVersion}` : ""}</dd>
     </dl>
+    </div>
   </section>
 
   <section>
-    <h2>{t("app.version")}</h2>
+    <h2 class="settings-h2">{t("app.version")}</h2>
+    <div class="card">
     <dl>
       <dt>{t("app.installed")}</dt>
       <dd>{info.version_name} <span class="muted">(code {info.version_code})</span></dd>
@@ -87,10 +90,11 @@
       </button>
       <button class="btn ghost" onclick={() => bridge?.openAppSettings?.()}>{t("app.androidSettings")}</button>
     </div>
+    </div>
   </section>
 
   <section>
-    <h2>{t("app.thisPhone")}</h2>
+    <h2 class="settings-h2">{t("app.thisPhone")}</h2>
     <div class="actions-row">
       <ConfirmButton
         label={t("app.unpair")}
@@ -112,24 +116,37 @@
 {/if}
 
 <style>
-  section + section {
-    margin-top: 2rem;
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
-  h2 {
-    margin: 0 0 0.75rem;
-    font-size: 1.05rem;
-    color: var(--text-strong);
+  section + section {
+    margin-top: 32px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-raised);
+  }
+  .hint-text {
+    margin: 0;
   }
   .status {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin: 0 0 0.75rem;
-    font-weight: 600;
+    gap: 8px;
+    margin: 0;
+    font-weight: 550;
+    color: var(--text-strong);
   }
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     flex: none;
   }
@@ -145,10 +162,11 @@
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 0.4rem 1rem;
-    margin: 0 0 0.75rem;
+    gap: 8px 16px;
+    margin: 0;
   }
   dt {
+    font-size: 0.8125rem;
     color: var(--text-muted);
   }
   dd {
@@ -158,9 +176,6 @@
   }
   .muted {
     color: var(--text-muted);
-    font-size: 0.85rem;
-  }
-  .form-warn {
-    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
   }
 </style>

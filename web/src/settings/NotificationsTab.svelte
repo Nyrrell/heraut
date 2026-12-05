@@ -66,21 +66,18 @@
 {/if}
 
 <section>
-  <h2>{t("notifications.title")}</h2>
+  <h2 class="settings-h2">{t("notifications.title")}</h2>
   <p class="hint-text">{t("notifications.hint")}</p>
-  <ul class="legend">
-    {#each modes as m (m)}<li><strong>{modeLabel(m)}</strong>{t("notifications.legendSep")}{modeHint(m)}</li>{/each}
-  </ul>
 
   {#if devices.length > 1}
-    <label class="field device">
-      <span>{t("notifications.device")}</span>
-      <select value={String(deviceId)} onchange={(e) => choose(Number(e.currentTarget.value))}>
+    <div class="device">
+      <label class="sub" for="notif-device">{t("notifications.device")}</label>
+      <select id="notif-device" value={String(deviceId)} onchange={(e) => choose(Number(e.currentTarget.value))}>
         {#each devices as d (d.id)}
           <option value={String(d.id)}>{d.name} ({deviceKindLabel(d.kind)}){d.current ? t("notifications.thisDevice") : ""}</option>
         {/each}
       </select>
-    </label>
+    </div>
   {/if}
 
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
@@ -90,81 +87,92 @@
   {:else if settings === null}
     <p class="hint-text">{t("common.loading")}</p>
   {:else}
-    <table>
-      <thead>
-        <tr><th>{t("notifications.channel")}</th><th>{t(isCurrent ? "notifications.setting.this" : "notifications.setting.chosen")}</th></tr>
-      </thead>
-      <tbody>
-        {#each channels as ch (ch.id)}
-          {@const own = settings[String(ch.id)]}
-          <tr>
-            <td>
-              <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
-              {ch.name}
-            </td>
-            <td>
-              <select
-                value={own ?? ""}
-                disabled={saving === ch.id}
-                aria-label={t("notifications.of", { name: ch.name })}
-                onchange={(e) => set(ch.id, e.currentTarget.value)}
-              >
-                <option value="">{t("notifications.default", { mode: modeLabel(ch.default_mode) })}</option>
-                {#each modes as m (m)}<option value={m}>{modeLabel(m)}</option>{/each}
-              </select>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+    <ul class="list-card" aria-label={t(isCurrent ? "notifications.setting.this" : "notifications.setting.chosen")}>
+      {#each channels as ch (ch.id)}
+        {@const own = settings[String(ch.id)]}
+        <li class="row">
+          <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
+          <span class="name">{ch.name}</span>
+          <select
+            value={own ?? ""}
+            disabled={saving === ch.id}
+            aria-label={t("notifications.of", { name: ch.name })}
+            onchange={(e) => set(ch.id, e.currentTarget.value)}
+          >
+            <option value="">{t("notifications.default", { mode: modeLabel(ch.default_mode) })}</option>
+            {#each modes as m (m)}<option value={m}>{modeLabel(m)}</option>{/each}
+          </select>
+        </li>
+      {/each}
+    </ul>
   {/if}
+  <p class="legend">
+    {#each modes as m, i (m)}{#if i > 0}{" · "}{/if}<strong>{modeLabel(m)}</strong>{t("notifications.legendSep")}{modeHint(m)}{/each}
+  </p>
 </section>
 
 <style>
-  h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
-    color: var(--text-strong);
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
   }
   .hint-text {
-    margin: 0 0 0.5rem;
-  }
-  .legend {
-    margin: 0 0 1rem;
-    padding-left: 1.25rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
+    margin: 0;
   }
   .device {
-    max-width: 24rem;
-    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
+  .device select {
+    flex: 1;
+    min-width: 0;
+    max-width: 26rem;
   }
-  th {
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    padding: 0.4rem 0;
+  .sub {
+    font-size: 0.8125rem;
+    font-weight: 550;
+    color: var(--text-strong);
   }
-  td {
-    padding: 0.4rem 0.5rem 0.4rem 0;
-    border-top: 1px solid var(--border);
-  }
-  td:last-child {
-    width: 14rem;
-  }
-  td select {
-    width: 100%;
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 12px 8px 16px;
   }
   .icon {
-    display: inline-block;
-    width: 1.25rem;
-    text-align: center;
-    font-weight: 700;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-strong);
+    font-weight: 550;
+  }
+  .row select {
+    flex: none;
+    width: 14rem;
+    max-width: 55%;
+  }
+  .legend {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: var(--text-muted);
+    text-wrap: pretty;
+  }
+  .legend strong {
+    color: var(--text);
+    font-weight: 550;
   }
 </style>

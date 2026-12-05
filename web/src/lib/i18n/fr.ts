@@ -496,6 +496,7 @@ export const fr: Record<Key, Message> = {
   "push.reason.gone": "l'abonnement a expiré côté navigateur",
   "push.reason.failures": "trop d'échecs d'envoi",
   "push.reason.other": "erreur",
+  "push.disable.confirm": "Désactiver les notifications sur cet appareil ? L'abonnement est supprimé : il faudra les réactiver pour en recevoir à nouveau.",
   "push.reenable": "Réactiver",
   "push.on": "Activées.",
   "push.lastOk": "Dernier envoi réussi : {date}.",

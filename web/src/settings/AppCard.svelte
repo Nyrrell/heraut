@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import { appInfo, appSettings, bridge } from "../lib/native";
   import { t } from "../lib/i18n.svelte";
+  import Icon from "../components/Icon.svelte";
 
   // Read again while shown: the user comes back from Android's settings.
   let info = $state(appInfo());
@@ -14,8 +15,10 @@
   });
 </script>
 
-<section class="app-card">
-  <h2>{t("appCard.title")}</h2>
+<!-- Built like the push notifications of a browser (PushCard). -->
+<section class="app-card" class:on={!!info?.notifications_enabled && !!info?.battery_exempt}>
+  <h2><span class="bell" aria-hidden="true"><Icon name="phone" size={18} /></span>{t("appCard.title")}</h2>
+  <div class="body">
   <p class="hint-text">{t("appCard.hint")}</p>
   {#if appSettings}
     {#if info && !info.notifications_enabled}
@@ -38,18 +41,48 @@
       <button class="btn" onclick={() => bridge?.openSettings()}>{t("appCard.old")}</button>
     </div>
   {/if}
+  </div>
 </section>
 
 <style>
+  /* The title above the card, its icon green when notifications come. */
   .app-card {
-    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
     color: var(--text-strong);
   }
-  .form-warn {
-    margin-bottom: 0.75rem;
+  .bell {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+  .app-card.on .bell {
+    color: var(--ok);
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-raised);
+  }
+  .body > p {
+    margin: 0;
+  }
+  @media (max-width: 760px) {
+    .body {
+      padding: 14px 12px;
+    }
   }
 </style>

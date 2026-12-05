@@ -514,6 +514,7 @@ export const en = {
   "push.reason.gone": "the subscription expired on the browser's side",
   "push.reason.failures": "too many sending failures",
   "push.reason.other": "error",
+  "push.disable.confirm": "Turn off notifications on this device? The subscription is removed: they must be turned on again to receive any.",
   "push.reenable": "Turn back on",
   "push.on": "On.",
   "push.lastOk": "Last successful sending: {date}.",

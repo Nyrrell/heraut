@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "../lib/i18n.svelte";
+  import Icon, { type IconName } from "./Icon.svelte";
   // A destructive action that asks once. The first click arms it: it
   // turns into "Confirmer", in place and at the same width (nothing
   // moves); the second click does it. A click anywhere else, or Escape,
@@ -15,6 +16,7 @@
     small = true,
     warn = false,
     keep = null,
+    icon,
   }: {
     label: string;
     confirmLabel?: string;
@@ -27,6 +29,8 @@
     warn?: boolean;
     // Clicks inside keep do not take it back (a checkbox of the explanation).
     keep?: HTMLElement | null;
+    // Only an icon (a row on a phone): armed, a check on plain red.
+    icon?: IconName;
   } = $props();
 
   let el = $state<HTMLButtonElement>();
@@ -54,16 +58,23 @@
   bind:this={el}
   type="button"
   class="btn danger-outline"
-  class:small
+  class:small={small && !icon}
   class:warn
   class:armed
+  class:icon-only={!!icon}
+  aria-label={icon ? (armed ? confirmLabel : label) : undefined}
+  title={icon ? (armed ? confirmLabel : label) : undefined}
   onclick={() => (armed ? onconfirm() : onarm())}
 >
-  <!-- Both labels share one cell: the button is as wide as the longer. -->
-  <span class="labels">
-    <span class:hidden={armed}>{label}</span>
-    <span class:hidden={!armed}>{confirmLabel}</span>
-  </span>
+  {#if icon}
+    <Icon name={armed ? "check" : icon} size={18} />
+  {:else}
+    <!-- Both labels share one cell: the button is as wide as the longer. -->
+    <span class="labels">
+      <span class:hidden={armed}>{label}</span>
+      <span class:hidden={!armed}>{confirmLabel}</span>
+    </span>
+  {/if}
 </button>
 
 <style>
@@ -76,5 +87,11 @@
   }
   .hidden {
     visibility: hidden;
+  }
+  .btn.icon-only {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 8px;
   }
 </style>
