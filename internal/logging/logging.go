@@ -43,15 +43,27 @@ func RedactURL(u *url.URL) string {
 }
 
 // redactPath masks the token segment of Discord-style webhook paths:
-// /api/webhooks/{id}/{token}[/...].
+// /api/webhooks/{id}/{token}[/...]. The "webhooks" segment is looked for
+// anywhere, whatever its case or escaping: a non-canonical path
+// ("//api/webhooks/…", "/api/./webhooks/…") is redirected by the router,
+// and logged as it came.
 func redactPath(path string) string {
 	segments := strings.Split(path, "/")
-	// segments[0] is empty because the path starts with "/".
-	if len(segments) >= 5 && segments[1] == "api" && segments[2] == "webhooks" && segments[4] != "" {
-		segments[4] = Redacted
-		return strings.Join(segments, "/")
+	masked := false
+	for i := 0; i+2 < len(segments); i++ {
+		seg := segments[i]
+		if decoded, err := url.PathUnescape(seg); err == nil {
+			seg = decoded
+		}
+		if strings.EqualFold(seg, "webhooks") && segments[i+2] != "" {
+			segments[i+2] = Redacted
+			masked = true
+		}
 	}
-	return path
+	if !masked {
+		return path
+	}
+	return strings.Join(segments, "/")
 }
 
 // redactQuery masks the value of secret parameters. It works on the raw
