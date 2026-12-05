@@ -8,7 +8,8 @@
 #                               server offers the app and its updates.
 # and publishes the server's image: ghcr.io/nyrrell/heraut:<tag>, and
 # :latest for a pushed tag (not for a rebuild of an older one), once the
-# image has started and taken a message (smoke test).
+# image has started and taken a message (smoke test). The release itself
+# waits for the image: a failed smoke test publishes nothing.
 #
 # Repository secrets (make android-secrets prints them):
 #   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
@@ -30,6 +31,7 @@ permissions: {} # each job asks for its own
 
 jobs:
   release:
+    needs: image
     runs-on: ubuntu-24.04
     permissions:
       contents: write # create the release, upload its files
