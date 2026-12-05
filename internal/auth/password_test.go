@@ -72,3 +72,16 @@ func TestPasswordLoginCrossOrigin(t *testing.T) {
 		t.Errorf("cross-origin login: %d", rec.Code)
 	}
 }
+
+// TestUntrustedProxyWarning: X-Forwarded-For from a peer that is not a
+// trusted proxy is reported once in the logs.
+func TestUntrustedProxyWarning(t *testing.T) {
+	e := newEnv(t)
+	br := e.browser()
+	hdr := map[string]string{"Origin": publicURL, "X-Forwarded-For": "198.51.100.9"}
+	br.do(http.MethodPost, "/api/v1/auth/password-login", `{"password":"x"}`, hdr)
+	br.do(http.MethodPost, "/api/v1/auth/password-login", `{"password":"x"}`, hdr)
+	if n := strings.Count(e.logs.String(), "not a trusted proxy"); n != 1 {
+		t.Errorf("warnings: %d, want 1\n%s", n, e.logs.String())
+	}
+}

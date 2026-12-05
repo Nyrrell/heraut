@@ -20,6 +20,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nyrrell/heraut/internal/config"
@@ -59,7 +60,9 @@ type Service struct {
 	logins   *loginSealer
 	ipLimit  *ipLimiter
 	pwGate   failureGate
-	now      func() time.Time
+
+	proxyWarning sync.Once // see warnUntrustedProxy
+	now          func() time.Time
 }
 
 // New returns the authentication service.

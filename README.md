@@ -128,7 +128,7 @@ Everything goes through environment variables:
 | `HERAUT_PUBLIC_URL` | — | Public URL (required) |
 | `HERAUT_LISTEN` | `:8080` | Listen address |
 | `HERAUT_DATA_DIR` | `/data` | Data folder |
-| `HERAUT_TRUSTED_PROXIES` | — | Networks whose `X-Forwarded-For` is trusted |
+| `HERAUT_TRUSTED_PROXIES` | — | Networks whose `X-Forwarded-For` is trusted: **required behind a reverse proxy** (its address or network), or every client shares one limit of login attempts that anyone can use up |
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | OIDC client |
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | The `sub` of the only allowed account (a wrong value is refused, and the `sub` received is logged) |
 | `HERAUT_OIDC_NAME` | — | Name of the provider on the login button ("Log in with Authelia"); unset: "Log in" |

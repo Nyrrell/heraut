@@ -129,7 +129,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_PUBLIC_URL` | — | URL publique (obligatoire) |
 | `HERAUT_LISTEN` | `:8080` | Adresse d'écoute |
 | `HERAUT_DATA_DIR` | `/data` | Dossier des données |
-| `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` |
+| `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` : **obligatoire derrière un reverse proxy** (son adresse ou son réseau), sinon tous les clients partagent une seule limite de tentatives de connexion, que n'importe qui peut épuiser |
 | `HERAUT_OIDC_ISSUER`, `HERAUT_OIDC_CLIENT_ID`, `HERAUT_OIDC_CLIENT_SECRET` | — | Client OIDC |
 | `HERAUT_OIDC_ALLOWED_SUBJECT` | — | Le `sub` du seul compte autorisé (une mauvaise valeur est refusée, et le `sub` reçu est écrit dans les logs) |
 | `HERAUT_OIDC_NAME` | — | Nom du fournisseur sur le bouton de connexion (« Se connecter avec Authelia ») ; absent : « Se connecter » |

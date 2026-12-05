@@ -107,7 +107,26 @@ func (l *ipLimiter) allow(ip netip.Addr) bool {
 // minute). Other packages call it before checking a secret sent without a
 // session (pairing codes of the Android app).
 func (s *Service) AllowAttempt(r *http.Request) bool {
+	s.warnUntrustedProxy(r)
 	return s.ipLimit.allow(ClientIP(r, s.trusted))
+}
+
+// warnUntrustedProxy logs once that a request carried X-Forwarded-For
+// from a peer that is not a trusted proxy: behind a reverse proxy left
+// out of HERAUT_TRUSTED_PROXIES, every client has the proxy's address and
+// shares a single budget of attempts, which anyone can use up.
+func (s *Service) warnUntrustedProxy(r *http.Request) {
+	if r.Header.Get("X-Forwarded-For") == "" {
+		return
+	}
+	peer := ClientIP(r, nil)
+	if !peer.IsValid() || isTrusted(peer, s.trusted) {
+		return
+	}
+	s.proxyWarning.Do(func() {
+		s.log.Warn("X-Forwarded-For received from a peer that is not a trusted proxy: behind a reverse proxy, "+
+			"set HERAUT_TRUSTED_PROXIES, or every client shares one limit of login attempts", "peer", peer.String())
+	})
 }
 
 // TrustedProxies returns the proxies whose X-Forwarded-For is believed.
