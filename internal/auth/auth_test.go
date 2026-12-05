@@ -271,6 +271,22 @@ func TestProviderError(t *testing.T) {
 	}
 }
 
+// TestProviderErrorForged: an error sent to someone without the login's
+// cookie and state shows nothing of its text.
+func TestProviderErrorForged(t *testing.T) {
+	e := newEnv(t)
+	rec := e.browser().get("/api/v1/auth/callback?error=Your+account+is+suspended.+Call+us")
+	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "suspended") {
+		t.Errorf("forged error: %d %s", rec.Code, rec.Body)
+	}
+	b := e.browser()
+	q := b.startLogin("")
+	rec = b.get("/api/v1/auth/callback?error=Call+us+now&state=" + q.Get("state"))
+	if rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "Call us") {
+		t.Errorf("free text shown: %d %s", rec.Code, rec.Body)
+	}
+}
+
 // TestAutheliaDown: heraut starts, the login says the provider is
 // unreachable, and existing sessions keep working.
 func TestAutheliaDown(t *testing.T) {

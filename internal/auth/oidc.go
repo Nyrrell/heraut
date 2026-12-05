@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"sync"
 	"time"
 
@@ -101,6 +102,9 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 var errLoginRefused = errors.New("login refused")
 
+// oauthErrorCode is the shape of an OAuth error code ("access_denied").
+var oauthErrorCode = regexp.MustCompile(`^[a-z_]{1,40}$`)
+
 // handleCallback ends the OIDC flow: GET /api/v1/auth/callback?code=&state=
 func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 	if s.oidc == nil {
@@ -114,14 +118,6 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 	cookie, _ := r.Cookie(loginCookie)
 	s.clearCookie(w, loginCookie)
 
-	if e := q.Get("error"); e != "" {
-		s.log.Warn("login refused by the provider", "error", e)
-		l := lang.FromRequest(r)
-		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Login refused", "Connexion refusée"),
-			Message: l.Pick(s.providerName(l, true)+" refused the login ("+e+").", s.providerName(l, true)+" a refusé la connexion ("+e+")."),
-			Link:    "/api/v1/auth/login", LinkText: l.Pick("Try again", "Réessayer")})
-		return
-	}
 	state := q.Get("state")
 	var l pendingLogin
 	err := errBadLoginCookie
@@ -131,6 +127,21 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 	if err != nil || state == "" || subtle.ConstantTimeCompare([]byte(l.State), []byte(state)) != 1 {
 		s.log.Warn("login callback with a state that does not match the browser")
 		s.loginFailed(w, r, http.StatusBadRequest)
+		return
+	}
+
+	// After the state check: a link forged elsewhere cannot get its text
+	// shown on this page. Only an error code is shown (RFC 6749: a few
+	// lowercase words); the provider's description goes to the logs.
+	if e := q.Get("error"); e != "" {
+		s.log.Warn("login refused by the provider", "error", e, "description", q.Get("error_description"))
+		if !oauthErrorCode.MatchString(e) {
+			e = "error"
+		}
+		l := lang.FromRequest(r)
+		writePage(w, r, http.StatusForbidden, page{Title: l.Pick("Login refused", "Connexion refusée"),
+			Message: l.Pick(s.providerName(l, true)+" refused the login ("+e+").", s.providerName(l, true)+" a refusé la connexion ("+e+")."),
+			Link:    "/api/v1/auth/login", LinkText: l.Pick("Try again", "Réessayer")})
 		return
 	}
 
