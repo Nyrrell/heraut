@@ -50,7 +50,7 @@
         <button
           class="button {state}"
           disabled={readonly || state === "done" || state === "running"}
-          title={state === "done" && a.done_at ? fullDate(a.done_at) : undefined}
+          title={state === "done" && a.done_at ? fullDate(a.done_at) : a.target}
           onclick={() => press(i, a)}
         >
           {#if state === "done"}<Icon name="check" size={13} />{/if}

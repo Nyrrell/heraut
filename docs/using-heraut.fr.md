@@ -159,8 +159,10 @@ avec les mois (ou les jours, sur moins de trois mois) et un point par jour.
   s'affichent.
 
 Un message peut porter jusqu'à trois [boutons](sending-messages.fr.md#boutons),
-sous son contenu : fermer le portail, relancer un service… Un bouton à
-confirmer demande un second clic (« Fermer le portail ? »). Pendant
+sous son contenu : fermer le portail, relancer un service… Le survol
+d'un bouton montre ce qu'il appelle (méthode et hôte : « POST
+ha.lan:8123 »). Un bouton à confirmer demande un second clic (« Fermer
+le portail ? »). Pendant
 l'appel, il tourne ; réussi, il se grise avec l'heure (« Fait à 10:32 »)
 et un message de Héraut, « Fait : Fermer le portail » (dans la langue
 du serveur, `HERAUT_LANGUAGE`), résout le message
@@ -227,6 +229,9 @@ Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond. Tant que le serveur ne répond
 pas, un bandeau ambre en haut du contenu le signale ; **Réessayer** tente
 de se reconnecter sans attendre le prochain essai.
+La copie est gardée 7 jours après le dernier contact avec le serveur,
+puis effacée : un appareil perdu ou révoqué ne continue pas d'afficher
+les messages.
 
 Après une mise à jour du serveur, une page déjà ouverte (onglet, app)
 garde l'ancienne interface : un bandeau « Héraut vX.Y.Z est disponible »
@@ -623,8 +628,9 @@ connexion : l'app ne passe jamais par le fournisseur d'identité.
 
 - Une notification ouvre le message dans l'app.
 - Les [boutons](sending-messages.fr.md#boutons) d'un message figurent
-  sur sa notification : un appui lance l'action sans ouvrir l'app, et la
-  notification disparaît quand c'est fait. Un échec affiche une
+  sur sa notification : un appui lance l'action sans ouvrir l'app
+  (téléphone verrouillé, Android 12 et plus demande d'abord de le
+  déverrouiller), et la notification disparaît quand c'est fait. Un échec affiche une
   notification avec la raison, qui ouvre le message pour réessayer. Un
   bouton à confirmer ouvre le message, où tu confirmes.
 - **Marquer comme lu**, sur la notification, marque le salon comme lu

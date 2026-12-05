@@ -91,6 +91,8 @@ export interface MessageAction {
   label: string;
   type: "http" | "view";
   url?: string;
+  // An http action: "METHOD host", shown before it runs.
+  target?: string;
   confirm?: boolean;
   done_at?: number;
   error?: string;

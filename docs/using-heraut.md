@@ -154,8 +154,9 @@ over less than three months) and a dot per day.
   the channel follows the finger and the dates show.
 
 A message can carry up to three [buttons](sending-messages.md#buttons),
-below its content: close the gate, restart a service… A button to
-confirm asks for a second click ("Close the gate?"). During the call, it
+below its content: close the gate, restart a service… Hovering a
+button shows what it calls (method and host: "POST ha.lan:8123"). A
+button to confirm asks for a second click ("Close the gate?"). During the call, it
 spins; when it succeeds, it greys out with the time ("Done at 10:32") and
 a message from Héraut, "Done: Close the gate" (in the server's language,
 `HERAUT_LANGUAGE`), resolves the message in its thread; when it fails, it
@@ -219,7 +220,9 @@ sideways keep their gesture.
 Without a network, Héraut shows the last known copy of the messages and
 catches up as soon as the server answers. While the server does not
 answer, an amber band at the top of the content says so; **Try again**
-reconnects without waiting for the next try.
+reconnects without waiting for the next try. The copy is kept 7 days
+after the last contact with the server, then erased: a lost or revoked
+device does not keep showing the messages.
 
 After a server update, a page already open (tab, app) keeps the old
 interface: a "Héraut vX.Y.Z is available" banner then offers to
@@ -607,7 +610,8 @@ the app never goes through the identity provider.
 
 - A notification opens the message in the app.
 - The [buttons](sending-messages.md#buttons) of a message are on its
-  notification: a tap runs the action without opening the app, and the
+  notification: a tap runs the action without opening the app (on a
+  locked phone, Android 12 and later ask to unlock first), and the
   notification goes away once done. A failure shows a notification with
   the reason, which opens the message to try again. A button to confirm
   opens the message, where you confirm.

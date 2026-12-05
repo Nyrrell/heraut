@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 )
 
 // Action types.
@@ -38,9 +40,13 @@ type Action struct {
 
 // ActionView is a button as the clients see it.
 type ActionView struct {
-	Label   string `json:"label"`
-	Type    string `json:"type"`
-	URL     string `json:"url,omitempty"` // a view action's link only
+	Label string `json:"label"`
+	Type  string `json:"type"`
+	URL   string `json:"url,omitempty"` // a view action's link only
+	// Target is what an http action calls, "METHOD host[:port]", shown
+	// before it runs; never its path, query or headers (they may carry
+	// credentials).
+	Target  string `json:"target,omitempty"`
 	Confirm bool   `json:"confirm,omitempty"`
 	DoneAt  *int64 `json:"done_at,omitempty"`
 	Error   string `json:"error,omitempty"`
@@ -50,8 +56,17 @@ type ActionView struct {
 // View is what the clients see of a.
 func (a Action) View() ActionView {
 	v := ActionView{Label: a.Label, Type: a.Type, Confirm: a.Confirm, DoneAt: a.DoneAt, Error: a.Error, ErrorAt: a.ErrorAt}
-	if a.Type == ActionTypeView {
+	switch a.Type {
+	case ActionTypeView:
 		v.URL = a.URL
+	default:
+		if u, err := url.Parse(a.URL); err == nil && u.Host != "" {
+			method := a.Method
+			if method == "" {
+				method = http.MethodPost
+			}
+			v.Target = method + " " + u.Host
+		}
 	}
 	return v
 }

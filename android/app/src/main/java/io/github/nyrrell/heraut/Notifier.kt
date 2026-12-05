@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import org.json.JSONObject
 
 /**
@@ -183,7 +184,11 @@ class Notifier(private val context: Context) {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
-        return Notification.Action.Builder(null, label, pi).build()
+        val builder = Notification.Action.Builder(null, label, pi)
+        // An http action calls something real (a gate, a service): not
+        // from a locked phone, whoever holds it.
+        if (Build.VERSION.SDK_INT >= 31 && a.optString("ty") != "view") builder.setAuthenticationRequired(true)
+        return builder.build()
     }
 
     /**

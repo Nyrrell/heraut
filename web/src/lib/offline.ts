@@ -1,6 +1,8 @@
 // The last known state, kept in IndexedDB so that the app opens without
 // network (latest messages of each loaded channel, and the seq to catch up
-// from). Cleared at logout.
+// from). Cleared at logout, and no longer shown MAX_AGE after it was saved:
+// a device revoked while it cannot reach the server (lost, stolen) does not
+// keep showing the messages for good.
 
 import type { State } from "./model";
 
@@ -9,6 +11,16 @@ const STORE = "kv";
 const KEY = "snapshot";
 // Messages kept per channel: the latest page.
 export const KEEP = 50;
+// How long a copy may be shown without the server answering.
+export const MAX_AGE = 7 * 24 * 3600 * 1000;
+
+type Record = { v: number; at?: number; state: State };
+
+// usable is the state of a saved record still fit to show at now.
+export function usable(rec: Record | undefined, now: number): State | null {
+  if (rec?.v !== 1 || rec.at === undefined || now - rec.at > MAX_AGE || rec.at > now + 60_000) return null;
+  return rec.state;
+}
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -45,7 +57,8 @@ export function trim(s: State): State {
 
 export async function save(s: State): Promise<void> {
   try {
-    await run("readwrite", (st) => st.put({ v: 1, state: trim(s) }, KEY));
+    const rec: Record = { v: 1, at: Date.now(), state: trim(s) };
+    await run("readwrite", (st) => st.put(rec, KEY));
   } catch {
     // no IndexedDB (private mode): no offline copy
   }
@@ -53,8 +66,10 @@ export async function save(s: State): Promise<void> {
 
 export async function load(): Promise<State | null> {
   try {
-    const rec = (await run("readonly", (st) => st.get(KEY))) as { v: number; state: State } | undefined;
-    return rec?.v === 1 ? rec.state : null;
+    const rec = (await run("readonly", (st) => st.get(KEY))) as Record | undefined;
+    const state = usable(rec, Date.now());
+    if (rec && !state) await clear(); // too old: gone for good
+    return state;
   } catch {
     return null;
   }
