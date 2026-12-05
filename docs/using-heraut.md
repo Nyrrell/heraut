@@ -183,8 +183,9 @@ search) flashes for a moment, keeping its colour.
 
 [Linked messages](sending-messages.md#linked-messages), an alert then its
 recovery, form a **thread**: the channel shows only the latest one, with
-the thread's button at the bottom of its block, joined to its avatar.
-When the last message announces the resolution, this button gives how
+the thread's band at the bottom of its card (or under it), in the
+thread's colour.
+When the last message announces the resolution, this band gives how
 long the outage lasted ("2 earlier messages · recovered after 12 min").
 A success that follows no alert (a backup that went well again) shows no
 state: there is nothing to resolve.
@@ -433,10 +434,8 @@ without changing the others:
   device's push notifications follow this choice;
 - **Time**: automatic (the format of the system's region, whatever the
   language), 24 h or 12 h ("2:05 PM");
-- **Tinted messages**: joined to each other, spaced (default) or as
-  rounded cards;
-- **Density**: compact, normal or airy, the space around the text of each
-  message;
+- **Density**: compact, normal or airy, the space between the messages
+  and inside their cards;
 - **Text size**, of the whole interface: small, normal or large;
 - **Tone colours** (success, info, warning, error and urgent): the tint of
   messages, their "Urgent" and "Resolved" badges, the dots of the home

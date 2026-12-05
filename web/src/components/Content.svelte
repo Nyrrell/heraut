@@ -94,20 +94,36 @@
       padding-left: 0.75rem;
       border-left: 4px solid var(--border);
     }
+    /* Code: JetBrains Mono 12 px; inline on a framed tint, blocks darker
+       than the page, like a console. */
     code {
-      font: 0.85em/1.3 ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
-      padding: 0.1em 0.25em;
-      border-radius: 3px;
-      background: var(--bg-code);
+      font: 0.75rem/1rem var(--font-mono);
+      padding: 1px 5px;
+      border: 1px solid var(--code-border);
+      border-radius: 4px;
+      background: var(--bg-code-inline);
     }
     pre {
       margin: 0.25rem 0;
-      padding: 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 4px;
+      padding: 10px 12px;
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
       background: var(--bg-code);
       overflow-x: auto;
       white-space: pre;
+    }
+    pre code {
+      border: 0;
+    }
+    /* Links in the text: the accent, underlined. */
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover {
+      text-decoration-thickness: 2px;
     }
     pre code {
       padding: 0;

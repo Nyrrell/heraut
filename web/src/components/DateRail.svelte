@@ -222,7 +222,7 @@
         <span class="dot" style:top="{d.y}px" style:width="{d.r * 2}px" style:height="{d.r * 2}px"></span>
       {/each}
       {#if current !== null && !touch}
-        <span class="current" style:top="{current}px"></span>
+        <span class="current" style:transform="translateY({current}px) translateY(-50%)"></span>
       {/if}
     </div>
     {#if pointer !== null}
@@ -252,10 +252,20 @@
     user-select: none;
     touch-action: none;
   }
+  /* A thin line on the right edge, the months beside it. */
   .rail.shown:not(.touch) {
     width: 58px;
     cursor: grab;
-    border-left: 1px solid var(--separator);
+  }
+  .rail.shown:not(.touch)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 10px;
+    width: 1px;
+    background: var(--border);
+    pointer-events: none;
   }
   .marks {
     position: absolute;
@@ -263,20 +273,20 @@
   }
   .label {
     position: absolute;
-    right: 8px;
+    right: 22px;
     transform: translateY(-50%);
-    font-size: 0.68rem;
-    font-weight: 600;
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
     color: var(--text-muted);
     white-space: nowrap;
   }
   .dot {
     position: absolute;
-    right: 14px;
+    right: 10px;
     transform: translate(50%, -50%);
     border-radius: 50%;
-    background: var(--text-faint);
-    opacity: 0.7;
+    background: var(--text-muted);
+    opacity: 0.6;
   }
   .rail.dragging:not(.touch) {
     cursor: grabbing;
@@ -284,13 +294,13 @@
   /* Where the channel is: a thumb, as on a scrollbar. */
   .current {
     position: absolute;
-    left: 4px;
+    top: 0;
     right: 4px;
-    height: 4px;
+    width: 13px;
+    height: 3px;
     border-radius: 2px;
     background: var(--accent);
-    transform: translateY(-50%);
-    transition: top 120ms ease-out;
+    transition: transform var(--dur-mid) ease-out;
   }
   .rail.dragging .current {
     transition: none;
@@ -308,13 +318,14 @@
     right: calc(100% + 8px);
     transform: translateY(-50%);
     z-index: 3;
-    padding: 0.3rem 0.6rem;
+    padding: 2px 8px;
     border-radius: 6px;
-    background: var(--bg-deep);
-    border: 1px solid var(--border);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+    background: var(--bg-over);
+    border: 1px solid var(--border-over);
+    box-shadow: var(--shadow-over);
     color: var(--text-strong);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
     white-space: nowrap;
     pointer-events: none;
   }

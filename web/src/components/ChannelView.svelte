@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, threads } from "../lib/model";
-  import { dayLabel, sameDay } from "../lib/format";
+  import { dayHeading, sameDay } from "../lib/format";
   import type { ChannelState } from "../lib/types";
   import { t, tParts } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
@@ -337,7 +337,8 @@
           {@const m = item.message}
           {@const prev = items[i - 1]?.message}
           {#if !prev || !sameDay(prev.created_at, m.created_at)}
-            <div class="day"><span>{dayLabel(m.created_at)}</span></div>
+            {@const d = dayHeading(m.created_at)}
+            <h2 class="day">{d.day}{#if d.rel}<span class="rel"> · {d.rel}</span>{/if}</h2>
           {/if}
           {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
             <div class="unread-line" data-unread-line><span>{t("channel.newLine")}</span></div>
@@ -529,12 +530,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* No line between a separator (day, "new") and the message under it. */
-  .scroller :global(.day + .message),
-  .scroller :global(.unread-line + .message),
-  .scroller :global(.hint + .message) {
-    border-top-color: transparent;
-  }
   /* The messages, and the date scroller beside them. */
   .scroll-area {
     position: relative;
@@ -555,44 +550,85 @@
     overflow-y: auto;
     overflow-anchor: none;
   }
-  /* The space under the last message is its own: a tinted message keeps
-     its colour down to the bottom edge. */
-  .scroller > :global(article.message:last-of-type) {
-    padding-bottom: 1.4rem;
+  /* The messages: a column of readable width, the rail's line linking
+     them. */
+  .scroller {
+    container-type: inline-size;
+    padding: 22px 32px 24px;
+  }
+  .scroller > :global(*) {
+    max-width: 900px;
   }
   .hint {
     color: var(--text-muted);
-    padding: 1rem;
-    margin: 0;
+    margin: 0 0 22px 92px;
   }
-  .hint.start {
-    padding-top: 2rem;
+  /* After the first message, the rail's line goes on through the days and
+     the "new" line (its centre: 56 px of time, half of 36). */
+  .scroller :global(.message ~ .day),
+  .scroller :global(.message ~ .unread-line) {
+    position: relative;
   }
-  .day,
+  .scroller :global(.message ~ .day)::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    bottom: -14px;
+    left: -19px;
+    width: 2px;
+    background: var(--border);
+  }
+  .scroller :global(.message ~ .unread-line)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -14px;
+    left: 17px;
+    width: 2px;
+    background: var(--border);
+  }
+  .day {
+    margin: 8px 0 14px 92px;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
+    color: var(--text-strong);
+  }
+  .rel {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  /* "New": a line in the unread colour, from the rail on. */
   .unread-line {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin: 1rem 1rem 0.25rem;
+    gap: 10px;
+    margin: 0 0 14px 56px;
+    color: var(--unread-line);
     font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-muted);
+    line-height: 1rem;
+    font-weight: 550;
   }
-  .day::before,
-  .day::after,
-  .unread-line::after {
+  .unread-line::before {
     content: "";
     flex: 1;
     height: 1px;
-    background: var(--border);
-  }
-  .unread-line {
-    color: var(--unread-line);
-    margin-top: 0.25rem;
-  }
-  .unread-line::after {
     background: var(--unread-line);
-    order: -1;
+  }
+  @container (max-width: 560px) {
+    .hint,
+    .day {
+      margin-left: 34px;
+    }
+    .unread-line {
+      margin-left: 0;
+    }
+    .scroller :global(.message ~ .day)::after {
+      left: -22px;
+    }
+    .scroller :global(.message ~ .unread-line)::after {
+      left: 12px;
+    }
   }
   .jump {
     position: absolute;
@@ -641,6 +677,9 @@
     .problems-row {
       display: flex;
       padding: 12px 12px 0;
+    }
+    .scroller {
+      padding: 14px 12px 24px;
     }
     .hbtn {
       width: 44px;

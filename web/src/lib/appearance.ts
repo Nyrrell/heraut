@@ -1,9 +1,7 @@
 // The look of the interface, chosen per device (Réglages → Apparence) and
-// kept in this browser: the theme, how tinted messages stand apart, the
-// density of the messages, the text size and the colours of the tones.
+// kept in this browser: the theme, the density of the messages, the text size and the colours of the tones.
 
 export type Theme = "auto" | "dark" | "light";
-export type Tinted = "flush" | "spaced" | "cards";
 export type Density = "compact" | "normal" | "airy";
 export type TextSize = "small" | "normal" | "large";
 export type ToneName = "success" | "info" | "warning" | "error";
@@ -11,14 +9,13 @@ export type ToneName = "success" | "info" | "warning" | "error";
 export interface Appearance {
   // auto follows the system (prefers-color-scheme).
   theme: Theme;
-  tinted: Tinted;
   density: Density;
   text: TextSize;
   // #rrggbb; a missing tone keeps the theme's colour.
   tones: Partial<Record<ToneName, string>>;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: "auto", tinted: "spaced", density: "normal", text: "normal", tones: {} };
+export const DEFAULT_APPEARANCE: Appearance = { theme: "auto", density: "normal", text: "normal", tones: {} };
 
 // The CSS variable of each tone (app.css), and its default colour. Only
 // what shows a tone uses them: the rest of the interface keeps its colours.
@@ -48,7 +45,6 @@ export function normalize(raw: unknown): Appearance {
   }
   return {
     theme: pick(o.theme, ["auto", "dark", "light"], DEFAULT_APPEARANCE.theme),
-    tinted: pick(o.tinted, ["flush", "spaced", "cards"], DEFAULT_APPEARANCE.tinted),
     density: pick(o.density, ["compact", "normal", "airy"], DEFAULT_APPEARANCE.density),
     text: pick(o.text, ["small", "normal", "large"], DEFAULT_APPEARANCE.text),
     tones,
@@ -59,7 +55,7 @@ export function normalize(raw: unknown): Appearance {
 export function cssFor(a: Appearance): { data: Record<string, string>; vars: Record<string, string> } {
   const vars: Record<string, string> = { "--text-scale": TEXT_SCALE[a.text], "--density": DENSITY[a.density] };
   for (const [name, c] of Object.entries(a.tones)) vars[TONE_VARS[name as ToneName].variable] = c;
-  return { data: { theme: a.theme, tinted: a.tinted }, vars };
+  return { data: { theme: a.theme }, vars };
 }
 
 const KEY = "heraut.appearance";

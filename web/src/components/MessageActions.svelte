@@ -41,7 +41,7 @@
       {@const href = safeUrl(a.url)}
       {#if href}
         <a class="button" {href} target="_blank" rel="noopener noreferrer" title={href}
-          >{a.label}<Icon name="external" size={13} /></a
+          ><Icon name="external" size={13} />{a.label}</a
         >
       {/if}
     {:else}
@@ -70,44 +70,51 @@
 </div>
 
 <style>
+  /* Small outlined buttons (28 px), each with its note under it. */
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.75rem;
-    margin-top: 0.4rem;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 4px;
   }
   .item {
     display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
+    flex-direction: column;
+    align-items: flex-start;
   }
   .button {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 2rem;
-    padding: 0 0.8rem;
-    border: 1px solid var(--border);
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-over);
     border-radius: 6px;
-    background: var(--bg-active);
-    color: var(--text-strong);
+    background: transparent;
+    color: var(--text);
     font: inherit;
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-size: 0.75rem;
+    font-weight: 550;
+    white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease-out,
+      border-color var(--dur-fast) ease-out;
   }
   .button:hover:not(:disabled) {
     background: var(--bg-hover);
-    border-color: var(--text-faint);
+    border-color: var(--field-border);
+    text-decoration: none;
   }
-  /* The usual background and a coloured border, kept under the pointer:
-     the second click lands where the first did, and a tap leaves :hover
-     on. */
+  /* Armed: filled red, kept under the pointer: the second click lands
+     where the first did, and a tap leaves :hover on. */
   .button.confirm,
   .button.confirm:hover:not(:disabled) {
-    border-color: var(--warn-strong);
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--on-danger);
   }
   .button.failed,
   .button.failed:hover:not(:disabled) {
@@ -115,7 +122,7 @@
   }
   .button.done {
     cursor: default;
-    opacity: 0.55;
+    color: var(--text-muted);
   }
   .button.done :global(svg) {
     color: var(--ok);
@@ -124,15 +131,18 @@
     cursor: progress;
   }
   .note {
+    margin-top: 4px;
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
     color: var(--text-muted);
-    font-size: 0.8rem;
   }
-  .note.error {
+  .note.error,
+  .button.confirm + .note {
     color: var(--danger);
   }
   .spinner {
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 12px;
+    height: 12px;
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;
@@ -146,6 +156,9 @@
   @media (prefers-reduced-motion: reduce) {
     .spinner {
       animation-duration: 2.4s;
+    }
+    .button {
+      transition: none;
     }
   }
 </style>

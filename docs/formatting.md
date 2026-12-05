@@ -4,12 +4,14 @@
 
 A message is made of, from top to bottom:
 
-1. the **sender** and its avatar (`sender`, `avatar`), if there is one;
-2. the **title** (`title`);
+1. the **title** (`title`);
+2. the **sender** and its avatar (`sender`, `avatar`), if there is one
+   (without a title, they take its place);
 3. the **content** (`content`), in Markdown;
 4. the **embeds** (`embeds`), Discord-style rich blocks.
 
-The **tone** (`tone`) tints the whole.
+The **tone** (`tone`) gives the icon on the channel's line, on the left;
+errors, warnings and urgent messages become tinted cards.
 
 To see how reference messages look, open your server's `/demo` page. To
 test yours before sending it, paste it in **Settings → Preview** (see
@@ -138,8 +140,10 @@ without writing JSON.
 
 ## Tone
 
-`tone` tints the message, its border and its background, to spot it at a
-glance in the list:
+`tone` gives the message its icon and colour on the channel's line, to
+spot it at a glance; an `error` or a `warning` (and an `urgent` message)
+is a card with a tinted border and background, named by its tone
+("Error", "Urgent warning"):
 
 | `tone` | Colour | For |
 |---|---|---|
@@ -167,8 +171,8 @@ nothing to the notification: that is the job of the
 
 ## Sender and avatar
 
-`sender` shows a name above the message, with a round avatar. It is
-useful when several jobs write to the same channel.
+`sender` shows a name under the title, after a small square avatar. It
+is useful when several jobs write to the same channel.
 
 `avatar` accepts:
 

@@ -64,6 +64,20 @@ export function dayLabel(ms: number, now: Date = new Date()): string {
   return dayMonthYear().format(d);
 }
 
+// dayHeading: a day of a channel, "mardi 2 décembre" (with the year when
+// it is not this one), and "today" or "yesterday" for those.
+export function dayHeading(ms: number, now: Date = new Date()): { day: string; rel: string } {
+  const d = new Date(ms);
+  const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  const day = dateFormat(
+    d.getFullYear() === now.getFullYear()
+      ? { weekday: "long", day: "numeric", month: "long" }
+      : { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+  ).format(d);
+  const rel = days === 0 ? t("date.today") : days === 1 ? t("date.yesterday") : "";
+  return { day: day.charAt(0).toUpperCase() + day.slice(1), rel: rel.toLowerCase() };
+}
+
 export function sameDay(a: number, b: number): boolean {
   return startOfDay(new Date(a)) === startOfDay(new Date(b));
 }

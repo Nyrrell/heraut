@@ -12,7 +12,6 @@
     type Density,
     type Theme,
     type TextSize,
-    type Tinted,
     type ToneName,
   } from "../lib/appearance";
   import type { Message } from "../lib/types";
@@ -74,11 +73,6 @@
   const clockHint = $derived(
     t(inApp ? "appearance.clock.autoHint.phone" : "appearance.clock.autoHint.browser", { clock: systemClock() + " h" }),
   );
-  const tinted = $derived<{ id: Tinted; label: string }[]>([
-    { id: "flush", label: t("appearance.tinted.flush") },
-    { id: "spaced", label: t("appearance.tinted.spaced") },
-    { id: "cards", label: t("appearance.tinted.cards") },
-  ]);
   const density = $derived<{ id: Density; label: string }[]>([
     { id: "compact", label: t("appearance.density.compact") },
     { id: "normal", label: t("appearance.density.normal") },
@@ -150,15 +144,6 @@
   </div>
 
   <div class="grid">
-    <div class="field">
-      <span>{t("appearance.tinted")}</span>
-      <div class="seg" role="group" aria-label={t("appearance.tinted")}>
-        {#each tinted as o (o.id)}
-          <button type="button" aria-pressed={a.tinted === o.id} onclick={() => set({ tinted: o.id })}>{o.label}</button>
-        {/each}
-      </div>
-      <small>{t("appearance.tinted.hint")}</small>
-    </div>
     <div class="field">
       <span>{t("appearance.density")}</span>
       <div class="seg" role="group" aria-label={t("appearance.density")}>

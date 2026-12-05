@@ -266,15 +266,12 @@
     height: 44px;
     color: var(--text);
   }
+  /* The messages, narrow: the time at the end of their title's line. */
   .list {
     flex: 1;
     overflow-y: auto;
-  }
-  .list > :global(article.message:last-of-type) {
-    padding-bottom: 1.4rem;
-  }
-  .list :global(.day + .message) {
-    border-top-color: transparent;
+    container-type: inline-size;
+    padding: 16px 16px 24px;
   }
   .hint {
     color: var(--text-muted);

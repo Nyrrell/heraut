@@ -191,9 +191,9 @@ recherche) clignote quelques instants, en gardant sa couleur.
 
 Les [messages liés](sending-messages.fr.md#messages-liés), une alerte
 puis son retour à la normale, forment un **fil** : le salon n'en montre
-que le plus récent, avec en bas de son bloc le bouton du fil, relié à son
-avatar. Quand le dernier message annonce la résolution, ce bouton donne
-la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
+que le plus récent, avec en bas de sa carte (ou dessous) le bandeau du
+fil, dans sa couleur. Quand le dernier message annonce la résolution, ce
+bandeau donne la durée de la panne (« 2 messages précédents · rétabli après 12 min »).
 Un succès qui ne suit aucune alerte (une sauvegarde de nouveau réussie)
 n'affiche pas d'état : il n'y a rien à résoudre.
 
@@ -446,10 +446,8 @@ et sans rien changer aux autres :
   Français. Les notifications push de l'appareil suivent ce choix ;
 - **Heure** : automatique (le format de la région du système, quelle que
   soit la langue), 24 h ou 12 h (« 2:05 PM ») ;
-- **Messages teintés** : collés les uns aux autres, espacés (par défaut)
-  ou en cartes arrondies ;
-- **Densité** : compacte, normale ou aérée, l'espace autour du texte de
-  chaque message ;
+- **Densité** : compacte, normale ou aérée, l'espace entre les messages
+  et dans leurs cartes ;
 - **Taille du texte**, de toute l'interface : petit, normal ou grand ;
 - **Couleurs des tonalités** (succès, info, avertissement, erreur et
   urgent) : la teinte des messages, leurs badges « Urgent » et

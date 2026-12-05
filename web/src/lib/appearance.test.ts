@@ -9,15 +9,14 @@ describe("appearance", () => {
       normalize({ theme: "sepia", tinted: "cards", density: "huge", text: "large", tones: { error: "#AA0000", info: "blue", x: "#000000" } }),
     ).toEqual({
       theme: "auto",
-      tinted: "cards",
       density: "normal",
       text: "large",
       tones: { error: "#aa0000" },
     });
   });
   it("maps to CSS", () => {
-    const { data, vars } = cssFor({ theme: "light", tinted: "flush", density: "compact", text: "small", tones: { success: "#00ff00" } });
-    expect(data).toEqual({ theme: "light", tinted: "flush" });
+    const { data, vars } = cssFor({ theme: "light", density: "compact", text: "small", tones: { success: "#00ff00" } });
+    expect(data).toEqual({ theme: "light" });
     expect(vars).toEqual({ "--text-scale": "93.75%", "--density": "0.55", "--tone-success": "#00ff00" });
   });
   it("gives a forced theme's colour to the browser bars", () => {

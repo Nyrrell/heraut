@@ -3,7 +3,7 @@
   import { isMono, parseIcon } from "../lib/icons";
   import { app } from "../lib/app.svelte";
   import { localImage, safeUrl } from "../lib/embed";
-  import { fullDate, shortDate } from "../lib/format";
+  import { dateParts, fullDate, shortDate } from "../lib/format";
   import type { Message } from "../lib/types";
   import { t } from "../lib/i18n.svelte";
   import Content from "./Content.svelte";
@@ -49,7 +49,18 @@
     return h;
   }
 
-  const priorityLabel = $derived({ urgent: t("common.urgent"), silent: t("message.silent"), normal: "" });
+  // The tone, on the rail (urgent without one: an error). Errors,
+  // warnings and urgent messages are cards, named by their tone.
+  const tone = $derived(m.tone ?? (m.priority === "urgent" ? "error" : null));
+  const card = $derived(problem);
+  const TONE_ICON = { error: "toneError", warning: "toneWarning", success: "toneSuccess", info: "toneInfo" } as const;
+  const toneText = $derived.by(() => {
+    if (m.priority !== "urgent") return tone ? t(`tone.${tone}`) : "";
+    if (!m.tone || m.tone === "error") return t("message.errorUrgent");
+    if (m.tone === "warning") return t("message.warningUrgent");
+    return `${t(`tone.${m.tone}`)} · ${t("common.urgent")}`;
+  });
+  const clock = $derived(dateParts(m.created_at).time);
 
   // The thread's notifications (for every device): set from the actions,
   // shown on its latest message when quieted.
@@ -123,23 +134,11 @@
   }
 </script>
 
-<!-- Actions: a floating bar on hover (mouse), a sheet after a long
-     press (touch). -->
-<article
-  class="message {m.priority}"
-  class:toned={!!m.tone || m.priority === "urgent"}
-  class:threaded={!!footer}
-  data-tone={m.tone}
-  id="m{m.id}"
-  onpointerdown={down}
-  onpointermove={move}
-  onpointerup={cancel}
-  onpointercancel={cancel}
-  oncontextmenu={contextMenu}
-  onclickcapture={swallowClick}
->
+<!-- The sender: its avatar (image, icon, emoji or initial on a colour
+     from its name), then its name. -->
+{#snippet sender()}
   {#if hasAvatar}
-    <span class="avatar" style:--hue={hue} title={m.author_name}>
+    <span class="avatar" style:--hue={hue}>
       {#if avatarImage && !imageFailed}
         <img src={avatarImage} alt="" referrerpolicy="no-referrer" loading="lazy" onerror={() => (imageFailed = true)} />
       {:else if avatarIcon}
@@ -151,34 +150,61 @@
       {/if}
     </span>
   {/if}
+  {#if m.author_name}<span class="author">{m.author_name}</span>{/if}
+{/snippet}
+
+<!-- Actions: a floating bar on hover (mouse), a sheet after a long
+     press (touch). -->
+<article
+  class="message {m.priority}"
+  class:card
+  class:threaded={!!footer}
+  data-tone={tone}
+  id="m{m.id}"
+  onpointerdown={down}
+  onpointermove={move}
+  onpointerup={cancel}
+  onpointercancel={cancel}
+  oncontextmenu={contextMenu}
+  onclickcapture={swallowClick}
+>
+  <time class="when" datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{clock}</time>
+  <div class="mark-col">
+    <span class="mark" role="img" aria-label={tone ? t(`tone.${tone}`) : t("tone.none")}>
+      {#if tone}<Icon name={TONE_ICON[tone]} size={18} />{:else}<span class="dot"></span>{/if}
+    </span>
+  </div>
   <div class="body">
     <div class="head">
-      {#if m.author_name || m.title}
-        <span class="who">
-          {#if m.author_name}<span class="author">{m.author_name}</span>{/if}
-          {#if m.title}<span class="title">{m.title}</span>{/if}
-        </span>
+      {#if m.title}
+        <h3 class="title">{m.title}</h3>
+      {:else if m.author_name || hasAvatar}
+        <span class="title from">{@render sender()}</span>
       {/if}
-      <span class="meta">
-        {#if m.priority !== "normal"}<span class="priority">{priorityLabel[m.priority]}</span>{/if}
-        {#if tmode && !m.superseded_by}<span class="thread-mode" title={tinfo.hint} aria-label={tinfo.hint}
-            ><Icon name={tinfo.icon} size={13} /></span
-          >{/if}
+      {#if card}<span class="tone-label">{toneText}</span>{/if}
+      {#if m.priority === "silent"}<span class="quiet-label">{t("message.silent")}</span>{/if}
+      {#if tmode && !m.superseded_by}<span class="thread-mode" title={tinfo.hint}
+          ><Icon name={tinfo.icon} size={14} /><span class="sr-only">{tinfo.hint}</span></span
+        >{/if}
+      {#if resolvedAt}<span class="resolved" title={t("message.resolvedOn", { date: fullDate(resolvedAt) })}
+          ><Icon name="check" size={13} />{t("message.resolved")}</span
+        >{/if}
+      <span class="head-end">
         {#if todoAt}
           {#if readonly}
-            <span class="todo-tag"><Icon name="bookmark" size={12} />{t("message.todo")}</span>
+            <span class="todo-tag"><Icon name="bookmark" size={13} />{t("message.todo")}</span>
           {:else}
             <button class="todo-tag" onclick={toggleTodo} title={t("message.todoOn", { date: fullDate(todoAt) })}
-              ><Icon name="bookmark" size={12} />{t("message.todo")}</button
+              ><Icon name="bookmark" size={13} />{t("message.todo")}</button
             >
           {/if}
         {/if}
-        {#if resolvedAt}<span class="resolved" title={t("message.resolvedOn", { date: fullDate(resolvedAt) })}
-            ><Icon name="check" size={12} />{t("message.resolved")}</span
-          >{/if}
-        <time datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{shortDate(m.created_at)}</time>
+        <time class="when-inline" datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{clock}</time>
       </span>
     </div>
+    {#if m.title && (m.author_name || hasAvatar)}
+      <div class="from">{@render sender()}</div>
+    {/if}
     {#if m.content}
       <Content text={m.content} format={m.content_format} />
     {/if}
@@ -312,116 +338,17 @@
 <svelte:window onkeydown={(e) => sheet && e.key === "Escape" && closeSheet()} />
 
 <style>
-  /* Each message is a block separated from the previous one by a thin
-     line (not after a day or "new" separator, see ChannelView). */
+  /* A message on the channel's rail: its time, its tone's icon on a line
+     that links the messages, then its text. Errors, warnings and urgent
+     messages are tinted cards. Narrow (phone, thread panel): no time
+     column, the time at the end of the title's line. */
   .message {
+    --tone: var(--text-muted);
     position: relative;
+    display: grid;
+    grid-template-columns: 56px 36px minmax(0, 1fr);
     /* --density: Réglages → Apparence (compact, normal, aéré). */
-    padding: calc(0.6rem * var(--density, 1)) 1rem calc(0.65rem * var(--density, 1)) calc(1rem - 3px);
-    border-left: 3px solid transparent;
-    border-top: 1px solid var(--separator);
-  }
-  .message:hover {
-    background: var(--bg-hover);
-  }
-  /* With an avatar: a column on the left, as in a chat. */
-  .message:has(> .avatar) {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    column-gap: 0.75rem;
-  }
-  .body {
-    min-width: 0;
-  }
-  /* A thread: a line from the avatar down to its button (ThreadSummary,
-     about 32px high, at the bottom of the block). */
-  .message.threaded:has(> .avatar)::after {
-    content: "";
-    position: absolute;
-    left: calc(1rem - 3px + 17px);
-    top: calc(0.6rem * var(--density, 1) + 0.1rem + 36px + 4px);
-    bottom: calc(0.65rem * var(--density, 1) + 15px);
-    width: calc(19px + 0.75rem - 6px);
-    border-left: 2px solid var(--thread-line);
-    border-bottom: 2px solid var(--thread-line);
-    border-bottom-left-radius: 10px;
-    pointer-events: none;
-  }
-  .message.threaded {
-    --thread-line: color-mix(in srgb, var(--tone, var(--accent)) 55%, var(--border));
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-top: 0.1rem;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--bg-deep);
-  }
-  .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .avatar .emoji {
-    font-size: 1.25rem;
-    line-height: 1;
-  }
-  .avatar .initial.glyph {
-    display: grid;
-    font-size: 1.25rem;
-    text-box: normal;
-    translate: none;
-  }
-  .avatar .logo {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    padding: 5px;
-    font-size: 23px;
-  }
-  .avatar:has(.initial) {
-    background: hsl(var(--hue) 45% 42%);
-  }
-  .avatar .initial {
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-    /* Centre the capitals, not the line box: it leaves more room under
-       the baseline than above the capitals, so they sat a bit low. */
-    line-height: 1;
-    text-box: trim-both cap alphabetic;
-  }
-  /* Without text-box (Firefox): the same shift, measured on Noto Sans. */
-  @supports not (text-box: trim-both cap alphabetic) {
-    .avatar .initial {
-      translate: 0 -0.03em;
-    }
-  }
-  /* Tint: chosen by the sender (tone), red by default for urgent. A
-     tinted message stands a little apart from its neighbours: a run of
-     them does not merge into one block of colour. Réglages → Apparence
-     can join them again, or make cards of them. */
-  .message.toned {
-    --tone: var(--tone-error);
-    margin: 0.3rem 0;
-    border-top-color: transparent;
-    border-left-color: var(--tone);
-    background: color-mix(in srgb, var(--tone) 7%, transparent);
-  }
-  :global(:root[data-tinted="flush"]) .message.toned {
-    margin: 0;
-    border-top-color: var(--separator);
-  }
-  :global(:root[data-tinted="cards"]) .message.toned {
-    margin: 0.3rem 0.5rem;
-    border-radius: 4px;
-  }
-  .message.toned:hover {
-    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    padding-bottom: calc(20px * var(--density, 1));
   }
   .message[data-tone="success"] {
     --tone: var(--tone-success);
@@ -435,114 +362,276 @@
   .message[data-tone="error"] {
     --tone: var(--tone-error);
   }
-  .message.silent {
-    opacity: 0.85;
+  .when {
+    padding-top: 2px;
+    font-size: 0.75rem;
+    line-height: 1.375rem;
+    color: var(--text-muted);
+  }
+  .card .when {
+    padding-top: 14px;
+  }
+  .when-inline {
+    display: none;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  /* The rail: a line through the column, the icon over it. */
+  .mark-col {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+  /* Down through the space under the message, to the next one's icon. */
+  .mark-col::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: calc(-20px * var(--density, 1));
+    left: calc(50% - 1px);
+    width: 2px;
+    background: var(--border);
+  }
+  /* The icon cuts the line just around itself: a 22 px disc, centred on
+     the title's line (14 px around a dot). */
+  .mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: var(--mark-top);
+    border-radius: 50%;
+    background: var(--rail-bg, var(--bg));
+    color: var(--tone);
+  }
+  .mark:has(.dot) {
+    width: 14px;
+    height: 14px;
+  }
+  /* Where the icon starts: in a card, after its border, its padding
+     (density) and half the title's line. */
+  .message {
+    --mark-top: 2px;
+  }
+  .message:has(.dot) {
+    --mark-top: 6px;
+  }
+  .message.card {
+    --mark-top: calc(9px + 6px * var(--density, 1));
+  }
+  .message.card:has(.dot) {
+    --mark-top: calc(13px + 6px * var(--density, 1));
+  }
+  /* The last message: the line ends at its icon, nothing follows. */
+  .message:last-of-type .mark-col::before {
+    bottom: auto;
+    height: var(--mark-top);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .body {
+    min-width: 0;
+    margin-left: 8px;
+    padding: 2px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card .body {
+    padding: calc(8px + 6px * var(--density, 1)) 16px;
+    gap: 8px;
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tone) 7%, var(--bg));
+  }
+  /* A silent message reads as secondary. */
+  .message.silent .body,
+  .message.silent .title {
+    color: var(--text-muted);
   }
   .head {
     display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin-bottom: 0.1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 22px;
   }
-  /* A long title wraps; the badge and the time stay on its first line. */
-  .who {
+  .title {
+    margin: 0;
     min-width: 0;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 550;
+    color: var(--text-strong);
     overflow-wrap: anywhere;
   }
-  .meta {
+  .title.from {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .tone-label {
+    color: var(--tone);
+    font-weight: 550;
+  }
+  .quiet-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .thread-mode {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    flex: none;
+    color: var(--text-muted);
+  }
+  .head-end {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .head-end:empty {
+    display: none;
+  }
+  .from {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--text-muted);
+  }
+  .author {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .author,
-  .title {
-    font-weight: 600;
+  .title.from .author {
     color: var(--text-strong);
+    font-weight: 550;
   }
-  .author + .title {
-    margin-left: 0.4rem;
-    font-weight: 500;
-    color: var(--text);
+  .avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--bg-raised);
   }
-  /* The badges: the same box, centred on the line (an icon has no
-     baseline to align on). */
-  .priority,
-  .thread-mode {
-    align-self: center;
-    display: inline-flex;
-    color: var(--text-muted);
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
-  .resolved {
-    align-self: center;
-    display: inline-flex;
-    align-items: center;
-    height: 1.05rem;
+  .avatar .emoji {
+    font-size: 0.8125rem;
     line-height: 1;
   }
-  .priority {
-    font-size: 0.7rem;
+  .avatar .initial.glyph {
+    display: grid;
+    font-size: 0.8125rem;
+    text-box: normal;
+    translate: none;
+  }
+  .avatar .logo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 2px;
+    font-size: 14px;
+  }
+  .avatar:has(.initial) {
+    background: hsl(var(--hue) 45% 42%);
+  }
+  .avatar .initial {
+    color: #fff;
     font-weight: 700;
-    text-transform: uppercase;
-    padding: 0 0.35rem;
-    border-radius: 3px;
-    background: var(--bg-deep);
-    color: var(--text-muted);
+    font-size: 0.6875rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
   }
-  .urgent .priority {
-    background: var(--tone-error);
-    color: var(--on-tone);
+  @supports not (text-box: trim-both cap alphabetic) {
+    .avatar .initial {
+      translate: 0 -0.03em;
+    }
   }
-  time {
-    font-size: 0.75rem;
-    color: var(--text-faint);
-  }
+  /* "À traiter": a tag, not a button (a click takes it off). */
   .todo-tag {
-    align-self: center;
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    height: 1.05rem;
-    padding: 0 0.4rem;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
-    color: var(--text-strong);
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
     font: inherit;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1;
+    font-size: 0.75rem;
+    font-weight: 550;
   }
   button.todo-tag {
     cursor: pointer;
   }
   button.todo-tag:hover {
-    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
   }
   .resolved {
-    gap: 0.2rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--tone-success) 18%, transparent);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--tone-success) 50%, transparent);
+    border-radius: 6px;
     color: var(--tone-success);
-    font-size: 0.7rem;
-    font-weight: 700;
+    font-size: 0.75rem;
+    font-weight: 550;
   }
 
-  /* Mouse: floating bar on hover, inside the top right corner. */
+  @container (max-width: 560px) {
+    .message {
+      grid-template-columns: 26px minmax(0, 1fr);
+    }
+    .when {
+      display: none;
+    }
+    .when-inline {
+      display: inline;
+    }
+    .body {
+      padding-right: 0;
+      padding-left: 0;
+    }
+    .card .body {
+      padding: 12px 14px;
+    }
+    .message.card {
+      --mark-top: 13px;
+    }
+    .message.card:has(.dot) {
+      --mark-top: 17px;
+    }
+  }
+
+  /* Mouse: floating bar on hover, at the top right corner. */
   .actions {
     position: absolute;
-    top: 0.4rem;
-    right: 0.75rem;
+    top: -14px;
+    right: 10px;
     z-index: 1;
     display: flex;
     gap: 2px;
-    padding: 2px;
+    padding: 3px;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-side);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    border-radius: 10px;
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-over);
     visibility: hidden;
   }
   .message:hover .actions,
@@ -554,18 +643,18 @@
     place-items: center;
     min-width: 28px;
     height: 28px;
-    padding: 0 0.4rem;
-    border-radius: 4px;
-    color: var(--text-muted);
-    font-size: 0.8rem;
+    padding: 0 6px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.75rem;
   }
   .act:hover {
     background: var(--bg-hover);
-    color: var(--text);
+    color: var(--text-strong);
     text-decoration: none;
   }
   .act.on {
-    color: var(--text);
+    color: var(--text-strong);
   }
   .act.danger:hover {
     color: var(--danger);
@@ -573,7 +662,7 @@
   .act.confirm {
     background: var(--danger);
     color: var(--on-danger);
-    font-weight: 600;
+    font-weight: 550;
   }
 
   /* Touch: no bar (long press opens the sheet), no text selection nor

@@ -4,13 +4,15 @@
 
 Un message se compose, de haut en bas :
 
-1. de l'**expéditeur** et de son avatar (`sender`, `avatar`), s'il y en a
-   un ;
-2. du **titre** (`title`) ;
+1. du **titre** (`title`) ;
+2. de l'**expéditeur** et de son avatar (`sender`, `avatar`), s'il y en a
+   un (sans titre, ils prennent sa place) ;
 3. du **contenu** (`content`), en Markdown ;
 4. des **embeds** (`embeds`), des blocs riches façon Discord.
 
-La **tonalité** (`tone`) teinte l'ensemble.
+La **tonalité** (`tone`) donne l'icône sur la ligne du salon, à gauche ;
+les erreurs, avertissements et messages urgents deviennent des cartes
+teintées.
 
 Pour voir le rendu de messages de référence, ouvre la page `/demo` de ton
 serveur. Pour tester le tien avant de l'envoyer, colle-le dans
@@ -137,8 +139,10 @@ embed sans écrire de JSON.
 
 ## Tonalité
 
-`tone` teinte le message, sa bordure et son fond, pour le repérer d'un coup
-d'œil dans la liste :
+`tone` donne au message son icône et sa couleur sur la ligne du salon,
+pour le repérer d'un coup d'œil ; une `error` ou un `warning` (et un
+message `urgent`) est une carte à la bordure et au fond teintés, nommée
+par sa tonalité (« Erreur », « Avertissement urgent ») :
 
 | `tone` | Couleur | Pour |
 |---|---|---|
@@ -167,7 +171,7 @@ change rien à la notification : c'est le rôle de la
 
 ## Expéditeur et avatar
 
-`sender` affiche un nom au-dessus du message, avec un avatar rond. C'est
+`sender` affiche un nom sous le titre, après un petit avatar carré. C'est
 utile quand plusieurs tâches écrivent dans le même salon.
 
 `avatar` accepte :

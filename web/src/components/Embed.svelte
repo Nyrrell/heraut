@@ -100,19 +100,23 @@
 </div>
 
 <style>
+  /* A framed block, its colour on the left edge. */
   .embed {
-    max-width: 520px;
-    margin-top: 0.35rem;
-    border-left: 4px solid;
-    border-radius: 4px;
+    max-width: 560px;
+    margin-top: 4px;
+    border: 1px solid var(--border);
+    border-left: 3px solid;
+    border-radius: 8px;
     background: var(--bg-embed);
-    font-size: 0.875rem;
+  }
+  :global(.card) .embed {
+    background: var(--bg);
   }
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem 1rem;
-    padding: 0.5rem 1rem 1rem 0.75rem;
+    gap: 10px 14px;
+    padding: 12px 14px;
   }
   .grid.has-thumb {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -130,26 +134,29 @@
   .author {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
+    gap: 8px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 550;
     color: var(--text-strong);
   }
   .author a {
     color: inherit;
   }
   .author img {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
     object-fit: cover;
   }
   .title {
-    font-size: 1rem;
-    font-weight: 600;
+    font-weight: 550;
     color: var(--text-strong);
   }
-  .body > :first-child {
-    margin-top: 0.5rem;
+  .title a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .fields {
     display: grid;
@@ -166,9 +173,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .name {
-    margin-bottom: 0.125rem;
-    font-weight: 600;
-    color: var(--text-strong);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 550;
+    color: var(--text-muted);
   }
   .thumbnail {
     margin-top: 0.5rem;
@@ -201,15 +209,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.75rem;
+    gap: 6px;
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
     color: var(--text-muted);
   }
   .footer img {
     width: 20px;
     height: 20px;
-    margin-right: 0.25rem;
-    border-radius: 50%;
+    border-radius: 5px;
     object-fit: cover;
   }
   img:global(.broken) {

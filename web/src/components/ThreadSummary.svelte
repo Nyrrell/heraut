@@ -41,40 +41,50 @@
 </button>
 
 <style>
+  /* In a card: a band along its bottom, in the thread's tone. Elsewhere: a
+     framed line of the same look. */
   .thread {
     --c: var(--tone, var(--accent));
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    max-width: 100%;
-    min-height: 30px;
-    margin-top: 0.5rem;
-    padding: 0.3rem 0.7rem;
-    border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border));
+    gap: 10px;
+    min-height: 36px;
+    margin-top: 4px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--c) 25%, transparent);
     border-radius: 8px;
-    background: color-mix(in srgb, var(--c) 10%, var(--bg-side));
+    background: color-mix(in srgb, var(--c) 8%, transparent);
     color: var(--text);
-    font-size: 0.82rem;
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--dur-fast) ease-out;
+  }
+  :global(.card) .thread {
+    margin: 4px -16px -14px;
+    padding: 0 16px;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+    border-radius: 0 0 9px 9px;
+    background: color-mix(in srgb, var(--c) 10%, transparent);
   }
   .thread :global(svg) {
     flex: none;
     color: var(--c);
   }
-  .thread:hover {
-    border-color: var(--c);
-    background: color-mix(in srgb, var(--c) 18%, var(--bg-side));
+  .thread:hover,
+  :global(.card) .thread:hover {
+    background: color-mix(in srgb, var(--c) 16%, transparent);
   }
-  .thread.open {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+  .thread.open,
+  :global(.card) .thread.open {
+    background: color-mix(in srgb, var(--c) 20%, transparent);
   }
   .text {
     min-width: 0;
   }
   strong {
-    color: var(--text-strong);
+    font-weight: 550;
+    color: var(--c);
   }
   .state {
     color: var(--text);
@@ -82,20 +92,28 @@
   .since {
     color: var(--text-muted);
   }
-  /* Phone: shorter, on two lines at most. */
-  @media (max-width: 760px) {
-    .since {
-      display: none;
-    }
-  }
   .go {
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    margin-left: 0.25rem;
+    gap: 4px;
+    margin-left: auto;
     color: var(--c);
-    font-weight: 600;
+    font-weight: 550;
     white-space: nowrap;
+  }
+  @container (max-width: 560px) {
+    .since {
+      display: none;
+    }
+    :global(.card) .thread {
+      margin: 4px -14px -12px;
+      padding: 0 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thread {
+      transition: none;
+    }
   }
 </style>
