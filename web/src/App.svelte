@@ -71,7 +71,7 @@
     const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
     if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey)) {
       e.preventDefault();
-      app.searchOpen = true;
+      app.openSearch();
     }
   }
 

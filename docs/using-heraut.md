@@ -123,6 +123,9 @@ On the left, the sidebar lists the channels, sorted by category:
   the **Settings**, which also show the server's version, and in the
   Android app the app's.
 
+A channel's header shows its category and, in red, the number of its
+problems still ongoing (as counted on the home page).
+
 An open channel shows its messages, from the oldest to the latest; new
 ones arrive live. They are marked as read when you reach the bottom of
 the list, with the page visible. Reading a channel on a device also
@@ -212,15 +215,17 @@ The cross hides it until the next version.
 
 ## Searching
 
-The **magnifying glass**, at the top of the sidebar or of a channel,
-opens the search; on the keyboard, **Ctrl+K** (⌘K on a Mac) or **/**.
+**Search**, at the top of the sidebar, opens the search; on the
+keyboard, **Ctrl+K** (⌘K on a Mac) or **/**. The **Search in the
+channel** field, in a channel's header (a magnifying glass on a narrow
+screen), opens it narrowed to that channel.
 
 - Type words: each word must be in the message, and counts as the start
   of a word ("back" finds "backup"). Accents and case do not matter.
 - The search covers the title, the text, the sender and the text of the
   embeds (titles, descriptions, fields, footer).
-- It covers **all channels**; from an open channel, a button narrows it
-  to that channel.
+- It covers **all channels**, or only the open channel: a button
+  switches between the two.
 - **Filters**, to refine or to search without words: tone (error,
   warning, success, info, no tone), priority, sender and period (24
   hours, 7 or 30 days, or between two dates).
@@ -459,7 +464,8 @@ notifications:
 | Muted | No notification, and the unread badge is hidden |
 
 The default mode comes from the channel; you change it here for this
-device, or for another device picked in the list. For example: a
+device, or for another device picked in the list. The **bell** in a
+channel's header shows this device's mode and changes it too. For example: a
 `backups` channel muted on the phone but normal on the computer.
 
 Crossed with the message's [priority](sending-messages.md#priority):

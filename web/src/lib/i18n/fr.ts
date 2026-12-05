@@ -193,8 +193,10 @@ export const fr: Record<Key, Message> = {
   "common.confirm": "Confirmer",
   "common.copied": "Copié",
 
-  "channel.mode.silent": "silencieux sur cet appareil",
-  "channel.mode.mute": "muet sur cet appareil",
+  "channel.problems": { one: "{count} problème en cours", other: "{count} problèmes en cours" },
+  "channel.search": "Rechercher dans {name}",
+  "channel.searchHere": "Rechercher dans le salon",
+  "channel.notifications": "Notifications du salon : {mode}",
   "channel.loadingOlder": "Chargement des messages plus anciens…",
   "channel.loadingNewer": "Chargement des messages plus récents…",
   "channel.start": "Début du salon {name}.",

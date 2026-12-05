@@ -25,7 +25,11 @@
   import Icon from "./Icon.svelte";
 
   const here = app.current;
-  let form = $state<SearchForm>(emptyForm());
+  let form = $state<SearchForm>({
+    ...emptyForm(),
+    text: app.searchStart.text,
+    channel: app.searchStart.here && here ? here.id : null,
+  });
   let showFilters = $state(false);
   let results = $state<SearchHit[]>([]);
   let more = $state(false);

@@ -384,6 +384,13 @@ class App {
 
   // The search panel (Search.svelte), over the current view.
   searchOpen = $state(false);
+  // How the search opens: on the open channel only, with a first text.
+  searchStart: { here: boolean; text: string } = { here: false, text: "" };
+
+  openSearch(here = false, text = ""): void {
+    this.searchStart = { here, text };
+    this.searchOpen = true;
+  }
 
   // Phone swipes (swipe.ts): peek shows the pane beneath the one being
   // swiped; lastPath is the channel (or thread) a swipe from the list

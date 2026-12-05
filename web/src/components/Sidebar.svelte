@@ -448,7 +448,7 @@
         <span class="badge {b.level}" title={b.label}><span aria-hidden="true">{b.count}</span><span class="sr-only">{b.label}</span></span>
       {/each}
     </a>
-    <button class="row" onclick={() => (app.searchOpen = true)} title={t("sidebar.search.title")}>
+    <button class="row" onclick={() => app.openSearch()} title={t("sidebar.search.title")}>
       <span class="icon"><Icon name="search" size={17} /></span>
       <span class="name">{t("sidebar.search")}</span>
       <kbd class="keys">{modKey} K</kbd>

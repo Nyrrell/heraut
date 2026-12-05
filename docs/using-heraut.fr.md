@@ -127,6 +127,9 @@ l'administrateur (`expect_every`, `grace` et `threads`, voir le
   **Réglages**, qui affichent aussi la version du serveur, et dans l'app
   Android celle de l'app.
 
+L'en-tête d'un salon montre sa catégorie et, en rouge, le nombre de ses
+problèmes encore en cours (comptés comme sur l'accueil).
+
 Un salon ouvert affiche ses messages, du plus ancien au plus récent ; les
 nouveaux arrivent en direct. Ils sont marqués comme lus quand tu arrives en
 bas de la liste, la page étant visible. Lire un salon sur un appareil
@@ -220,16 +223,18 @@ propose alors de **Recharger**. La croix le masque jusqu'à la version suivante.
 
 ## Rechercher
 
-La **loupe**, en haut de la barre latérale ou d'un salon, ouvre la
-recherche ; au clavier, **Ctrl+K** (⌘K sur Mac) ou **/**.
+**Rechercher**, en haut de la barre latérale, ouvre la recherche ; au
+clavier, **Ctrl+K** (⌘K sur Mac) ou **/**. Le champ **Rechercher dans le
+salon**, dans l'en-tête d'un salon (une loupe sur écran étroit), l'ouvre
+restreinte à ce salon.
 
 - Tape des mots : chaque mot doit se trouver dans le message, et compte
   comme un début de mot (« sauv » trouve « sauvegarde »). Les accents et
   les majuscules ne comptent pas.
 - La recherche porte sur le titre, le texte, l'expéditeur et le texte des
   embeds (titres, descriptions, champs, pied).
-- Elle couvre **tous les salons** ; depuis un salon ouvert, un bouton la
-  restreint à ce salon.
+- Elle couvre **tous les salons**, ou seulement le salon ouvert : un
+  bouton passe de l'un à l'autre.
 - **Filtres**, pour affiner ou chercher sans mots : tonalité (erreur,
   avertissement, succès, info, sans tonalité), priorité, expéditeur et
   période (24 heures, 7 ou 30 jours, ou entre deux dates).
@@ -472,7 +477,8 @@ notifications :
 | Muet | Aucune notification, et le badge de non-lus est masqué |
 
 Le mode par défaut vient du salon ; tu le changes ici pour cet appareil,
-ou pour un autre appareil choisi dans la liste. Par exemple : un salon
+ou pour un autre appareil choisi dans la liste. La **cloche** de
+l'en-tête d'un salon montre le mode de cet appareil et le change aussi. Par exemple : un salon
 `backups` muet sur le téléphone mais normal sur l'ordinateur.
 
 Croisé avec la [priorité](sending-messages.fr.md#priorité) du message :

@@ -206,8 +206,10 @@ export const en = {
   "common.copied": "Copied",
 
   // A channel's view and its messages.
-  "channel.mode.silent": "silent on this device",
-  "channel.mode.mute": "muted on this device",
+  "channel.problems": { one: "{count} ongoing problem", other: "{count} ongoing problems" },
+  "channel.search": "Search in {name}",
+  "channel.searchHere": "Search in the channel",
+  "channel.notifications": "Channel notifications: {mode}",
   "channel.loadingOlder": "Loading older messages…",
   "channel.loadingNewer": "Loading newer messages…",
   "channel.start": "Start of the channel {name}.",

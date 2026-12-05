@@ -1,9 +1,8 @@
 <script lang="ts">
-  import IconGlyph from "./IconGlyph.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, threads } from "../lib/model";
-  import { cssColor, dayLabel, sameDay } from "../lib/format";
+  import { dayLabel, sameDay } from "../lib/format";
   import type { ChannelState } from "../lib/types";
   import { t, tParts } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
@@ -11,6 +10,11 @@
   import ThreadPanel from "./ThreadPanel.svelte";
   import ThreadSummary from "./ThreadSummary.svelte";
   import DateRail from "./DateRail.svelte";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
+  import { home } from "../lib/home.svelte";
+  import { api } from "../lib/api";
+  import { modeLabel, MODES } from "../lib/settings";
+  import type { Mode } from "../lib/types";
   import { channelPath, threadPath } from "../lib/router";
 
   let { channel }: { channel: ChannelState } = $props();
@@ -23,6 +27,48 @@
   // Superseded messages (same thread) are folded under the latest one.
   const items = $derived(cm ? threads(cm.messages) : []);
   const mode = $derived(effectiveMode(app.state, channel));
+  const category = $derived(app.state.categories.find((c) => c.id === channel.category_id));
+  // The channel's open problems, as counted on the home page.
+  const problems = $derived(
+    home.data?.problems.filter((p) => !p.resolved && p.message.channel_id === channel.id).length ?? 0,
+  );
+
+  // The bell: this device's mode for the channel ("" = its default).
+  const MODE_ICON = { normal: "bell", silent: "bellMinus", mute: "bellOff" } as const;
+  const own = $derived(app.state.settings[String(channel.id)]);
+  const modeName = $derived(modeLabel(mode).toLowerCase());
+  let modeMenu = $state<{ x: number; y: number } | null>(null);
+  function openModeMenu(e: MouseEvent): void {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    modeMenu = { x: r.right - 220, y: r.bottom + 4 };
+  }
+  const modeItems = $derived<MenuItem[]>([
+    {
+      label: t("notifications.default", { mode: modeLabel(channel.default_mode) }),
+      icon: MODE_ICON[channel.default_mode],
+      checked: own === undefined,
+      action: () => void setMode(null),
+    },
+    ...MODES.map((m) => ({ label: modeLabel(m), icon: MODE_ICON[m], checked: own === m, action: () => void setMode(m) })),
+  ]);
+  async function setMode(m: Mode | null): Promise<void> {
+    const id = app.state.device?.id;
+    if (!id) return;
+    try {
+      // The settings.updated event brings the new state.
+      await api.setChannelSettings(id, { [channel.id]: m });
+    } catch (e) {
+      app.failed(e);
+    }
+  }
+
+  // The search field: it opens the search on this channel, with what was typed.
+  function searchKey(e: KeyboardEvent): void {
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      app.openSearch(true, e.key);
+    }
+  }
   // The "new messages" line stays where it was when the channel opened, or
   // moves to a message marked as unread.
   // svelte-ignore state_referenced_locally
@@ -241,15 +287,40 @@
   <div class="column" onclick={closeThread}>
     <header>
       <button class="back" onclick={() => app.go(null)} aria-label={t("settings.back")}><Icon name="back" size={22} /></button>
-      <span class="icon" style:color={cssColor(channel.color, "var(--text-faint)")}><IconGlyph icon={channel.icon} fallback="#" /></span>
-      <h1>{channel.name}</h1>
-      {#if mode !== "normal"}
-        <span class="mode">{t(mode === "silent" ? "channel.mode.silent" : "channel.mode.mute")}</span>
-      {/if}
-      <button class="search" onclick={() => (app.searchOpen = true)} aria-label={t("sidebar.search")} title={t("sidebar.search.title")}>
+      <div class="titles">
+        <h1>{channel.name}</h1>
+        {#if category}<span class="cat">{category.name}</span>{/if}
+      </div>
+      {#if problems > 0}<span class="problems wide-only">{t("channel.problems", { count: problems })}</span>{/if}
+      <!-- Looks like a field; opens the search on this channel. -->
+      <button
+        class="search-field"
+        onclick={() => app.openSearch(true)}
+        onkeydown={searchKey}
+        aria-label={t("channel.search", { name: channel.name })}
+      >
+        <Icon name="search" size={16} /><span>{t("channel.searchHere")}</span>
+      </button>
+      <button
+        class="hbtn search-btn"
+        onclick={() => app.openSearch(true)}
+        aria-label={t("channel.search", { name: channel.name })}
+        title={t("channel.searchHere")}
+      >
         <Icon name="search" />
       </button>
+      <button
+        class="hbtn"
+        class:on={mode !== "normal"}
+        onclick={openModeMenu}
+        aria-haspopup="menu"
+        aria-label={t("channel.notifications", { mode: modeName })}
+        title={t("channel.notifications", { mode: modeName })}
+      >
+        <Icon name={MODE_ICON[mode]} />
+      </button>
     </header>
+    {#if problems > 0}<div class="problems-row"><span class="problems">{t("channel.problems", { count: problems })}</span></div>{/if}
 
     <div class="scroll-area">
     <div class="scroller" bind:this={scroller} onscroll={onScroll}>
@@ -309,6 +380,10 @@
   {/if}
 </section>
 
+{#if modeMenu}
+  <ContextMenu {...modeMenu} items={modeItems} close={() => (modeMenu = null)} />
+{/if}
+
 <style>
   /* The channel, and the open thread beside it (over it on a phone). */
   .channel-view {
@@ -349,25 +424,91 @@
     min-width: 0;
     min-height: 0;
   }
+  /* The channel's header: its name in large type, its category, its open
+     problems, the search field and the bell. Narrow: a magnifier instead
+     of the field, then no category. */
+  .column {
+    container-type: inline-size;
+  }
   header {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    height: 48px;
-    padding: 0 1rem;
-    border-bottom: 1px solid var(--bg-deep);
+    gap: 14px;
+    padding: 22px 32px 18px;
+    border-bottom: 1px solid var(--border);
     flex: none;
   }
-  .search {
-    margin-left: auto;
+  .titles {
     display: flex;
-    padding: 0.35rem;
-    border-radius: 4px;
-    color: var(--text-muted);
+    align-items: baseline;
+    gap: 14px;
+    min-width: 0;
   }
-  .search:hover {
+  .cat {
+    flex: none;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .problems {
+    flex: none;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tone-error) 14%, var(--bg));
+    color: var(--tone-error);
+    line-height: 1.5rem;
+    white-space: nowrap;
+  }
+  .problems-row {
+    display: none;
+  }
+  .search-field {
+    margin-left: auto;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 220px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 8px;
+    background: var(--bg-raised);
+    color: var(--text-muted);
+    cursor: text;
+  }
+  .search-field:hover {
     color: var(--text);
-    background: var(--bg-hover);
+  }
+  .hbtn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--bg-raised);
+    color: var(--text);
+    transition: background-color var(--dur-fast) ease-out;
+  }
+  .hbtn:hover {
+    background: var(--bg-over);
+  }
+  .search-btn {
+    display: none;
+    margin-left: auto;
+  }
+  @container (max-width: 760px) {
+    .search-field {
+      display: none;
+    }
+    .search-btn {
+      display: grid;
+    }
+  }
+  @container (max-width: 520px) {
+    .cat {
+      display: none;
+    }
   }
   /* As on the home page: a chevron in a 44px touch target. */
   .back {
@@ -377,20 +518,16 @@
     height: 44px;
     color: var(--text);
   }
-  .icon {
-    font-weight: 700;
-  }
   h1 {
     margin: 0;
-    font-size: 1rem;
+    min-width: 0;
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 700;
     color: var(--text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .mode {
-    font-size: 0.8rem;
-    color: var(--text-muted);
   }
   /* No line between a separator (day, "new") and the message under it. */
   .scroller :global(.day + .message),
@@ -472,8 +609,44 @@
   @media (max-width: 760px) {
     .back {
       display: grid;
-      /* Its 44px box starts near the edge, as on the home page. */
-      margin-left: -0.75rem;
+    }
+    /* A bar of buttons of a finger's size; the name over its category,
+       the open problems on a line under the bar. */
+    header {
+      gap: 2px;
+      height: 60px;
+      padding: 0 4px;
+      background: var(--bg-side);
+      border-bottom: 0;
+    }
+    .titles {
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-left: 4px;
+    }
+    h1 {
+      font-size: 1rem;
+      line-height: 1.375rem;
+    }
+    .cat {
+      display: block;
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    .wide-only {
+      display: none;
+    }
+    .problems-row {
+      display: flex;
+      padding: 12px 12px 0;
+    }
+    .hbtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: transparent;
     }
     .channel-view.has-thread {
       grid-template-columns: minmax(0, 1fr);
