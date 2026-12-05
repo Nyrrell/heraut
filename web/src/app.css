@@ -52,6 +52,8 @@
   --tone-info: var(--info);
   --tone-warning: var(--warn);
   --tone-error: var(--danger);
+  --badge-bg: light-dark(#e6ebf3, #1a2335);
+  --badge-text: light-dark(#48536a, #b3bccb);
   --unread-line: var(--danger);
   --radius: 8px;
   /* Shadow of what floats (menus, dialogs, toasts). */

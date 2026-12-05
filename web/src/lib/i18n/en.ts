@@ -113,7 +113,8 @@ export const en = {
   "sidebar.mode.silent": "Silent notifications",
   "sidebar.mode.mute": "Muted",
   "sidebar.noCategory": "No category",
-  "sidebar.thisDevice": "This device",
+  "sidebar.server": "Server",
+  "sidebar.serverVersion": "Server version",
   "sidebar.settings": "Settings",
   "sidebar.settings.title": "Settings: channels, tokens, devices and notifications",
   "sidebar.logout": "Log out",
@@ -134,12 +135,9 @@ export const en = {
   "sidebar.menu.newCategory": "New category",
 
   // The overview box (sidebar) and the unread badges.
-  "summary.title": "Overview",
   "summary.errors": { one: "{count} error", other: "{count} errors" },
   "summary.warnings": { one: "{count} warning", other: "{count} warnings" },
   "summary.quiet": { one: "{count} quiet", other: "{count} quiet" },
-  "summary.unread": { one: "{count} unread", other: "{count} unread" },
-  "summary.allGood": "All good",
   "badge.unread": { one: "{count} unread", other: "{count} unread" },
   "badge.level.danger": ", including at least one error",
   "badge.level.warn": ", including at least one warning",

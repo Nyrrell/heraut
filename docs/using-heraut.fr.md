@@ -40,9 +40,10 @@ L'app Android, elle, n'a pas besoin du fournisseur : l'appairage suffit (voir
 
 L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
 qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
-la carte **Aperçu**, en tête de la liste des salons, y mène (adresse
-`/accueil`) : elle compte les erreurs (urgents compris) en rouge, les
-avertissements en jaune, les salons silencieux en bleu et les non-lus. Il se met à jour en direct. Quatre parties :
+la ligne **Accueil**, en tête de la liste des salons, y mène (adresse
+`/accueil`) : ses badges comptent les erreurs (urgents compris) en rouge,
+les avertissements en jaune et les salons silencieux en bleu. Il se met à
+jour en direct. Quatre parties :
 
 - **À traiter** : les messages que tu as mis de côté pour plus tard (voir
   les actions sur un message, dans [Lire les messages](#lire-les-messages)),
@@ -117,10 +118,14 @@ l'administrateur (`expect_every`, `grace` et `threads`, voir le
 - une cloche avec un « − » signale un salon en notifications silencieuses
   sur cet appareil, une cloche barrée un salon muet (les mêmes icônes que
   pour les fils) ;
-- la **loupe**, en haut, ouvre la [recherche](#rechercher) ;
-- **Tout marquer comme lu**, en haut, remet tous les compteurs à zéro ;
-- en bas, le nom de l'appareil et l'accès aux **Réglages**, qui affichent en
-  haut la version du serveur, et dans l'app Android celle de l'app.
+- en haut, la version du serveur à côté de **Héraut** ; **Rechercher**
+  ouvre la [recherche](#rechercher) (aussi Ctrl+K) ;
+- **Tout marquer comme lu**, dans le menu de la ligne **Accueil** (clic
+  droit, ou appui long sur téléphone), remet tous les compteurs à zéro ;
+- en bas, l'état de la connexion (un point vert en temps réel ; l'état à
+  la place de l'adresse du serveur hors connexion), et l'accès aux
+  **Réglages**, qui affichent aussi la version du serveur, et dans l'app
+  Android celle de l'app.
 
 Un salon ouvert affiche ses messages, du plus ancien au plus récent ; les
 nouveaux arrivent en direct. Ils sont marqués comme lus quand tu arrives en

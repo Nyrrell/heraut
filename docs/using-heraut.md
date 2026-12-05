@@ -39,10 +39,9 @@ The Android app does not need the provider: pairing is enough (see
 
 The home page sums up what needs attention. On a computer, it is what
 shows when Héraut opens, and the **Héraut** logo leads back to it;
-everywhere, the **Overview** card, at the top of the channel list, leads
-to it (address `/accueil`): it counts errors (urgent ones included) in
-red, warnings in yellow, quiet channels in blue, and unread messages. It
-updates live. Four parts:
+everywhere, the **Home** row, at the top of the channel list, leads to
+it (address `/accueil`): its badges count errors (urgent ones included)
+in red, warnings in yellow and quiet channels in blue. It updates live. Four parts:
 
 - **To do**: the messages you put aside for later (see the actions on a
   message, in [Reading messages](#reading-messages)), the latest put aside
@@ -115,10 +114,14 @@ On the left, the sidebar lists the channels, sorted by category:
 - a bell with a "−" marks a channel with silent notifications on this
   device, a crossed-out bell a muted channel (the same icons as for
   threads);
-- the **magnifying glass**, at the top, opens the [search](#searching);
-- **Mark all as read**, at the top, resets all the counters;
-- at the bottom, the device's name and the way to the **Settings**, which
-  show the server's version at the top, and in the Android app the app's.
+- at the top, the server's version next to **Héraut**; **Search** opens
+  the [search](#searching) (also Ctrl+K);
+- **Mark all as read**, in the menu of the **Home** row (right click, or
+  long press on a phone), resets all the counters;
+- at the bottom, the connection state (a green dot when live; its state
+  instead of the server's address when not connected), and the way to
+  the **Settings**, which also show the server's version, and in the
+  Android app the app's.
 
 An open channel shows its messages, from the oldest to the latest; new
 ones arrive live. They are marked as read when you reach the bottom of
