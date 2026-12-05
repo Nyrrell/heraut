@@ -56,7 +56,7 @@ type Service struct {
 	// language names new devices ("Browser - Android"), as the other
 	// texts heraut stores (HERAUT_LANGUAGE).
 	language lang.Lang
-	pending  *pendingLogins
+	logins   *loginSealer
 	ipLimit  *ipLimiter
 	pwGate   failureGate
 	now      func() time.Time
@@ -66,7 +66,7 @@ type Service struct {
 func New(cfg config.Config, st *store.Store, logger *slog.Logger) *Service {
 	s := &Service{
 		store: st, log: logger, publicURL: cfg.PublicURL, trusted: cfg.TrustedProxies,
-		pending: newPendingLogins(), ipLimit: newIPLimiter(time.Now), now: time.Now,
+		logins: newLoginSealer(), ipLimit: newIPLimiter(time.Now), now: time.Now,
 		provider: cfg.OIDC.Name, language: cfg.Language,
 	}
 	if cfg.OIDC.Enabled() {

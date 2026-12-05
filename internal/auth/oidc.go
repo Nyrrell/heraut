@@ -59,52 +59,9 @@ func (c *oidcClient) setup(ctx context.Context) (*oauth2.Config, *oidc.IDTokenVe
 	return c.oauth, c.verifier, nil
 }
 
-// pendingLogins keeps the PKCE verifier and nonce between the redirect to
-// the provider and the callback. It is in memory: a restart during a login
-// only means logging in again. The size is capped because /login is
-// reachable without authentication.
-type pendingLogins struct {
-	mu    sync.Mutex
-	items map[string]pendingLogin
-}
-
-type pendingLogin struct {
-	verifier, nonce, deviceName string
-	expires                     time.Time
-}
-
-const maxPendingLogins = 100
-
-func newPendingLogins() *pendingLogins {
-	return &pendingLogins{items: make(map[string]pendingLogin)}
-}
-
-func (p *pendingLogins) put(state string, l pendingLogin, now time.Time) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for k, v := range p.items {
-		if now.After(v.expires) {
-			delete(p.items, k)
-		}
-	}
-	if len(p.items) >= maxPendingLogins {
-		return false
-	}
-	p.items[state] = l
-	return true
-}
-
-// take returns and forgets a pending login: a state is usable once.
-func (p *pendingLogins) take(state string, now time.Time) (pendingLogin, bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	l, ok := p.items[state]
-	delete(p.items, state)
-	if !ok || now.After(l.expires) {
-		return pendingLogin{}, false
-	}
-	return l, true
-}
+// maxDeviceNameLen bounds the device name a login takes from the query
+// (it travels in the login cookie).
+const maxDeviceNameLen = 100
 
 // handleLogin starts the OIDC flow: GET /api/v1/auth/login?device_name=
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -128,21 +85,18 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = defaultDeviceName(r.UserAgent(), s.language)
 	}
-	state := tokens.NewSecret("st")
+	if r := []rune(name); len(r) > maxDeviceNameLen {
+		name = string(r[:maxDeviceNameLen])
+	}
 	l := pendingLogin{
-		verifier: oauth2.GenerateVerifier(), nonce: tokens.NewSecret("nc"),
-		deviceName: name, expires: s.now().Add(loginTTL),
+		State: tokens.NewSecret("st"), Verifier: oauth2.GenerateVerifier(), Nonce: tokens.NewSecret("nc"),
+		DeviceName: name, Expires: s.now().Add(loginTTL).Unix(),
 	}
-	if !s.pending.put(state, l, s.now()) {
-		l := lang.FromRequest(r)
-		writePage(w, r, http.StatusTooManyRequests, page{Title: l.Pick("Too many logins in progress", "Trop de connexions en cours"),
-			Message: l.Pick("Try again in a few minutes.", "Réessaie dans quelques minutes.")})
-		return
-	}
-	// The state is also kept in a cookie, so the callback can check that
-	// it comes back to the browser that started the login (login CSRF).
-	s.setCookie(w, loginCookie, state, loginTTL)
-	http.Redirect(w, r, oauth.AuthCodeURL(state, oidc.Nonce(l.nonce), oauth2.S256ChallengeOption(l.verifier)), http.StatusFound)
+	// The login travels in a sealed cookie: the callback checks that it
+	// comes back to the browser that started it (login CSRF) and finds
+	// the verifier and nonce there.
+	s.setCookie(w, loginCookie, s.logins.seal(l), loginTTL)
+	http.Redirect(w, r, oauth.AuthCodeURL(l.State, oidc.Nonce(l.Nonce), oauth2.S256ChallengeOption(l.Verifier)), http.StatusFound)
 }
 
 var errLoginRefused = errors.New("login refused")
@@ -169,13 +123,13 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state := q.Get("state")
-	if cookie == nil || state == "" || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(state)) != 1 {
-		s.log.Warn("login callback with a state that does not match the browser")
-		s.loginFailed(w, r, http.StatusBadRequest)
-		return
+	var l pendingLogin
+	err := errBadLoginCookie
+	if cookie != nil {
+		l, err = s.logins.open(cookie.Value, s.now())
 	}
-	l, ok := s.pending.take(state, s.now())
-	if !ok {
+	if err != nil || state == "" || subtle.ConstantTimeCompare([]byte(l.State), []byte(state)) != 1 {
+		s.log.Warn("login callback with a state that does not match the browser")
 		s.loginFailed(w, r, http.StatusBadRequest)
 		return
 	}
@@ -193,7 +147,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dev, err := s.openWebSession(w, r, l.deviceName, sub)
+	dev, err := s.openWebSession(w, r, l.DeviceName, sub)
 	if err != nil {
 		s.log.Error("open session", "error", err)
 		s.loginFailed(w, r, http.StatusInternalServerError)
@@ -211,7 +165,7 @@ func (s *Service) exchange(ctx context.Context, code string, l pendingLogin) (st
 		return "", err
 	}
 	ctx = oidc.ClientContext(ctx, s.oidc.httpClient)
-	tok, err := oauth.Exchange(ctx, code, oauth2.VerifierOption(l.verifier))
+	tok, err := oauth.Exchange(ctx, code, oauth2.VerifierOption(l.Verifier))
 	if err != nil {
 		return "", fmt.Errorf("code exchange: %w", err)
 	}
@@ -223,7 +177,7 @@ func (s *Service) exchange(ctx context.Context, code string, l pendingLogin) (st
 	if err != nil {
 		return "", fmt.Errorf("id_token: %w", err)
 	}
-	if subtle.ConstantTimeCompare([]byte(idt.Nonce), []byte(l.nonce)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(idt.Nonce), []byte(l.Nonce)) != 1 {
 		return "", errors.New("id_token: nonce mismatch")
 	}
 	if idt.Subject != s.oidc.cfg.AllowedSubject {
