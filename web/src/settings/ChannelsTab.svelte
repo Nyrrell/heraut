@@ -9,7 +9,7 @@
   import { app } from "../lib/app.svelte";
   import { nextPosition } from "../lib/model";
   import { channelColor } from "../lib/format";
-  import { channelFormPath, NEW_CHANNEL, settingsPath } from "../lib/router";
+  import { itemPath, NEW_ITEM, settingsPath } from "../lib/router";
   import Icon from "../components/Icon.svelte";
   import { channelFields, emptyChannel, modeLabel, retentionLabel, sortByPosition } from "../lib/settings";
   import type { ChannelFields, ChannelState } from "../lib/types";
@@ -20,14 +20,14 @@
   const channels = $derived(sortByPosition(app.state.channels));
   const categoryName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? t("channels.noCategory");
 
-  // The form open, by the address: a channel's slug, or NEW_CHANNEL.
+  // The form open, by the address: a channel's slug, or NEW_ITEM.
   const item = $derived(app.route.settingsItem);
-  const editing = $derived(item && item !== NEW_CHANNEL ? channels.find((c) => c.slug === item) : undefined);
+  const editing = $derived(item && item !== NEW_ITEM ? channels.find((c) => c.slug === item) : undefined);
   const toList = () => app.navigate(settingsPath("channels"));
   function open(e: MouseEvent, slug: string) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    app.navigate(channelFormPath(slug));
+    app.navigate(itemPath("channels", slug));
   }
   let deleting = $state<number | null>(null);
   let deletingCategory = $state<number | null>(null);
@@ -116,7 +116,7 @@
   const next = $derived(nextPosition(app.state));
 </script>
 
-{#if item === NEW_CHANNEL}
+{#if item === NEW_ITEM}
   <div class="form-card">
     <ChannelForm initial={emptyChannel(next)} {categories} creating save={createChannel} cancel={toList} />
   </div>
@@ -143,7 +143,7 @@
 {:else}
 <section>
   <!-- On a computer, "Nouveau salon" is beside the page's title. -->
-  <a class="btn primary new" href={channelFormPath(NEW_CHANNEL)} onclick={(e) => open(e, NEW_CHANNEL)}>{t("sidebar.menu.newChannel")}</a>
+  <a class="btn primary new" href={itemPath("channels", NEW_ITEM)} onclick={(e) => open(e, NEW_ITEM)}>{t("sidebar.menu.newChannel")}</a>
   {#if channelError}<p class="form-error" role="alert">{channelError}</p>{/if}
 
   {#if channels.length === 0}
@@ -154,7 +154,7 @@
         <li>
           <div class="item">
             <span class="icon" style:color={channelColor(ch.color)}><IconGlyph icon={ch.icon} fallback="#" /></span>
-            <a class="main" href={channelFormPath(ch.slug)} onclick={(e) => open(e, ch.slug)} aria-label={t("channelForm.edit", { name: ch.name })}>
+            <a class="main" href={itemPath("channels", ch.slug)} onclick={(e) => open(e, ch.slug)} aria-label={t("channelForm.edit", { name: ch.name })}>
               <span class="name">
                 <span class="label">{ch.name}</span>
                 <span class="mono slug">{ch.slug}</span>
@@ -168,7 +168,7 @@
             </a>
             <span class="go"><Icon name="forward" size={18} /></span>
             <div class="buttons">
-              <a class="btn small" href={channelFormPath(ch.slug)} onclick={(e) => open(e, ch.slug)}>{t("common.edit")}</a>
+              <a class="btn small" href={itemPath("channels", ch.slug)} onclick={(e) => open(e, ch.slug)}>{t("common.edit")}</a>
               <!-- A channel declared in a file is deleted by removing it from the file. -->
               {#if !ch.managed}
                 <ConfirmButton
@@ -272,12 +272,6 @@
   }
   .hint-text {
     margin: 0;
-  }
-  .form-card {
-    padding: 4px 20px 16px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg-raised);
   }
   /* A card of rows. */
   .list {
@@ -387,9 +381,6 @@
     .item {
       min-height: 60px;
       padding: 8px 12px;
-    }
-    .form-card {
-      padding: 0 14px 12px;
     }
   }
 </style>

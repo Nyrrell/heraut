@@ -197,7 +197,7 @@
 
 <!-- Labels on the left when there is room, above their field otherwise
      (a phone, the dialog of the sidebar). -->
-<form class="channel-form" onsubmit={submit}>
+<form class="channel-form form-rows" onsubmit={submit}>
   <div class="frow">
     <label class="flabel" for="name-{uid}">{t("common.name")}</label>
     <div class="fctl">
@@ -401,61 +401,9 @@
 
 <style>
   .channel-form {
-    container-type: inline-size;
     display: flex;
     flex-direction: column;
   }
-  .frow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 14px 0;
-  }
-  .frow + .frow {
-    border-top: 1px solid var(--border);
-  }
-  .channel-form > :global(.form-warn),
-  .channel-form > :global(.form-error) {
-    margin: 4px 0 10px;
-  }
-  .flabel {
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-    font-weight: 550;
-    color: var(--text-strong);
-  }
-  .fctl {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    min-width: 0;
-  }
-  .fctl > input,
-  .fctl > select {
-    width: 100%;
-    max-width: 420px;
-  }
-  .fctl small {
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: var(--text-muted);
-  }
-  .fctl small.warn-text {
-    color: var(--warn-strong);
-  }
-  /* Room enough: the labels in a column on the left, level with the
-     fields' text. */
-  @container (min-width: 560px) {
-    .frow {
-      grid-template-columns: 180px minmax(0, 1fr);
-      gap: 16px;
-    }
-    .flabel {
-      padding-top: 8px;
-    }
-  }
-  /* Two rows of eight: none, the fourteen colours, one's own. */
   .swatches {
     display: grid;
     grid-template-columns: repeat(8, 28px);

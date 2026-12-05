@@ -3,7 +3,7 @@
   // On a phone, "/settings" lists the sections (SettingsNav), each opening
   // its own screen; on a computer the sections are in the left column.
   import { app } from "../lib/app.svelte";
-  import { channelFormPath, NEW_CHANNEL, SETTINGS_PATH, settingsPath, type SettingsTab } from "../lib/router";
+  import { itemPath, NEW_ITEM, SETTINGS_PATH, settingsPath, type SettingsTab } from "../lib/router";
   import { PHONE } from "../lib/swipe";
   import Icon from "../components/Icon.svelte";
   import SettingsNav from "./SettingsNav.svelte";
@@ -15,6 +15,7 @@
   import AppTab from "./AppTab.svelte";
   import AppearanceTab from "./AppearanceTab.svelte";
   import { appSettings } from "../lib/native";
+  import { itemTitle } from "../lib/itemtitle.svelte";
   import { t } from "../lib/i18n.svelte";
 
   let { tab }: { tab: SettingsTab } = $props();
@@ -29,17 +30,31 @@
   // The list of sections: "/settings" on a phone.
   const menu = $derived(phone && app.route.settingsRoot);
 
-  // A channel's form, over the list of channels.
+  // The form of a channel or a token, over their list.
   const item = $derived(app.route.settingsItem);
-  const itemName = $derived(app.state.channels.find((c) => c.slug === item)?.name ?? "");
+  const isToken = $derived(tab === "tokens");
+  const itemName = $derived(isToken ? itemTitle.token : (app.state.channels.find((c) => c.slug === item)?.name ?? ""));
   const title = $derived(
     menu
       ? t("settings.title")
-      : item === NEW_CHANNEL
-        ? t("sidebar.menu.newChannel")
+      : item === NEW_ITEM
+        ? isToken
+          ? t("tokens.new")
+          : t("sidebar.menu.newChannel")
         : item
-          ? t("channelForm.edit", { name: itemName })
+          ? t(isToken ? "tokenForm.edit" : "channelForm.edit", { name: itemName })
           : t(`settings.tab.${tab}`),
+  );
+  const backLabel = $derived(isToken ? t("tokenForm.back") : t("channelForm.back"));
+  // "Nouveau salon", "Nouveau token": beside the title, on a computer.
+  const newItem = $derived(
+    item || menu
+      ? null
+      : tab === "channels"
+        ? { path: itemPath("channels", NEW_ITEM), label: t("sidebar.menu.newChannel") }
+        : tab === "tokens" && app.state.channels.length > 0
+          ? { path: itemPath("tokens", NEW_ITEM), label: t("tokens.new") }
+          : null,
   );
 
   function back() {
@@ -59,15 +74,14 @@
     <button
       class="back"
       class:shown={!!item}
-      title={item ? t("channelForm.back") : undefined}
+      title={item ? backLabel : undefined}
       onclick={back}
-      aria-label={item ? t("channelForm.back") : menu ? t("settings.back") : t("settings.title")}><Icon name="back" size={22} /></button
+      aria-label={item ? backLabel : menu ? t("settings.back") : t("settings.title")}><Icon name="back" size={22} /></button
     >
     <h1>{title}</h1>
-    {#if tab === "channels" && !item && !menu}
-      <a class="btn primary new" href={channelFormPath(NEW_CHANNEL)} onclick={(e) => go(e, channelFormPath(NEW_CHANNEL))}
-        >{t("sidebar.menu.newChannel")}</a
-      >
+    {#if newItem}
+      {@const n = newItem}
+      <a class="btn primary new" href={n.path} onclick={(e) => go(e, n.path)}>{n.label}</a>
     {/if}
   </header>
   {#if menu}

@@ -353,6 +353,11 @@ salon qui l'a reçu.
   et la refuse avec la raison si elle ne passerait pas (adresse privée,
   SVG, plus de 5 Mo…).
 
+**Nouveau token** et chaque token de la liste ouvrent son formulaire sur
+un écran à part ; sur téléphone, **Régénérer** et **Révoquer** sont en bas
+de ce formulaire. Un token déclaré dans un fichier y montre ses réglages
+sans pouvoir les changer.
+
 Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
 
 - **Régénérer** donne un nouveau secret au token, en cas de perte ou de

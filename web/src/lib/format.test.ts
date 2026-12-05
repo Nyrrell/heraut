@@ -49,7 +49,8 @@ describe("router", () => {
     expect(parseRoute("/settings/channels")).toEqual({ ...none, settings: "channels" });
     expect(parseRoute("/settings/channels/backups")).toEqual({ ...none, settings: "channels", settingsItem: "backups" });
     expect(parseRoute("/settings/channels/_new/")).toEqual({ ...none, settings: "channels", settingsItem: "_new" });
-    expect(parseRoute("/settings/tokens/x")).toEqual(none);
+    expect(parseRoute("/settings/tokens/12")).toEqual({ ...none, settings: "tokens", settingsItem: "12" });
+    expect(parseRoute("/settings/devices/12")).toEqual(none);
     expect(parseRoute("/settings/tokens/")).toEqual({ ...none, settings: "tokens" });
     expect(threadPath("infra", 12)).toBe("/c/infra/t/12");
     expect(parseRoute("/settings/inconnu")).toEqual(none);

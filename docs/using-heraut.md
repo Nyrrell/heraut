@@ -343,6 +343,11 @@ to the channel that received it.
   at once to show it, and refuses it with the reason if it would not pass
   (private address, SVG, over 5 MB…).
 
+**New token** and each token of the list open its form on a screen of
+its own; on a phone, **Regenerate** and **Revoke** are at the bottom of
+that form. A token declared in a file shows its settings there without
+letting them change.
+
 The secret is shown only once, at creation: copy it right away.
 
 - **Regenerate** gives the token a new secret, if it was lost or leaked.

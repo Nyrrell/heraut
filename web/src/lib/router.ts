@@ -4,9 +4,9 @@
 // "/c/<slug>/m/<id>" (stable deep link, used by notifications), a thread
 // "/c/<slug>/t/<id>" (the thread of that message, beside the channel) and
 // the settings, "/settings" (their menu on a phone, the channels on a
-// computer), "/settings/<tab>" and a channel's form,
-// "/settings/channels/<slug>" or "/settings/channels/_new" (no slug has
-// an underscore).
+// computer), "/settings/<tab>" and the form of a channel or a token,
+// "/settings/channels/<slug>", "/settings/tokens/<id>" or
+// "/settings/<tab>/_new" (no slug has an underscore).
 
 export const SETTINGS_TABS = ["channels", "tokens", "preview", "devices", "notifications", "appearance", "app"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -18,7 +18,7 @@ export type Route = {
   settings: SettingsTab | null;
   // "/settings" itself: the list of sections on a phone.
   settingsRoot: boolean;
-  // A channel's form: its slug, or NEW_CHANNEL.
+  // A form: the channel's slug, the token's id, or NEW_ITEM.
   settingsItem: string | null;
   home: boolean;
 };
@@ -33,8 +33,8 @@ export function parseRoute(path: string): Route {
     const id = m[3] ? Number(m[3]) : null;
     return { ...none, channel: m[1], message: m[2] === "m" ? id : null, thread: m[2] === "t" ? id : null };
   }
-  const item = /^\/settings\/channels\/(_new|[a-z0-9][a-z0-9-]{0,63})\/?$/.exec(path);
-  if (item) return { ...none, settings: "channels", settingsItem: item[1] };
+  const item = /^\/settings\/(channels|tokens)\/(_new|[a-z0-9][a-z0-9-]{0,63})\/?$/.exec(path);
+  if (item) return { ...none, settings: item[1] as SettingsTab, settingsItem: item[2] };
   const s = /^\/settings(?:\/([a-z]+))?\/?$/.exec(path);
   if (s && (s[1] === undefined || (SETTINGS_TABS as readonly string[]).includes(s[1]))) {
     return { ...none, settings: (s[1] as SettingsTab | undefined) ?? "channels", settingsRoot: s[1] === undefined };
@@ -56,9 +56,9 @@ export function settingsPath(tab: SettingsTab): string {
   return "/settings/" + tab;
 }
 
-export const NEW_CHANNEL = "_new";
+export const NEW_ITEM = "_new";
 
-// The form of a channel (NEW_CHANNEL: a new one).
-export function channelFormPath(slug: string): string {
-  return "/settings/channels/" + slug;
+// The form of a channel (by slug) or a token (by id); NEW_ITEM: a new one.
+export function itemPath(tab: "channels" | "tokens", key: string | number): string {
+  return `/settings/${tab}/${key}`;
 }
