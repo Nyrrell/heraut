@@ -1,0 +1,11 @@
+# Keeps the actions of the workflows up to date: they are pinned by
+# commit, so new versions only come through these pull requests.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
