@@ -187,7 +187,7 @@
         {@const prev = messages[i - 1]}
         {#if !prev || !sameDay(prev.created_at, m.created_at)}
           {@const d = dayHeading(m.created_at)}
-          <h3 class="day"><span>{d.day}{#if d.rel} · {d.rel}{/if}</span></h3>
+          <h3 class="day"><span>{d.day}{#if d.rel}{` · ${d.rel}`}{/if}</span></h3>
         {/if}
         <MessageItem message={m} />
       {/each}

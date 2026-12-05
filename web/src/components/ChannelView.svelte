@@ -340,7 +340,7 @@
           {@const prev = items[i - 1]?.message}
           {#if !prev || !sameDay(prev.created_at, m.created_at)}
             {@const d = dayHeading(m.created_at)}
-            <h2 class="day">{d.day}{#if d.rel}<span class="rel"> · {d.rel}</span>{/if}</h2>
+            <h2 class="day">{d.day}{#if d.rel}<span class="rel">{` · ${d.rel}`}</span>{/if}</h2>
           {/if}
           {#if m.id > firstUnreadAfter && (!prev || prev.id <= firstUnreadAfter)}
             <div class="unread-line" data-unread-line><span>{t("channel.newLine")}</span></div>
