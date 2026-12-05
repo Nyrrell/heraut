@@ -219,7 +219,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 72px;
+    /* The channel's header height, so that their borders line up. */
+    min-height: 77px;
     padding: 0 8px 0 16px;
     border-bottom: 1px solid var(--border);
     flex: none;
@@ -310,14 +311,17 @@
     margin: 14px 0;
   }
   /* A day: its name and a hairline, in line with the messages' text. The
-     rail's line goes on through it (its centre: 13 px). */
+     rail's line goes on through it. A wide panel lays the messages out as
+     the channel does: 56 px of time, then the rail (its centre: 74 px) and
+     the text (at 116 px). A narrow one, the rail's centre at 13 px and the
+     text at 34 px. */
   .day {
     position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
     margin: 0;
-    padding: 14px 0 10px 34px;
+    padding: 14px 0 10px 116px;
     font-size: 0.8125rem;
     line-height: 1.25rem;
     font-weight: 550;
@@ -334,9 +338,17 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 12px;
+    left: 73px;
     width: 2px;
     background: var(--border);
+  }
+  @container (max-width: 560px) {
+    .day {
+      padding-left: 34px;
+    }
+    .list :global(.message ~ .day)::before {
+      left: 12px;
+    }
   }
   @media (max-width: 760px) {
     .thread-panel {
