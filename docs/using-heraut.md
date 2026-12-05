@@ -228,14 +228,21 @@ screen), opens it narrowed to that channel.
   of a word ("back" finds "backup"). Accents and case do not matter.
 - The search covers the title, the text, the sender and the text of the
   embeds (titles, descriptions, fields, footer).
-- It covers **all channels**, or only the open channel: a button
-  switches between the two.
-- **Filters**, to refine or to search without words: tone (error,
-  warning, success, info, no tone), priority, sender and period (24
-  hours, 7 or 30 days, or between two dates).
+- The **filters**, under the field, refine or search without words:
+  **Channel** (all channels or one, the open channel at the top of the
+  list), **Tone** (error, warning, success, info, no tone) and **Priority**,
+  several choices possible, **Sender** (with a search in the list) and
+  **Period** (24 hours, 7 or 30 days, or between two dates). Each button
+  shows its value; **Clear the filters** resets them all.
 
-Results go from the latest to the oldest, the words found highlighted. A
-click opens the message in its channel, even an old one: it shows with
+Results go from the latest to the oldest, the words found highlighted.
+On a computer, the messages found also show in full on the right, as in
+their channel: scrolling that side chooses the matching result on the
+left, and a click on the left (or the ↑ ↓ arrows) scrolls the right side
+to the message. **Enter** or a double click opens the chosen
+message, and the **›** arrow on the right of each message opens it in
+its channel. On a phone, a tap opens the
+result. The message opens in its channel, even an old one: it shows with
 its neighbours, and **Latest messages ↓** leads back to the latest ones.
 Opening an old message does not mark the channel as read. A message
 replaced by a newer one of the same thread opens in that thread.

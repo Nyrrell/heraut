@@ -284,9 +284,9 @@ export const en = {
   // Search.
   "search.placeholder": "Search the messages",
   "search.words": "Words to search",
-  "search.where": "Where to search",
   "search.allChannels": "All channels",
-  "search.filters": "Filters",
+  "search.channel": "Channel",
+  "search.channel.find": "Find a channel",
   "search.tone": "Tone",
   "search.priority": "Priority",
   "search.sender": "Sender",
@@ -305,6 +305,16 @@ export const en = {
   "search.none": "No message found.",
   "search.searching": "Searching…",
   "search.more": "More results",
+  "search.esc": "Esc",
+  "search.enter": "Enter",
+  "search.open": "Open in the channel",
+  "search.preview": "Message preview",
+  "search.preview.empty": "The messages found show here.",
+  "search.sender.find": "Find a sender",
+  "search.count": {
+    one: "1 result",
+    other: "{count}{more} results",
+  },
   "search.untitled": "(untitled)",
 
   "common.edit": "Edit",

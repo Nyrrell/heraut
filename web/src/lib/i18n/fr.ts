@@ -270,9 +270,9 @@ export const fr: Record<Key, Message> = {
 
   "search.placeholder": "Rechercher dans les messages",
   "search.words": "Mots à chercher",
-  "search.where": "Où chercher",
   "search.allChannels": "Tous les salons",
-  "search.filters": "Filtres",
+  "search.channel": "Salon",
+  "search.channel.find": "Chercher un salon",
   "search.tone": "Tonalité",
   "search.priority": "Priorité",
   "search.sender": "Expéditeur",
@@ -291,6 +291,16 @@ export const fr: Record<Key, Message> = {
   "search.none": "Aucun message trouvé.",
   "search.searching": "Recherche…",
   "search.more": "Plus de résultats",
+  "search.esc": "Échap",
+  "search.enter": "Entrée",
+  "search.open": "Ouvrir dans le salon",
+  "search.preview": "Aperçu du message",
+  "search.preview.empty": "Les messages trouvés s'affichent ici.",
+  "search.sender.find": "Chercher un expéditeur",
+  "search.count": {
+    one: "1 résultat",
+    other: "{count}{more} résultats",
+  },
   "search.untitled": "(sans titre)",
 
   "common.edit": "Modifier",

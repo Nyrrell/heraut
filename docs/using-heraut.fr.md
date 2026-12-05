@@ -235,14 +235,22 @@ restreinte à ce salon.
   les majuscules ne comptent pas.
 - La recherche porte sur le titre, le texte, l'expéditeur et le texte des
   embeds (titres, descriptions, champs, pied).
-- Elle couvre **tous les salons**, ou seulement le salon ouvert : un
-  bouton passe de l'un à l'autre.
-- **Filtres**, pour affiner ou chercher sans mots : tonalité (erreur,
-  avertissement, succès, info, sans tonalité), priorité, expéditeur et
-  période (24 heures, 7 ou 30 jours, ou entre deux dates).
+- Les **filtres**, sous le champ, affinent ou cherchent sans mots :
+  **Salon** (tous les salons ou un seul, le salon ouvert en tête de
+  liste), **Tonalité** (erreur, avertissement, succès, info, sans tonalité) et
+  **Priorité**, plusieurs choix possibles, **Expéditeur** (avec une
+  recherche dans la liste) et **Période** (24 heures, 7 ou 30 jours, ou
+  entre deux dates). Chaque bouton affiche sa valeur ; **Effacer les
+  filtres** les remet tous à zéro.
 
 Les résultats vont du plus récent au plus ancien, les mots trouvés en
-surbrillance. Un clic ouvre le message dans son salon, même ancien : il
+surbrillance. Sur ordinateur, les messages trouvés s'affichent aussi en
+entier à droite, comme dans leur salon : faire défiler ce côté choisit
+le résultat correspondant à gauche, et un clic à gauche (ou les flèches
+↑ ↓) fait défiler la droite jusqu'au message. **Entrée** ou un double clic
+ouvre le message choisi, et la flèche **›** à droite de chaque message
+l'ouvre dans son salon. Sur téléphone,
+un toucher ouvre le résultat. Le message s'ouvre dans son salon, même ancien : il
 s'affiche avec ses voisins, et **Derniers messages ↓** ramène aux plus
 récents. Ouvrir un vieux message ne marque pas le salon comme lu. Un
 message remplacé par un plus récent du même fil s'ouvre dans ce fil.
