@@ -4,6 +4,9 @@
 heraut.example.org {
 	encode zstd gzip
 
+	# Browsers come back over HTTPS only, even from a typed http:// link.
+	header Strict-Transport-Security "max-age=31536000"
+
 	# Discord-style webhook URLs carry the token in the path
 	# (/api/webhooks/{id}/{token}): do not write them to the access log.
 	@webhooks path /api/webhooks/*
