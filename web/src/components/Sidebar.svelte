@@ -6,6 +6,8 @@
   import { channelColor } from "../lib/format";
   import { channelPath, HOME_PATH, itemPath, NEW_ITEM, SETTINGS_PATH } from "../lib/router";
   import EmptyState from "./EmptyState.svelte";
+  import { MODES, modeLabel, newChannelIn } from "../lib/settings";
+  import type { Mode } from "../lib/types";
   import { home } from "../lib/home.svelte";
   import { severity } from "../lib/home";
   import { channelById } from "../lib/model";
@@ -295,9 +297,29 @@
   }
 
 
+  // A channel's form, a new one (in a category or not): their screen in
+  // the settings.
+  function editChannel(ch: ChannelState): void {
+    app.navigate(itemPath("channels", ch.slug));
+  }
+  function newChannel(category: number | null): void {
+    newChannelIn(category);
+    app.navigate(itemPath("channels", NEW_ITEM));
+  }
+  // This device's notifications for a channel: null follows the channel.
+  async function setMode(ch: ChannelState, m: Mode | null): Promise<void> {
+    const id = app.state.device?.id;
+    if (!id) return;
+    try {
+      await api.setChannelSettings(id, { [ch.id]: m });
+    } catch (e) {
+      app.failed(e);
+    }
+  }
+
   function channelMenu(ch: ChannelState): MenuItem[] {
+    const own = app.state.settings[String(ch.id)];
     return [
-      { label: t("sidebar.menu.editChannel"), icon: "edit", action: () => (dialog = { kind: "channel-edit", ch }) },
       {
         label: t("sidebar.menu.markRead"),
         icon: "readAll",
@@ -305,9 +327,18 @@
         action: () => void app.markRead(ch),
       },
       {
+        label: t("notifications.default", { mode: modeLabel(ch.default_mode) }),
+        section: t("sidebar.menu.notifications"),
+        checked: own === undefined,
+        action: () => void setMode(ch, null),
+      },
+      ...MODES.map((m) => ({ label: modeLabel(m), checked: own === m, action: () => void setMode(ch, m) })),
+      { label: t("sidebar.menu.editChannel"), icon: "edit", separator: true, action: () => editChannel(ch) },
+      {
         label: t("sidebar.menu.deleteChannel"),
         icon: "trash",
         danger: true,
+        separator: true,
         disabled: ch.managed && t("sidebar.menu.channelFromFile"),
         action: () => (dialog = { kind: "channel-delete", ch }),
       },
@@ -317,11 +348,12 @@
   function categoryMenu(cat: Category): MenuItem[] {
     return [
       { label: t("sidebar.menu.editCategory"), icon: "edit", action: () => (dialog = { kind: "category-edit", cat }) },
-      { label: t("sidebar.menu.newChannelHere"), icon: "plus", action: () => (dialog = { kind: "channel-new", category: cat.id }) },
+      { label: t("sidebar.menu.newChannelHere"), icon: "plus", action: () => newChannel(cat.id) },
       {
         label: t("sidebar.menu.deleteCategory"),
         icon: "trash",
         danger: true,
+        separator: true,
         disabled: cat.managed && t("sidebar.menu.categoryFromFile"),
         action: () => (dialog = { kind: "category-delete", cat }),
       },
@@ -329,7 +361,7 @@
   }
 
   const emptyMenu = $derived<MenuItem[]>([
-    { label: t("sidebar.menu.newChannel"), icon: "plus", action: () => (dialog = { kind: "channel-new", category: null }) },
+    { label: t("sidebar.menu.newChannel"), icon: "plus", action: () => newChannel(null) },
     { label: t("sidebar.menu.newCategory"), icon: "folder", action: () => (dialog = { kind: "category-new" }) },
   ]);
 
@@ -340,7 +372,7 @@
       dropped = false;
       return;
     }
-    dialog = { kind: "channel-new", category: id };
+    newChannel(id);
   }
 
   // A click on a category folds it, unless it ends a drag.

@@ -130,6 +130,7 @@ export const en = {
   "sidebar.logout.confirm": "Close this device's session?",
   "sidebar.logout.do": "Log out",
   "sidebar.menu.editChannel": "Edit channel",
+  "sidebar.menu.notifications": "Notifications on this device",
   "sidebar.menu.markRead": "Mark as read",
   "sidebar.menu.noUnread": "No unread message",
   "sidebar.menu.deleteChannel": "Delete channel",

@@ -264,13 +264,16 @@ about to do shows below. A click elsewhere, or Esc, cancels.
 - the **+** of a category (on hover on a computer) creates a channel in
   it;
 - a **right click** on a computer, or on a phone a **long press** let go
-  without moving, opens the menu of a channel (edit it, mark it as read,
-  delete it) or of a category (edit it, create a channel in it, delete
-  it); on empty space, it offers to create a channel or a category.
+  without moving, opens the menu of a channel (mark it as read, choose
+  its **notifications on this device**, edit it, delete it) or of a
+  category (edit it, create a channel in it, delete it); on empty space,
+  it offers to create a channel or a category.
 
-These actions open the same forms as the Settings, in a window over the
-open channel. What is declared in a file cannot be deleted there: it has
-to be removed from the file.
+Creating or editing a channel opens its form in the Settings (created
+from a category, it is already filed there); a category is edited in a
+window over the open channel, and a deletion is confirmed there. What is
+declared in a file cannot be deleted there: it has to be removed from the
+file.
 
 In the Settings, **New channel** and each channel of the list open its
 form on a screen of its own; on a phone, **Delete** is at the bottom of

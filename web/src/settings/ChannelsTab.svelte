@@ -11,7 +11,7 @@
   import { channelColor } from "../lib/format";
   import { itemPath, NEW_ITEM, settingsPath } from "../lib/router";
   import Icon from "../components/Icon.svelte";
-  import { channelFields, emptyChannel, modeLabel, retentionLabel, sortByPosition } from "../lib/settings";
+  import { channelFields, emptyChannel, modeLabel, retentionLabel, sortByPosition, takeNewChannelCategory } from "../lib/settings";
   import type { ChannelFields, ChannelState } from "../lib/types";
   import ChannelForm from "./ChannelForm.svelte";
   import { t } from "../lib/i18n.svelte";
@@ -114,11 +114,14 @@
   }
 
   const next = $derived(nextPosition(app.state));
+  // Opened from a category: the new channel goes in it (taken each time the
+  // new channel's form opens).
+  const startCategory = $derived(item === NEW_ITEM ? takeNewChannelCategory() : null);
 </script>
 
 {#if item === NEW_ITEM}
   <div class="form-card">
-    <ChannelForm initial={emptyChannel(next)} {categories} creating save={createChannel} cancel={toList} />
+    <ChannelForm initial={{ ...emptyChannel(next), category_id: startCategory }} {categories} creating save={createChannel} cancel={toList} />
   </div>
 {:else if item}
   {#if editing}

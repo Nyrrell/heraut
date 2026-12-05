@@ -8,6 +8,10 @@
     disabled?: string | false;
     // A choice among others: the current one shows a check.
     checked?: boolean;
+    // A line before it, between two groups.
+    separator?: boolean;
+    // A small title before it: its group's name (a line comes with it).
+    section?: string;
     action: () => void;
   }
 </script>
@@ -100,8 +104,13 @@
   onkeydown={keys}
   oncontextmenu={(e) => e.preventDefault()}
 >
-  {#if sheet && title}<p class="title">{title}</p>{/if}
-  {#each items as item (item.label)}
+  {#if sheet}
+    <span class="handle" aria-hidden="true"></span>
+    {#if title}<p class="title">{title}</p>{/if}
+  {/if}
+  {#each items as item, i (item.label)}
+    {#if i > 0 && (item.separator || item.section)}<div class="sep" role="separator"></div>{/if}
+    {#if item.section}<p class="section" aria-hidden="true">{item.section}</p>{/if}
     <button
       role={item.checked === undefined ? "menuitem" : "menuitemradio"}
       aria-checked={item.checked}
@@ -110,9 +119,9 @@
       title={item.disabled || undefined}
       onclick={() => run(item)}
     >
-      {#if item.icon}<Icon name={item.icon} size={sheet ? 20 : 16} />{:else}<span class="no-icon"></span>{/if}
-      {item.label}
-      {#if item.checked}<span class="checked"><Icon name="check" size={sheet ? 18 : 14} /></span>{/if}
+      {#if item.icon}<Icon name={item.icon} size={sheet ? 20 : 16} />{:else}<span class="no-icon" class:sheet-gap={sheet}></span>{/if}
+      <span class="label">{item.label}</span>
+      {#if item.checked}<span class="checked"><Icon name="check" size={sheet ? 18 : 16} /></span>{/if}
     </button>
   {/each}
 </div>
@@ -125,37 +134,59 @@
   .menu {
     position: fixed;
     z-index: 55;
-    min-width: 200px;
-    padding: 0.3rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg-deep);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-    font-size: 0.9rem;
+    min-width: 220px;
+    max-width: calc(100vw - 16px);
+    padding: 6px;
+    border: 1px solid var(--border-over);
+    border-radius: 10px;
+    background: var(--bg-over);
+    box-shadow: var(--shadow-over);
+    font-size: 0.875rem;
   }
   button {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 10px;
     width: 100%;
-    padding: 0.45rem 0.6rem;
-    border-radius: 4px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
     color: var(--text);
     text-align: left;
   }
+  button :global(svg) {
+    flex: none;
+    color: var(--text-muted);
+  }
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   button:hover:not(:disabled),
   button:focus-visible {
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--bg-hover);
+    color: var(--text-strong);
     outline: none;
   }
-  button.danger {
+  button:hover:not(:disabled) :global(svg),
+  button:focus-visible :global(svg) {
+    color: var(--text-strong);
+  }
+  button.danger,
+  button.danger :global(svg) {
     color: var(--danger);
   }
   button.danger:hover:not(:disabled),
   button.danger:focus-visible {
-    background: var(--danger);
-    color: var(--on-danger);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+  }
+  button.danger:hover:not(:disabled) :global(svg),
+  button.danger:focus-visible :global(svg) {
+    color: var(--danger);
   }
   button:disabled {
     opacity: 0.45;
@@ -163,56 +194,80 @@
   }
   .checked {
     display: flex;
-    margin-left: auto;
-    padding-left: 1rem;
+    margin-left: 12px;
+  }
+  .checked :global(svg) {
+    color: var(--text-strong);
   }
   .no-icon {
+    flex: none;
     width: 16px;
+  }
+  .no-icon.sheet-gap {
+    width: 20px;
+  }
+  .sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--border);
+  }
+  .section {
+    margin: 4px 10px 2px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
   .backdrop {
     position: fixed;
     inset: 0;
     z-index: 54;
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(0 0 0 / 0.5);
   }
+  /* Touch: a sheet from the bottom, with a handle and its title. */
   .menu.sheet {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    max-width: none;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
     border: none;
-    border-radius: 14px 14px 0 0;
-    background: var(--bg-side);
-    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.3);
+    border-top: 1px solid var(--border-over);
+    border-radius: 16px 16px 0 0;
     font-size: 1rem;
   }
+  .handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: var(--border-over);
+  }
   .title {
-    margin: 0 0.5rem 0.5rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
+    margin: 0 8px 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .sheet button {
-    gap: 0.75rem;
-    padding: 0.8rem 0.75rem;
-    border-radius: 8px;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 10px;
     color: var(--text-strong);
   }
-  .sheet button.danger {
-    color: var(--danger);
+  .sheet .section {
+    margin: 6px 12px 4px;
   }
   /* No hover on touch: only the press shows. */
   .sheet button:hover:not(:disabled),
   .sheet button:focus-visible {
     background: none;
-    color: var(--text-strong);
-  }
-  .sheet button.danger:hover:not(:disabled),
-  .sheet button.danger:focus-visible {
-    background: none;
-    color: var(--danger);
   }
   .sheet button:active:not(:disabled) {
     background: var(--bg-hover);

@@ -11,7 +11,7 @@
   import MessageActions from "./MessageActions.svelte";
   import Icon from "./Icon.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import { threadMode } from "../lib/model";
+  import { channelById, threadMode } from "../lib/model";
   import { threadModeInfo, threadModeItems } from "../lib/threadmode";
   import type { Snippet } from "svelte";
 
@@ -78,6 +78,7 @@
 
   // --- long press (touch) ---
   const LONG_PRESS = 500; // ms
+  const sheetChannel = $derived(channelById(app.state, m.channel_id));
   let sheet = $state(false);
   let copied = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -277,13 +278,11 @@
 {#if sheet}
   <div class="backdrop" role="presentation" onclick={closeSheet}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label={t("message.actions")}>
-    <p class="sheet-title">{m.title || m.author_name || shortDate(m.created_at)}</p>
-    {#if clickUrl}
-      <a class="sheet-btn" href={clickUrl} target="_blank" rel="noopener noreferrer" onclick={closeSheet}>
-        <Icon name="external" />{t("message.openLink")}
-      </a>
-    {/if}
-    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? t("common.copied") : t("message.copyText")}</button>
+    <span class="handle" aria-hidden="true"></span>
+    <div class="sheet-head">
+      <p class="sheet-title">{m.title || m.author_name || shortDate(m.created_at)}</p>
+      <p class="sheet-meta">{#if sheetChannel}{sheetChannel.name} · {/if}{shortDate(m.created_at)}</p>
+    </div>
     {#if !readonly}
       <button
         class="sheet-btn"
@@ -318,6 +317,15 @@
           void app.markUnread(m);
         }}><Icon name="unread" />{t("message.markUnread")}</button
       >
+    {/if}
+    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? t("common.copied") : t("message.copyText")}</button>
+    {#if clickUrl}
+      <a class="sheet-btn" href={clickUrl} target="_blank" rel="noopener noreferrer" onclick={closeSheet}>
+        <Icon name="external" />{t("message.openLink")}
+      </a>
+    {/if}
+    {#if !readonly}
+      <div class="sheet-sep" role="separator"></div>
       {#if confirming}
         <button class="sheet-btn confirm" onclick={() => app.deleteMessage(m.id)}>
           <Icon name="trash" />{t("message.confirmDelete")}
@@ -326,7 +334,6 @@
         <button class="sheet-btn danger" onclick={() => (confirming = true)}><Icon name="trash" />{t("common.delete")}</button>
       {/if}
     {/if}
-    <button class="sheet-btn cancel" onclick={closeSheet}>{t("common.cancel")}</button>
   </div>
 {/if}
 
@@ -728,6 +735,7 @@
     z-index: 20;
     background: rgb(0 0 0 / 0.45);
   }
+  /* Touch: the actions in a sheet from the bottom, like the menus. */
   .sheet {
     position: fixed;
     left: 0;
@@ -737,28 +745,51 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
-    border-radius: 14px 14px 0 0;
-    background: var(--bg-side);
-    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.3);
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border-over);
+    border-radius: 16px 16px 0 0;
+    background: var(--bg-over);
+    box-shadow: var(--shadow-over);
+  }
+  .handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: var(--border-over);
+  }
+  .sheet-head {
+    margin: 0 12px 8px;
+    min-width: 0;
   }
   .sheet-title {
-    margin: 0 0.5rem 0.5rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .sheet-meta {
+    margin: 2px 0 0;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
   .sheet-btn {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.8rem 0.75rem;
-    border-radius: 8px;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 10px;
     color: var(--text-strong);
     font-size: 1rem;
     text-align: left;
+  }
+  .sheet-btn :global(svg) {
+    flex: none;
+    color: var(--text-muted);
   }
   .sheet-value {
     display: inline-flex;
@@ -774,7 +805,13 @@
   .sheet-btn:hover {
     text-decoration: none;
   }
-  .sheet-btn.danger {
+  .sheet-sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--border);
+  }
+  .sheet-btn.danger,
+  .sheet-btn.danger :global(svg) {
     color: var(--danger);
   }
   .sheet-btn.confirm {
@@ -782,9 +819,7 @@
     color: var(--on-danger);
     font-weight: 600;
   }
-  .sheet-btn.cancel {
-    justify-content: center;
-    margin-top: 0.25rem;
-    color: var(--text-muted);
+  .sheet-btn.confirm :global(svg) {
+    color: var(--on-danger);
   }
 </style>

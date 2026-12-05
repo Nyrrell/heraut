@@ -1,9 +1,8 @@
 <script lang="ts" module>
   import type { Category, ChannelState } from "../lib/types";
-  // What the sidebar's menus open: the same forms as Settings → Channels.
+  // What the sidebar's menus open in a dialog: a category's form, and the
+  // deletions. A channel's form is its own screen (Settings → Channels).
   export type MenuDialogKind =
-    | { kind: "channel-new"; category: number | null }
-    | { kind: "channel-edit"; ch: ChannelState }
     | { kind: "channel-delete"; ch: ChannelState }
     | { kind: "category-new" }
     | { kind: "category-edit"; cat: Category }
@@ -15,23 +14,15 @@
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import { nextPosition } from "../lib/model";
-  import { channelFields, emptyChannel, sortByPosition } from "../lib/settings";
-  import type { ChannelFields } from "../lib/types";
-  import ChannelForm from "../settings/ChannelForm.svelte";
   import Modal from "./Modal.svelte";
   import { t, tParts } from "../lib/i18n.svelte";
 
   let { dialog, close }: { dialog: MenuDialogKind; close: () => void } = $props();
 
-  const categories = $derived(sortByPosition(app.state.categories));
   const next = $derived(nextPosition(app.state));
 
   const title = $derived.by(() => {
     switch (dialog.kind) {
-      case "channel-new":
-        return t("sidebar.menu.newChannel");
-      case "channel-edit":
-        return t("dialog.edit", { name: dialog.ch.name });
       case "channel-delete":
         return t("sidebar.menu.deleteChannel");
       case "category-new":
@@ -85,32 +76,11 @@
     busy = false;
   }
 
-  function newChannel(category: number | null): ChannelFields {
-    return { ...emptyChannel(next), category_id: category };
-  }
   const count = (id: number) => app.state.channels.filter((c) => c.category_id === id).length;
 </script>
 
 <Modal {title} {close}>
-  {#if dialog.kind === "channel-new"}
-    <ChannelForm
-      initial={newChannel(dialog.category)}
-      {categories}
-      creating
-      save={(f) => call(() => api.createChannel(f))}
-      cancel={close}
-    />
-  {:else if dialog.kind === "channel-edit"}
-    {@const ch = dialog.ch}
-    <ChannelForm
-      initial={channelFields(ch)}
-      {categories}
-      managed={ch.managed}
-      channelId={ch.id}
-      save={(f) => call(() => api.updateChannel(ch.id, f))}
-      cancel={close}
-    />
-  {:else if dialog.kind === "category-new" || dialog.kind === "category-edit"}
+  {#if dialog.kind === "category-new" || dialog.kind === "category-edit"}
     {@const managed = dialog.kind === "category-edit" && dialog.cat.managed}
     <form class="cat-form" onsubmit={saveCategory}>
       <div class="row">

@@ -37,6 +37,18 @@ export function channelFields(ch: Channel): ChannelFields {
   };
 }
 
+// The category of the next new channel's form, when it is opened from a
+// category (its menu, its "+"): taken once by the form.
+let nextCategory: number | null = null;
+export function newChannelIn(category: number | null): void {
+  nextCategory = category;
+}
+export function takeNewChannelCategory(): number | null {
+  const c = nextCategory;
+  nextCategory = null;
+  return c;
+}
+
 export function emptyChannel(position: number): ChannelFields {
   return {
     slug: "",

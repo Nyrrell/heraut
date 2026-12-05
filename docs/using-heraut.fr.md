@@ -272,14 +272,17 @@ dessous. Un clic ailleurs, ou Échap, annule.
 - le **+** d'une catégorie (au survol sur ordinateur) crée un salon dans
   celle-ci ;
 - un **clic droit** sur ordinateur, ou sur téléphone un **appui long**
-  relâché sans bouger, ouvre le menu d'un salon (le modifier, le marquer
-  comme lu, le supprimer) ou d'une catégorie (la modifier, y créer un
-  salon, la supprimer) ; dans le vide, il propose de créer un salon ou une
+  relâché sans bouger, ouvre le menu d'un salon (le marquer comme lu,
+  choisir ses **notifications sur cet appareil**, le modifier, le
+  supprimer) ou d'une catégorie (la modifier, y créer un salon, la
+  supprimer) ; dans le vide, il propose de créer un salon ou une
   catégorie.
 
-Ces actions ouvrent les mêmes formulaires que les Réglages, dans une
-fenêtre par-dessus le salon ouvert. Ce qui est déclaré dans un fichier ne
-s'y supprime pas : il faut le retirer du fichier.
+Créer ou modifier un salon ouvre son formulaire dans les Réglages (créé
+depuis une catégorie, il y est déjà rangé) ; une catégorie se modifie
+dans une fenêtre par-dessus le salon ouvert, et une suppression s'y
+confirme. Ce qui est déclaré dans un fichier ne s'y supprime pas : il
+faut le retirer du fichier.
 
 Dans les Réglages, **Nouveau salon** et chaque salon de la liste ouvrent
 son formulaire sur un écran à part ; sur téléphone, **Supprimer** est en

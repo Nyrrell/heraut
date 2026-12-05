@@ -121,6 +121,7 @@ export const fr: Record<Key, Message> = {
   "sidebar.logout.confirm": "Fermer la session de cet appareil ?",
   "sidebar.logout.do": "Se déconnecter",
   "sidebar.menu.editChannel": "Modifier le salon",
+  "sidebar.menu.notifications": "Notifications sur cet appareil",
   "sidebar.menu.markRead": "Marquer comme lu",
   "sidebar.menu.noUnread": "Aucun message non lu",
   "sidebar.menu.deleteChannel": "Supprimer le salon",
