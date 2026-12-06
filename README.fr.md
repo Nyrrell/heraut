@@ -116,6 +116,7 @@ donne un fichier Docker Compose et un Quadlet Podman.
 | [Installer et administrer](docs/fr/installing.md) | Reverse proxy, Docker Compose, Quadlet Podman, OIDC, variables d'environnement, commandes `heraut admin`, déclarer salons et tokens dans un fichier |
 | [Envoyer des messages](docs/fr/sending-messages.md) | L'API et ses champs, messages liés, boutons, outil `notify`, outils tiers par webhook Discord |
 | [Formater un message](docs/fr/formatting.md) | Markdown, embeds, couleurs, images, dates, tonalité, expéditeur et avatar |
+| [Venir d'un autre outil](docs/fr/migrating.md) | Depuis ntfy, Gotify, Pushover, Apprise, shoutrrr ou un webhook Discord |
 | [Utiliser Héraut](docs/fr/using-heraut.md) | Accueil, lecture et recherche, salons, tokens, appareils, notifications, PWA et app Android |
 
 ## Développement
