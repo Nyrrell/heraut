@@ -95,7 +95,6 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 0.8125rem/1.25rem var(--font-sans);
-  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -140,7 +139,12 @@ button {
 }
 
 /* Counts: a tinted pill, its number in the tone's colour (sidebar, home). */
+/* Figures of a fixed width where numbers line up or change in place
+   (counters, the date scroller), not in running text: Schibsted
+   Grotesk's tabular figures widen commas and full stops too. Times and
+   headings are in the mono font. */
 .badge {
+  font-variant-numeric: tabular-nums;
   flex: none;
   min-width: 22px;
   padding: 0 7px;

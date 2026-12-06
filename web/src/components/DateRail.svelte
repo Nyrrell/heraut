@@ -271,6 +271,10 @@
     position: absolute;
     inset: 0;
   }
+  .label,
+  .bubble {
+    font-variant-numeric: tabular-nums;
+  }
   .label {
     position: absolute;
     right: 22px;
