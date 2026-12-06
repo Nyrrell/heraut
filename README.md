@@ -44,10 +44,20 @@ Héraut is single-user, by design: no accounts, no chat.
 
 ## Why Héraut
 
-ntfy and Gotify push a message to a phone. Héraut is also made to read
-them afterwards: channels with unread counts, an alert and its recovery
-folded into one thread, a home page that tells what went wrong today and
-which job stopped reporting, and full-text search across the history.
+Services like ntfy or Gotify push a message to a phone, and stop there.
+Héraut does that too, but keeps the messages so you can read them back
+and find your way: channels with unread counts, an alert and its recovery
+folded into one thread, full-text search across the history, and a home
+page that works as a dashboard: what is to do, what went wrong today,
+which job stopped reporting.
+
+Many send their alerts to a Discord server, for its channels, embeds and
+history: easier to follow than a bare notification. But it is a
+third-party service: the alerts, with the names and addresses of your
+machines, live on its servers and under its rules, and a chat app does
+not know that an alert was resolved. Héraut keeps that comfort on your
+own server, and takes the same format: a tool that already writes to
+Discord only has to change its URL.
 
 ## Quick start
 

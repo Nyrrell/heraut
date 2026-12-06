@@ -43,11 +43,21 @@ Héraut est mono-utilisateur, par choix : pas de comptes, pas de chat.
 
 ## Pourquoi Héraut
 
-ntfy et Gotify poussent un message vers un téléphone. Héraut est aussi
-fait pour les lire ensuite : des salons avec leurs non-lus, une alerte et
-son rétablissement réunis en un fil, un accueil qui dit ce qui a mal
-tourné aujourd'hui et quelle tâche ne donne plus de nouvelles, et une
-recherche plein texte dans tout l'historique.
+Des services comme ntfy ou Gotify poussent un message vers un téléphone,
+et s'arrêtent là. Héraut le fait aussi, mais garde les messages pour
+qu'on puisse les relire et s'y retrouver : des salons avec leurs
+non-lus, une alerte et son rétablissement réunis en un fil, une
+recherche plein texte dans tout l'historique, et un accueil qui sert de
+tableau de bord : ce qui est à traiter, ce qui a mal tourné aujourd'hui,
+quelle tâche ne donne plus de nouvelles.
+
+Beaucoup envoient leurs alertes sur un serveur Discord, pour ses salons,
+ses embeds et son historique : on suit mieux qu'avec une simple
+notification. Mais c'est un service tiers : les alertes, avec les noms
+et adresses de tes machines, vivent sur ses serveurs et sous ses règles,
+et une messagerie ne sait pas qu'une alerte est résolue. Héraut garde ce
+confort chez toi, et accepte le même format : un outil qui écrit déjà à
+Discord n'a qu'à changer d'URL.
 
 ## Démarrage rapide
 
