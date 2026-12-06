@@ -304,7 +304,9 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    padding: 22px 32px 18px;
+    /* The channel's header height and title position (its search field makes
+       it 36 px high): the borders and titles line up. */
+    padding: 23px 32px 19px;
     border-bottom: 1px solid var(--border);
     flex: none;
   }
@@ -314,6 +316,11 @@
     line-height: 2.125rem;
     font-weight: 700;
     color: var(--text-strong);
+  }
+  /* On the title's baseline, as a channel's category. */
+  h1,
+  .date {
+    align-self: baseline;
   }
   .date {
     color: var(--text-muted);
@@ -688,6 +695,10 @@
     h1 {
       font-size: 1rem;
       line-height: 1.375rem;
+    }
+    h1,
+    .date {
+      align-self: center;
     }
     .date {
       margin-left: auto;
