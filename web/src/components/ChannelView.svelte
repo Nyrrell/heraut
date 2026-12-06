@@ -326,7 +326,13 @@
 
     <div class="scroll-area">
     <div class="scroller" bind:this={scroller} onscroll={onScroll}>
-      {#if !cm}
+      {#if !cm && (app.link === "offline" || (app.link !== "live" && app.unreached[channel.id]))}
+        <!-- Never loaded, and no network to load it: as an empty channel. -->
+        <EmptyState title={t("offline.notLoaded")}>
+          {#snippet icon()}<span style:color={channelColor(channel.color)}><IconGlyph icon={channel.icon} fallback="#" /></span>{/snippet}
+          {#snippet hint()}{t("offline.channel")}{/snippet}
+        </EmptyState>
+      {:else if !cm}
         <p class="hint">{t("common.loading")}</p>
       {:else}
         {#if cm.more}

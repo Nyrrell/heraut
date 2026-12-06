@@ -13,6 +13,7 @@
   import { t } from "../lib/i18n.svelte";
   import { threadModeInfo, threadModeItems } from "../lib/threadmode";
   import ContextMenu from "./ContextMenu.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import Icon from "./Icon.svelte";
   import MessageItem from "./MessageItem.svelte";
   import { swipe } from "../lib/swipe";
@@ -102,6 +103,11 @@
     });
   });
 
+  // Not loaded for want of network: load once the connection is back.
+  $effect(() => {
+    if (app.link === "live" && !messages && error) untrack(() => void load());
+  });
+
   // Show the message the link points to, else the latest.
   let placed = 0;
   $effect(() => {
@@ -175,7 +181,12 @@
     <button class="close" onclick={close} aria-label={t("thread.close")} title={t("thread.closeEsc")}><Icon name="close" /></button>
   </header>
   <div class="list" bind:this={list}>
-    {#if error}
+    {#if !messages && (app.link === "offline" || (app.link !== "live" && error))}
+      <EmptyState title={t("offline.notLoaded")}>
+        {#snippet icon()}<Icon name="thread" />{/snippet}
+        {#snippet hint()}{t("offline.thread")}{/snippet}
+      </EmptyState>
+    {:else if error}
       <p class="hint">{error}</p>
     {:else if !messages}
       <p class="hint">{t("common.loading")}</p>

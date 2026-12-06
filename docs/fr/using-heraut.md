@@ -228,7 +228,9 @@ blocs de code et tableaux qui défilent de côté gardent leur geste.
 Sans réseau, Héraut affiche la dernière copie connue des messages et se
 remet à jour dès que le serveur répond. Tant que le serveur ne répond
 pas, un bandeau ambre en haut du contenu le signale ; **Réessayer** tente
-de se reconnecter sans attendre le prochain essai.
+de se reconnecter sans attendre le prochain essai. Un salon, un fil ou
+l'accueil qui n'avait pas été chargé avant la coupure affiche « Pas encore
+chargé », et se remplit au retour du réseau.
 La copie est gardée 7 jours après le dernier contact avec le serveur,
 puis effacée : un appareil perdu ou révoqué ne continue pas d'afficher
 les messages.

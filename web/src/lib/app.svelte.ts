@@ -25,6 +25,9 @@ class App {
   // cached: the server could not be reached at start; the last known state
   // (IndexedDB) is shown until the connection comes back.
   cached = $state(false);
+  // Channels whose first page could not be fetched (no network): they show
+  // "not loaded yet" until the connection comes back, then load.
+  unreached = $state<Record<number, boolean>>({});
   // The server's build version, shown in the settings; read with each
   // bootstrap.
   serverVersion = $state("");
@@ -142,6 +145,9 @@ class App {
     this.#source = src;
     src.onopen = () => {
       this.link = "live";
+      // What could not load without network loads now.
+      if (this.current && !this.state.messages[this.current.id]) void this.#show(this.current.id);
+      if (!home.data) home.refresh(0);
       if (this.cached) {
         // Back online after an offline start: refresh the channel list too.
         this.cached = false;
@@ -331,8 +337,10 @@ class App {
     try {
       const page = await api.messages(channelId, { limit: PAGE });
       model.setLatest(this.state, channelId, page.messages, page.more);
+      delete this.unreached[channelId];
     } catch (e) {
       if (e instanceof Unauthorized) this.#fail(e);
+      else if (unreachable(e)) this.unreached[channelId] = true;
     } finally {
       this.#loading.delete(channelId);
     }

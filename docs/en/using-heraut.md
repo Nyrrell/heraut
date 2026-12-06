@@ -220,7 +220,9 @@ sideways keep their gesture.
 Without a network, Héraut shows the last known copy of the messages and
 catches up as soon as the server answers. While the server does not
 answer, an amber band at the top of the content says so; **Try again**
-reconnects without waiting for the next try. The copy is kept 7 days
+reconnects without waiting for the next try. A channel, a thread or the
+home page that was not loaded before the network went shows "Not loaded
+yet", and fills in when it comes back. The copy is kept 7 days
 after the last contact with the server, then erased: a lost or revoked
 device does not keep showing the messages.
 

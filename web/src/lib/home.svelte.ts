@@ -10,6 +10,8 @@ const PERIOD = 5 * 60_000;
 
 class HomeState {
   data = $state<HomeData | null>(null);
+  // The last load failed (no network, most likely).
+  failed = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #period: ReturnType<typeof setInterval> | undefined;
 
@@ -27,7 +29,9 @@ class HomeState {
   async #load(): Promise<void> {
     try {
       this.data = await api.home();
+      this.failed = false;
     } catch {
+      this.failed = true;
       // Kept as it was; the next event or period tries again.
     }
   }

@@ -3,6 +3,7 @@
   // what is left to read. On a computer it is what opens; on a phone the
   // summary card at the top of the channel list leads to it.
   import IconGlyph from "./IconGlyph.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import Icon from "./Icon.svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
@@ -108,7 +109,12 @@
   </header>
 
   <div class="content">
-    {#if !data}
+    {#if !data && (app.link === "offline" || (app.link !== "live" && home.failed))}
+      <EmptyState title={t("offline.notLoaded")}>
+        {#snippet icon()}<Icon name="home" />{/snippet}
+        {#snippet hint()}{t("offline.home")}{/snippet}
+      </EmptyState>
+    {:else if !data}
       <p class="muted">{t("common.loading")}</p>
     {:else}
       {#if todo.length > 0}
