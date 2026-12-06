@@ -67,6 +67,12 @@
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
   } as const;
   export type IconName = keyof typeof PATHS;
+
+  // The same icon as markup, for DOM built outside Svelte (rendered
+  // Markdown).
+  export function iconSvg(name: IconName, size = 18): string {
+    return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
+  }
 </script>
 
 <script lang="ts">

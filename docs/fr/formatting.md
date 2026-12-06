@@ -59,7 +59,8 @@ sur plusieurs lignes
 ```
 ````
 
-Un retour à la ligne dans le texte est conservé.
+Un retour à la ligne dans le texte est conservé. Un bloc de code a un
+bouton pour copier son contenu, dans son coin (au survol sur ordinateur).
 
 Ce qui n'existe pas, comme sur Discord : les tableaux, les images en
 Markdown (utilise un embed), les lignes horizontales et le HTML, qui est

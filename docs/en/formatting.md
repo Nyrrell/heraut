@@ -58,7 +58,8 @@ on several lines
 ```
 ````
 
-A line break in the text is kept.
+A line break in the text is kept. A code block has a button in its
+corner to copy its content (on hover on a computer).
 
 What does not exist, as on Discord: tables, Markdown images (use an
 embed), horizontal rules and HTML, which is shown as is. Links work only

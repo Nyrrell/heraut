@@ -2,7 +2,10 @@
   // Message text. "markdown" goes through lib/markdown (sanitized HTML),
   // "text" (messages imported from Gotify, before v0.6.0) is shown as is,
   // escaped.
+  import { tick } from "svelte";
   import { renderInline, renderMarkdown } from "../lib/markdown";
+  import { t } from "../lib/i18n.svelte";
+  import { iconSvg } from "./Icon.svelte";
 
   let {
     text,
@@ -32,6 +35,57 @@
       node.removeEventListener("keydown", reveal);
     };
   }
+
+  // Code blocks get a copy button in their corner (shown on hover where
+  // there is one); it turns to a check for a moment once copied.
+  function codeCopy(node: HTMLElement) {
+    void html;
+    void tick().then(() => {
+      for (const pre of node.querySelectorAll<HTMLPreElement>("pre")) {
+        if (pre.parentElement?.classList.contains("code-block")) continue;
+        const wrap = document.createElement("div");
+        wrap.className = "code-block";
+        pre.replaceWith(wrap);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "code-copy";
+        btn.title = t("common.copy");
+        btn.setAttribute("aria-label", t("common.copy"));
+        btn.innerHTML = iconSvg("copy", 15);
+        wrap.append(pre, btn);
+      }
+    });
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const onClick = async (ev: MouseEvent) => {
+      const btn = (ev.target as Element).closest?.(".code-copy");
+      if (!(btn instanceof HTMLButtonElement)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const code = (btn.parentElement?.querySelector("pre")?.textContent ?? "").replace(/\n$/, "");
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        return;
+      }
+      btn.innerHTML = iconSvg("check", 15);
+      btn.classList.add("copied");
+      btn.title = t("common.copied");
+      btn.setAttribute("aria-label", t("common.copied"));
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        btn.innerHTML = iconSvg("copy", 15);
+        btn.classList.remove("copied");
+        btn.title = t("common.copy");
+        btn.setAttribute("aria-label", t("common.copy"));
+      }, 1500);
+      timers.add(timer);
+    };
+    node.addEventListener("click", onClick);
+    return () => {
+      node.removeEventListener("click", onClick);
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }
 </script>
 
 {#if format === "text"}
@@ -39,7 +93,7 @@
 {:else if inline}
   <span class="content md" {@attach spoilers}>{@html html}</span>
 {:else}
-  <div class="content md" {@attach spoilers}>{@html html}</div>
+  <div class="content md" {@attach spoilers} {@attach codeCopy}>{@html html}</div>
 {/if}
 
 <style>
@@ -114,6 +168,48 @@
     }
     pre code {
       border: 0;
+    }
+    .code-block {
+      position: relative;
+      margin: 0.25rem 0;
+    }
+    .code-block pre {
+      margin: 0;
+      padding-right: 44px;
+    }
+    .code-copy {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--code-border);
+      border-radius: 6px;
+      background: var(--bg-code);
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+    .code-block:hover .code-copy,
+    .code-copy:focus-visible,
+    .code-copy.copied {
+      opacity: 1;
+    }
+    .code-copy:hover {
+      color: var(--text-strong);
+      background: var(--bg-hover);
+    }
+    .code-copy.copied {
+      color: var(--ok);
+    }
+    @media (hover: none) {
+      .code-copy {
+        opacity: 0.8;
+      }
     }
     /* Links in the text: the accent, underlined. */
     a {
