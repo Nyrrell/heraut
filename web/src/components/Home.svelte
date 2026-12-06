@@ -6,7 +6,7 @@
   import Icon from "./Icon.svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
-  import { duration } from "../lib/format";
+  import { channelColor, duration } from "../lib/format";
   import { home } from "../lib/home.svelte";
   import { quietText, severity, summary } from "../lib/home";
   import { t } from "../lib/i18n.svelte";
@@ -123,7 +123,7 @@
                 <a class="main" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
                   <span class="title">{summary(m)}</span>
                   <span class="meta"
-                    ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(m.created_at)}{#if tone}{" · "}<span class="tone-{tone}"
+                    ><span class="ch-glyph" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name} · {when(m.created_at)}{#if tone}{" · "}<span class="tone-{tone}"
                         >{t(`tone.${tone}`)}</span
                       >{/if}</span
                   >
@@ -151,7 +151,7 @@
                   <span class="lead {sev.level}" aria-hidden="true"><Icon name={LEVEL_ICON[sev.level]} size={18} /></span>
                   <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                     <span class="title">{summary(p.message)}</span>
-                    <span class="meta"><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
+                    <span class="meta"><span class="ch-glyph" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name} · {when(p.message.created_at)} · {sev.label}</span>
                   </a>
                   <button class="act ok" onclick={() => resolve(p.message.id, true)} title={t("home.resolve.title")} aria-label={t("home.resolve")}
                     ><Icon name="check" size={16} /><span class="act-label">{t("home.resolve")}</span></button
@@ -184,7 +184,7 @@
                           <a class="main" href={messagePath(p.message)} onclick={(e) => follow(e, messagePath(p.message))}>
                             <span class="title">{summary(p.message)}</span>
                             <span class="meta"
-                              ><IconGlyph icon={ch.icon} fallback="#" /> {ch.name} · {when(p.message.created_at)} · {p.manual
+                              ><span class="ch-glyph" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span> {ch.name} · {when(p.message.created_at)} · {p.manual
                                 ? p.outage_ms != null
                                   ? t("home.resolved.manualAfter", { duration: duration(p.outage_ms) })
                                   : t("home.resolved.manual")
@@ -219,7 +219,7 @@
                   <span class="lead quiet" aria-hidden="true"><Icon name="clock" size={18} /></span>
                   <a class="main" href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
                     <span class="title">
-                      <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}{#if q.thread_key}<span class="sep">›</span
+                      <span class="ch-icon" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}{#if q.thread_key}<span class="sep">›</span
                         >{q.label || q.thread_key}{/if}
                     </span>
                     <span class="meta">{quietText(q)}</span>
@@ -254,7 +254,7 @@
               <div class="card group">
                 <div class="group-head">
                   <a href={channelPath(ch.slug)} onclick={(e) => follow(e, channelPath(ch.slug))}>
-                    <span class="ch-icon"><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}
+                    <span class="ch-icon" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span>{ch.name}
                   </a>
                   <span class="badge {ch.unread_level ?? ''}"
                     ><span aria-hidden="true">{ch.unread}</span><span class="sr-only"
@@ -263,7 +263,7 @@
                   >
                   <button class="link-btn right" onclick={() => readAll(ch)}>{t("sidebar.menu.markRead")}</button>
                 </div>
-                <ul>
+                <ul class="msgs">
                   {#each g.messages as m (m.id)}
                     {@const tone = toneOf(m)}
                     <li>
@@ -465,6 +465,12 @@
   .ch-icon {
     margin-right: 6px;
   }
+  /* Centred on the text of their line (IconGlyph's -0.15em sits a little low
+     at this size). */
+  .ch-icon :global(.glyph),
+  .ch-glyph :global(.glyph) {
+    vertical-align: -0.1em;
+  }
   /* "Traité", "Marquer résolu": green outline, filled on hover. Icons
      only on a phone. */
   .act {
@@ -588,13 +594,27 @@
     height: 28px;
     font-size: 0.75rem;
   }
+  /* A group's messages share their columns (time, tone, title, urgent): the
+     time column is as wide as the group's longest time, and the icons line up. */
+  .msgs {
+    display: grid;
+    grid-template-columns: max-content 16px minmax(0, 1fr) auto;
+    column-gap: 10px;
+  }
+  .msgs li {
+    display: contents;
+  }
   .msg {
-    display: flex;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 10px;
     min-height: 36px;
     padding: 0 16px;
     color: inherit;
+  }
+  .msg .pill {
+    grid-column: 4;
   }
   li + li .msg {
     border-top: 1px solid var(--border);
@@ -604,8 +624,6 @@
     text-decoration: none;
   }
   .msg time {
-    flex: none;
-    min-width: 4.5rem;
     white-space: nowrap;
     color: var(--text-muted);
     font-size: 0.75rem;
