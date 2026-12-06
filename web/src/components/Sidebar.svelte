@@ -700,11 +700,16 @@
   }
 
   /* Home and search, then the channels: rows alike. */
+  /* Home and search, set apart from the channels by a hairline across the
+     sidebar, halfway through the gap between the blocks. */
   .top-links {
     display: flex;
     flex-direction: column;
     gap: 2px;
     flex: none;
+    margin: 0 -12px -11px;
+    padding: 0 12px 11px;
+    border-bottom: 1px solid var(--border);
   }
   .row,
   .channel {
@@ -713,6 +718,8 @@
     gap: 10px;
     width: 100%;
     height: 36px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     padding: 0 10px;
     border-radius: 8px;
     color: var(--text-muted);
@@ -798,8 +805,26 @@
   .channel {
     margin-top: 2px;
   }
-  /* A category: a heading in muted text, folded by a click (chevron), with
-     a "+" for a new channel in it on hover. */
+  /* On a computer, a category's channels hang from a line that starts under
+     its icon, as a thread's messages hang from their rail. */
+  @media (min-width: 761px) {
+    .channel.in-cat {
+      position: relative;
+      width: calc(100% - 20px);
+      margin-left: 20px;
+    }
+    .channel.in-cat::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      bottom: 0;
+      left: -3.5px; /* centre under the category's icon (10 + 17 / 2 px) */
+      width: 2px;
+      background: var(--border);
+    }
+  }
+  /* A category: a section heading (small capitals, muted), folded by a
+     click (chevron), with a "+" for a new channel in it on hover. */
   .category {
     display: flex;
     align-items: center;
@@ -822,16 +847,20 @@
     align-items: center;
     gap: 6px;
     height: 100%;
-    font-weight: 550;
+    font-size: 0.71875rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: inherit;
     text-align: left;
   }
   .cat-toggle:hover {
     color: var(--text);
   }
+  /* In the channels' icon box (same centre), at its size from before the
+     small capitals. */
   .cat-icon {
-    width: auto;
-    height: auto;
+    font-size: 0.8125rem;
   }
   .cat-name {
     min-width: 0;
@@ -1060,26 +1089,57 @@
       gap: 20px;
       padding: 16px 12px 20px;
     }
+    .top-links {
+      margin-bottom: -10px;
+      padding-bottom: 10px;
+    }
     header {
       height: 44px;
       padding: 0 12px 0 10px;
     }
+    /* The menu of a phone app: 16 px text in 48 px rows, larger icons,
+       labels and badges. */
     .row,
     .channel {
-      height: 44px;
-      gap: 12px;
+      height: 48px;
+      gap: 14px;
       padding: 0 12px;
+      font-size: 1rem;
+      line-height: 1.375rem;
     }
     .icon {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
+    }
+    .row .icon :global(svg) {
+      width: 21px;
+      height: 21px;
     }
     .channel .icon {
-      font-size: 17px;
+      font-size: 19px;
+    }
+    .badge {
+      min-width: 26px;
+      font-size: 0.8125rem;
+      line-height: 1.5rem;
+    }
+    .mode :global(svg) {
+      width: 17px;
+      height: 17px;
     }
     .category {
-      height: 36px;
+      height: 40px;
       padding-left: 12px;
+    }
+    .cat-toggle {
+      font-size: 0.75rem;
+    }
+    .cat-icon {
+      font-size: 0.9375rem;
+    }
+    .host {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
     }
     .cat-add {
       width: 36px;
