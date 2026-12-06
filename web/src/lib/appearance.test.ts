@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { apply, contrast, cssFor, DEFAULT_APPEARANCE, normalize, THEME_BG } from "./appearance";
+import { ACCENTS, apply, contrast, cssFor, DEFAULT_APPEARANCE, normalize, THEME_BG } from "./appearance";
 
 describe("appearance", () => {
   it("drops unknown values", () => {
     expect(normalize(null)).toEqual(DEFAULT_APPEARANCE);
     expect(
-      normalize({ theme: "sepia", tinted: "cards", density: "huge", text: "large", tones: { error: "#AA0000", info: "blue", x: "#000000" } }),
+      normalize({ theme: "sepia", accent: "orange", tinted: "cards", density: "huge", text: "large", tones: { error: "#AA0000", info: "blue", x: "#000000" } }),
     ).toEqual({
       theme: "auto",
+      accent: "neutral",
       density: "normal",
       text: "large",
       tones: { error: "#aa0000" },
@@ -18,6 +19,7 @@ describe("appearance", () => {
   it("maps to CSS", () => {
     const { data, vars } = cssFor({
       theme: "light",
+      accent: "emerald",
       density: "compact",
       text: "small",
       tones: { success: "#00ff00" },
@@ -29,7 +31,18 @@ describe("appearance", () => {
       "--density": "0.55",
       "--tone-success": "light-dark(#1d7f47, #00ff00)",
       "--tone-info": "light-dark(#000080, #8fb3ff)",
+      "--accent": "light-dark(#00755e, #3ccfae)",
+      "--accent-text": "light-dark(#ffffff, #0f1522)",
     });
+    expect(cssFor(DEFAULT_APPEARANCE).vars["--accent"]).toBeUndefined();
+  });
+  it("keeps every accent readable", () => {
+    for (const [name, c] of Object.entries(ACCENTS)) {
+      expect(contrast(c.dark, THEME_BG.dark), `${name} on dark`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.light, THEME_BG.light), `${name} on light`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.textDark, c.dark), `text on ${name}, dark`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.textLight, c.light), `text on ${name}, light`).toBeGreaterThanOrEqual(4.5);
+    }
   });
   it("measures contrast", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 0);

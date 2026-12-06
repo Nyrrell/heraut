@@ -1,14 +1,18 @@
 // The look of the interface, chosen per device (Réglages → Apparence) and
-// kept in this browser: the theme, the density of the messages, the text size and the colours of the tones.
+// kept in this browser: the theme, the accent, the density of the messages, the text size and the colours of the tones.
 
 export type Theme = "auto" | "dark" | "light";
 export type Density = "compact" | "normal" | "airy";
 export type TextSize = "small" | "normal" | "large";
 export type ToneName = "success" | "info" | "warning" | "error";
+export type AccentName = "neutral" | "emerald" | "indigo" | "violet" | "fuchsia";
 
 export interface Appearance {
   // auto follows the system (prefers-color-scheme).
   theme: Theme;
+  // Links, filled buttons, focus and selection; each one has a shade for
+  // each theme.
+  accent: AccentName;
   density: Density;
   text: TextSize;
   // #rrggbb, for the dark theme (tones) and the light one (tonesLight); a
@@ -17,7 +21,18 @@ export interface Appearance {
   tonesLight: Partial<Record<ToneName, string>>;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: "auto", density: "normal", text: "normal", tones: {}, tonesLight: {} };
+export const DEFAULT_APPEARANCE: Appearance = { theme: "auto", accent: "neutral", density: "normal", text: "normal", tones: {}, tonesLight: {} };
+
+// The accents: a light shade for the dark theme (dark), a deep one for the
+// light theme (light), and the text on each (a filled button). Away from
+// the tones' hues; each one reads on its theme's background (tested).
+export const ACCENTS: Record<AccentName, { dark: string; light: string; textDark: string; textLight: string }> = {
+  neutral: { dark: "#e6ebf2", light: "#1b2a44", textDark: "#0f1522", textLight: "#ffffff" },
+  emerald: { dark: "#3ccfae", light: "#00755e", textDark: "#0f1522", textLight: "#ffffff" },
+  indigo: { dark: "#a9a6ff", light: "#4b45c6", textDark: "#0f1522", textLight: "#ffffff" },
+  violet: { dark: "#d09cff", light: "#7b3cc4", textDark: "#0f1522", textLight: "#ffffff" },
+  fuchsia: { dark: "#f58ee0", light: "#a3238c", textDark: "#0f1522", textLight: "#ffffff" },
+};
 
 // The CSS variable of each tone (app.css), and its default colour in the
 // dark theme (color) and the light one (light). Only what shows a tone
@@ -72,6 +87,7 @@ export function normalize(raw: unknown): Appearance {
   const tonesLight = read(o.tonesLight);
   return {
     theme: pick(o.theme, ["auto", "dark", "light"], DEFAULT_APPEARANCE.theme),
+    accent: pick(o.accent, Object.keys(ACCENTS) as AccentName[], DEFAULT_APPEARANCE.accent),
     density: pick(o.density, ["compact", "normal", "airy"], DEFAULT_APPEARANCE.density),
     text: pick(o.text, ["small", "normal", "large"], DEFAULT_APPEARANCE.text),
     tones,
@@ -86,6 +102,11 @@ export function cssFor(a: Appearance): { data: Record<string, string>; vars: Rec
     const dark = a.tones[name];
     const light = a.tonesLight[name];
     if (dark || light) vars[v.variable] = `light-dark(${light ?? v.light}, ${dark ?? v.color})`;
+  }
+  if (a.accent !== "neutral") {
+    const c = ACCENTS[a.accent];
+    vars["--accent"] = `light-dark(${c.light}, ${c.dark})`;
+    vars["--accent-text"] = `light-dark(${c.textLight}, ${c.textDark})`;
   }
   return { data: { theme: a.theme }, vars };
 }
@@ -121,6 +142,8 @@ export function apply(a: Appearance, root: HTMLElement = document.documentElemen
   const { data, vars } = cssFor(a);
   for (const [k, v] of Object.entries(data)) root.dataset[k] = v;
   for (const { variable } of Object.values(TONE_VARS)) root.style.removeProperty(variable);
+  root.style.removeProperty("--accent");
+  root.style.removeProperty("--accent-text");
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   // The Android app colours its system bars to match.
   window.HerautApp?.setTheme?.(a.theme);

@@ -9,6 +9,8 @@
     systemTheme,
     TONE_VARS,
     THEME_BG,
+    ACCENTS,
+    type AccentName,
     contrast,
     type Appearance,
     type Density,
@@ -127,6 +129,32 @@
     </div>
   </div>
   <div class="frow">
+    <span class="flabel" id="ap-accent">{t("appearance.accent")}</span>
+    <div class="fctl">
+      <div class="accents" role="radiogroup" aria-labelledby="ap-accent">
+        {#each Object.keys(ACCENTS) as AccentName[] as name (name)}
+          <button
+            type="button"
+            class="accent"
+            role="radio"
+            aria-checked={a.accent === name}
+            aria-label={t(`appearance.accent.${name}`)}
+            title={t(`appearance.accent.${name}`)}
+            style:--swatch={toneTheme === "light" ? ACCENTS[name].light : ACCENTS[name].dark}
+            onclick={() => set({ accent: name })}
+          ></button>
+        {/each}
+      </div>
+      <!-- What takes the accent, as it shows with the one chosen. -->
+      <div class="accent-sample" aria-hidden="true">
+        <span class="btn primary">{t("appearance.accent.sample.button")}</span>
+        <span class="sample-link">{t("appearance.accent.sample.link")}</span>
+        <span class="sample-tag"><Icon name="bookmark" size={13} />{t("message.todo")}</span>
+      </div>
+      <small>{t("appearance.accent.hint")}</small>
+    </div>
+  </div>
+  <div class="frow">
     <span class="flabel" id="ap-lang">{t("appearance.language")}</span>
     <div class="fctl">
       <Segmented
@@ -223,6 +251,61 @@
 </section>
 
 <style>
+  /* Accents: round swatches in the shade of the theme shown, the chosen
+     one ringed. */
+  .accents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .accent {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--swatch);
+    cursor: pointer;
+  }
+  /* Framed as the preview below, set apart from the swatches. */
+  .accent-sample {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    pointer-events: none;
+  }
+  .sample-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* As the "To do" label of a message. */
+  .sample-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 550;
+  }
+  .accent[aria-checked="true"] {
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 4px var(--swatch);
+  }
   .hint-text {
     margin: 0 0 4px;
   }

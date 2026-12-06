@@ -487,6 +487,9 @@ et sans rien changer aux autres :
 
 - **Thème** : automatique (comme le navigateur, ou le téléphone dans
   l'app), sombre ou clair ;
+- **Couleur d'accent**, celle des liens, des boutons et de la sélection :
+  neutre, émeraude, indigo, violet ou fuchsia. Chacune a une teinte pour
+  le thème sombre et une pour le clair, lisibles sur leur fond ;
 - **Langue** : automatique (celle du navigateur, ou du téléphone dans
   l'app : français s'il est en français, anglais sinon), English ou
   Français. Les notifications push de l'appareil suivent ce choix ;
