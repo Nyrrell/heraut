@@ -139,10 +139,9 @@ button {
 }
 
 /* Counts: a tinted pill, its number in the tone's colour (sidebar, home). */
-/* Figures of a fixed width where numbers line up or change in place
-   (counters, the date scroller), not in running text: Schibsted
-   Grotesk's tabular figures widen commas and full stops too. Times and
-   headings are in the mono font. */
+/* Figures of a fixed width where numbers change in place (counters),
+   not in running text: Schibsted Grotesk's tabular figures widen commas
+   and full stops too. Times and headings are in the mono font. */
 .badge {
   font-variant-numeric: tabular-nums;
   flex: none;

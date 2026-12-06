@@ -267,13 +267,11 @@
     background: var(--border);
     pointer-events: none;
   }
+  /* The days and the thumb over the line, not crossed by it. */
   .marks {
     position: absolute;
     inset: 0;
-  }
-  .label,
-  .bubble {
-    font-variant-numeric: tabular-nums;
+    z-index: 1;
   }
   .label {
     position: absolute;
@@ -284,9 +282,10 @@
     color: var(--text-muted);
     white-space: nowrap;
   }
+  /* Centred on the line (1 px wide, 10 px from the edge). */
   .dot {
     position: absolute;
-    right: 10px;
+    right: 10.5px;
     transform: translate(50%, -50%);
     border-radius: 50%;
     background: var(--text-muted);
@@ -298,6 +297,7 @@
   /* Where the channel is: a thumb, as on a scrollbar. */
   .current {
     position: absolute;
+    z-index: 2;
     top: 0;
     right: 4px;
     width: 13px;
