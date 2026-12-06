@@ -135,8 +135,8 @@ Aussi lisible en site : **[nyrrell.github.io/heraut/fr](https://nyrrell.github.i
 
 ## Développement
 
-Ni Go ni Node ne sont nécessaires sur la machine : chaque commande tourne
-dans un conteneur Podman.
+Sous Linux, avec Podman (rootless de préférence). Ni Go ni Node ne sont
+nécessaires sur la machine : chaque commande tourne dans un conteneur.
 
 ```sh
 make dev        # serveur sur :8080 (données dans ./data) + Vite sur :5173
@@ -145,6 +145,15 @@ make check      # gofmt, go vet, tests Go, svelte-check, tests web et outils
 make build      # binaire dans bin/heraut
 make docs-serve # site de la doc sur :8000 (make docs : construction stricte)
 ```
+
+- **Docker** marche aussi : `make CONTAINER=docker check`. Un Docker
+  rootful laisse à root les fichiers qu'il écrit dans le dépôt (`bin/`,
+  `web/node_modules`, `web/dist`) ; un Docker rootless, non.
+- **macOS et Windows** : `make check` et `make docs` marchent avec
+  `podman machine` ou Docker Desktop, mais pas `make dev` : le binaire
+  construit est un binaire Linux, et Vite s'appuie sur le réseau de
+  l'hôte.
+- `make tools-test` demande bash, curl et python3 sur la machine.
 
 Organisation du code :
 

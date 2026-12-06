@@ -1,4 +1,8 @@
 # Go is not required on the host: every Go command runs in a container.
+# Podman by default (rootless: the files written in the repo stay yours);
+# make CONTAINER=docker … works too, but a rootful Docker leaves them to
+# root.
+CONTAINER ?= podman
 GO_IMAGE ?= docker.io/library/golang:1.27-alpine
 IMAGE    ?= localhost/heraut:latest
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -8,13 +12,13 @@ VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev
 NODE_IMAGE ?= docker.io/library/node:26-slim
 
 # npm runs in a container too, in web/, with a persistent cache.
-NPM = podman run --rm \
+NPM = $(CONTAINER) run --rm \
 	-v $(CURDIR)/web:/web:Z \
 	-v heraut-npmcache:/root/.npm \
 	-w /web \
 	$(NODE_IMAGE) npm
 
-GO = podman run --rm \
+GO = $(CONTAINER) run --rm \
 	-v $(CURDIR):/src:Z \
 	-v heraut-gocache:/root/.cache \
 	-w /src \
@@ -32,7 +36,7 @@ vet:
 
 # Fails if any file is not gofmt-formatted.
 fmt-check:
-	podman run --rm -v $(CURDIR):/src:Z -w /src $(GO_IMAGE) \
+	$(CONTAINER) run --rm -v $(CURDIR):/src:Z -w /src $(GO_IMAGE) \
 		sh -c 'out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi'
 
 check: fmt-check vet test web-check web-test tools-test
@@ -44,7 +48,7 @@ build: web-build
 	$(GO) build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o bin/heraut ./cmd/heraut
 
 image:
-	podman build --build-arg VERSION=$(VERSION) -t $(IMAGE) .
+	$(CONTAINER) build --build-arg VERSION=$(VERSION) -t $(IMAGE) .
 
 clean:
 	rm -rf bin/ web/node_modules
@@ -72,7 +76,7 @@ web-test: web/node_modules
 # --- Android app (V2) ---
 # Build environment (JDK, Gradle, Android SDK), built once. Releases are
 # built by GitHub Actions on each tag; these targets are for local tests.
-ANDROID_RUN = podman run --rm -v $(CURDIR)/android:/src/android:Z -v heraut-gradle:/home/gradle/.gradle \
+ANDROID_RUN = $(CONTAINER) run --rm -v $(CURDIR)/android:/src/android:Z -v heraut-gradle:/home/gradle/.gradle \
 	-e GRADLE_USER_HOME=/home/gradle/.gradle -w /src/android localhost/heraut-android-build
 # Signing key of the releases: keep it (and its password) safe, every
 # update must be signed with it. GitHub gets them as repository secrets
@@ -80,13 +84,13 @@ ANDROID_RUN = podman run --rm -v $(CURDIR)/android:/src/android:Z -v heraut-grad
 ANDROID_KEYS ?= $(HOME)/.config/heraut/android
 
 android-image:
-	podman build -t localhost/heraut-android-build android
+	$(CONTAINER) build -t localhost/heraut-android-build android
 
 android-keystore:
 	@if [ -e $(ANDROID_KEYS)/release.jks ]; then echo "$(ANDROID_KEYS)/release.jks exists, kept"; exit 0; fi; \
 	mkdir -p $(ANDROID_KEYS) && chmod 700 $(ANDROID_KEYS) && \
 	(umask 077; head -c 32 /dev/urandom | base64 | tr -d '/+=' >$(ANDROID_KEYS)/release.pass) && \
-	podman run --rm -v $(ANDROID_KEYS):/keys:Z localhost/heraut-android-build sh -c \
+	$(CONTAINER) run --rm -v $(ANDROID_KEYS):/keys:Z localhost/heraut-android-build sh -c \
 	  'keytool -genkeypair -keystore /keys/release.jks -storetype PKCS12 -alias heraut -keyalg RSA -keysize 4096 \
 	   -validity 36500 -dname "CN=heraut" -storepass "$$(cat /keys/release.pass)" -keypass "$$(cat /keys/release.pass)" 2>&1 | tail -1' && \
 	chmod 600 $(ANDROID_KEYS)/release.* && echo "keystore: $(ANDROID_KEYS)/release.jks (back it up with release.pass)"
@@ -94,7 +98,7 @@ android-keystore:
 # Signed release APK into android/dist (heraut.apk, version.json). heraut
 # serves what is in $$HERAUT_DATA_DIR/android: copy it there to test.
 android:
-	podman run --rm -v $(CURDIR)/android:/src/android:Z -v $(ANDROID_KEYS):/keys:ro,Z \
+	$(CONTAINER) run --rm -v $(CURDIR)/android:/src/android:Z -v $(ANDROID_KEYS):/keys:ro,Z \
 	  -v heraut-gradle:/home/gradle/.gradle -e GRADLE_USER_HOME=/home/gradle/.gradle \
 	  -e HERAUT_KEYSTORE=/keys/release.jks -e HERAUT_KEYSTORE_PASSWORD_FILE=/keys/release.pass \
 	  localhost/heraut-android-build /src/android/build-release.sh "$(VERSION)" /src/android/dist
@@ -131,7 +135,7 @@ tools-test:
 # --- documentation site (mkdocs.yml) ---
 
 PY_IMAGE ?= docker.io/library/python:3.13-alpine
-MKDOCS_RUN = podman run --rm -v $(CURDIR):/src:Z -v heraut-pipcache:/root/.cache/pip -w /src \
+MKDOCS_RUN = $(CONTAINER) run --rm -v $(CURDIR):/src:Z -v heraut-pipcache:/root/.cache/pip -w /src \
 	-e NO_MKDOCS_2_WARNING=1
 MKDOCS_SETUP = pip install -q --root-user-action=ignore -r site-docs/requirements.txt
 
@@ -154,7 +158,7 @@ dev: build
 	@mkdir -p data
 	@env $(DEV_ENV) HERAUT_LISTEN=127.0.0.1:8080 HERAUT_LOG_LEVEL=debug ./bin/heraut serve & \
 	server=$$!; trap 'kill $$server 2>/dev/null' EXIT INT TERM; \
-	podman run --rm -it --network host \
+	$(CONTAINER) run --rm -it --network host \
 		-v $(CURDIR)/web:/web:Z -v heraut-npmcache:/root/.npm -w /web \
 		$(NODE_IMAGE) npm run dev
 
