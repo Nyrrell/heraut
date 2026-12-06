@@ -1,0 +1,4 @@
+# The documentation site (mkdocs.yml): built by make docs and the docs workflow.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-static-i18n==1.3.1

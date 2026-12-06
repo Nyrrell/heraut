@@ -1,0 +1,21 @@
+/* Héraut's emerald (its pennant) as the site's colour. */
+:root {
+  --md-primary-fg-color: #0f1522;
+  --md-primary-fg-color--light: #1b2a44;
+  --md-primary-fg-color--dark: #0a0f18;
+  --md-accent-fg-color: #00a488;
+}
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: #007a66;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #2fc4a8;
+}
+
+/* The logo above the home page's title. */
+.md-typeset .home-logo {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 0 1.2em;
+}

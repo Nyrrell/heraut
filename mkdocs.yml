@@ -1,0 +1,95 @@
+# Documentation site, published on GitHub Pages by .github/workflows/docs.yml.
+# The pages are docs/en and docs/fr, read as they are on GitHub;
+# site-docs/hooks.py adapts them. Local build: make docs, preview: make docs-serve.
+site_name: Héraut
+site_url: https://nyrrell.github.io/heraut/
+site_description: Self-hosted notification hub for homelabs
+repo_url: https://github.com/Nyrrell/heraut
+repo_name: Nyrrell/heraut
+edit_uri: edit/main/docs/
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  custom_dir: site-docs/overrides
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light theme
+
+extra_css:
+  - assets/heraut.css
+
+hooks:
+  - site-docs/hooks.py
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          nav_translations:
+            Home: Accueil
+            Installing: Installer
+            Sending messages: Envoyer des messages
+            Formatting: Formater un message
+            Using Héraut: Utiliser Héraut
+            Coming from another tool: Venir d'un autre outil
+
+nav:
+  - Home: README.md
+  - Installing: installing.md
+  - Sending messages: sending-messages.md
+  - Formatting: formatting.md
+  - Using Héraut: using-heraut.md
+  - Coming from another tool: migrating.md
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      # Anchors as GitHub makes them (accents kept), so the links between
+      # pages work on both.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.inlinehilite

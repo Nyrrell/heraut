@@ -14,6 +14,14 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The documentation site's tools (mkdocs.yml).
+  - package-ecosystem: pip
+    directory: /site-docs
+    schedule:
+      interval: weekly
+    groups:
+      docs:
+        patterns: ["*"]
   # Base images, pinned by digest in the Containerfiles.
   - package-ecosystem: docker
     directories: ["/", "/android"]

@@ -123,6 +123,8 @@ a Docker Compose file and a Podman Quadlet.
 
 ## Documentation
 
+Also readable as a site: **[nyrrell.github.io/heraut](https://nyrrell.github.io/heraut/)**.
+
 | Page | Content |
 |---|---|
 | [Installing and administering](docs/en/installing.md) | Reverse proxy, Docker Compose, Podman Quadlet, OIDC, environment variables, `heraut admin` commands, declaring channels and tokens in a file |
@@ -141,6 +143,7 @@ make dev        # server on :8080 (data in ./data) + Vite on :5173
 make dev-admin ARGS='login-link'
 make check      # gofmt, go vet, Go tests, svelte-check, web and tools tests
 make build      # binary in bin/heraut
+make docs-serve # documentation site on :8000 (make docs: strict build)
 ```
 
 Code layout:
@@ -156,6 +159,7 @@ Code layout:
 | `web/` | Svelte 5 + TypeScript client (PWA) |
 | `android/` | Android app |
 | `tools/heraut-notify` | Sending from a script |
+| `docs/`, `mkdocs.yml`, `site-docs/` | Documentation, and its site on GitHub Pages |
 
 Releases are built and signed by GitHub Actions at each `v*` tag
 ([.github/workflows/release.yml](.github/workflows/release.yml)): the

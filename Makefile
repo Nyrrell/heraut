@@ -22,7 +22,7 @@ GO = podman run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test icons android-image android-keystore android android-secrets android-debug dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test docs docs-serve icons android-image android-keystore android android-secrets android-debug dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -127,6 +127,21 @@ icons:
 # tools/heraut-notify against a fake server: needs bash, curl and python3 on the host.
 tools-test:
 	python3 -m unittest discover -s tools/heraut-notify
+
+# --- documentation site (mkdocs.yml) ---
+
+PY_IMAGE ?= docker.io/library/python:3.13-alpine
+MKDOCS_RUN = podman run --rm -v $(CURDIR):/src:Z -v heraut-pipcache:/root/.cache/pip -w /src \
+	-e NO_MKDOCS_2_WARNING=1
+MKDOCS_SETUP = pip install -q --root-user-action=ignore -r site-docs/requirements.txt
+
+# Strict build in site/: fails on a broken link or anchor, as the workflow does.
+docs:
+	$(MKDOCS_RUN) $(PY_IMAGE) sh -c '$(MKDOCS_SETUP) && mkdocs build'
+
+# Live preview on http://localhost:8000 (reloads on save).
+docs-serve:
+	$(MKDOCS_RUN) -p 127.0.0.1:8000:8000 $(PY_IMAGE) sh -c '$(MKDOCS_SETUP) && exec mkdocs serve -a 0.0.0.0:8000'
 
 # --- development ---
 
