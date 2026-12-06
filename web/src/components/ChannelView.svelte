@@ -610,7 +610,8 @@
     font-weight: 400;
     color: var(--text-muted);
   }
-  /* "New": a line in the unread colour, from the rail on. */
+  /* "New": a line in the unread colour, from the rail on, over it; the
+     word on the messages' edge, as a day's heading. */
   .unread-line {
     display: flex;
     align-items: center;
@@ -621,11 +622,26 @@
     line-height: 1rem;
     font-weight: 550;
   }
-  .unread-line::before {
+  .unread-line::before,
+  .unread-line span::after {
     content: "";
-    flex: 1;
     height: 1px;
     background: var(--unread-line);
+  }
+  .unread-line::before {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 34px;
+  }
+  .unread-line span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .unread-line span::after {
+    flex: 1;
   }
   @container (max-width: 560px) {
     .hint,
@@ -634,6 +650,9 @@
     }
     .unread-line {
       margin-left: 0;
+    }
+    .unread-line::before {
+      width: 24px;
     }
     .scroller :global(.message ~ .day)::after {
       left: -22px;
