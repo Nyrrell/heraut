@@ -83,10 +83,12 @@
   const current = $derived(app.current);
 
   // Where a swipe from the channel list goes back to: the last channel
-  // shown (its thread too, not the message a link pointed to).
+  // shown (its thread too, not the message a link pointed to), or the
+  // home page, also when nothing was open yet.
   $effect(() => {
     const r = app.route;
     if (r.channel && current) app.lastPath = r.thread ? location.pathname : channelPath(r.channel);
+    else if (r.home) app.lastPath = HOME_PATH;
   });
   const lastChannel = $derived.by(() => {
     const slug = parseRoute(app.lastPath).channel;
@@ -480,8 +482,12 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding-bottom: 1.5rem;
+    /* The channel's margins on a phone. */
+    padding: 0 12px 24px;
     pointer-events: none;
+    /* The messages take their narrow layout from this width, as in the
+       channel (MessageItem's container queries). */
+    container-type: inline-size;
   }
   .peek-head {
     display: flex;

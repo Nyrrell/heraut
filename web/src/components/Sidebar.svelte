@@ -477,11 +477,12 @@
   aria-label={t("sidebar.channels")}
   use:swipe={{
     dir: -1,
-    enabled: () => !app.current && !app.route.settings && !!app.lastPath && !drag,
+    enabled: () => !app.current && !app.route.settings && !drag,
     onStart: () => (app.peek = true),
-    onCommit: () => app.navigate(app.lastPath),
+    onCommit: () => app.navigate(app.lastPath || HOME_PATH),
     onEnd: () => (app.peek = false),
-    // The last channel comes over the list, as the list does over a channel.
+    // The last channel (or the home page) comes over the list, as the list
+    // does over a channel.
     reveal: () => document.querySelector<HTMLElement>(".layout > main"),
   }}
 >

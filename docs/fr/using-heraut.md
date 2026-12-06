@@ -45,8 +45,10 @@ L'app Android, elle, n'a pas besoin du fournisseur : l'appairage suffit (voir
 
 ## L'accueil
 
-L'accueil résume ce qui demande de l'attention. Sur ordinateur, c'est ce
-qui s'affiche à l'ouverture, et le logo **Héraut** y ramène ; partout,
+L'accueil résume ce qui demande de l'attention. C'est ce qui s'affiche à
+l'ouverture (sauf si un lien ou une notification ouvre un salon) ; sur
+téléphone, la liste des salons est juste derrière, un cran en arrière.
+Sur ordinateur, le logo **Héraut** y ramène ; partout,
 la ligne **Accueil**, en tête de la liste des salons, y mène (adresse
 `/accueil`) : ses badges comptent les erreurs (urgents compris) en rouge,
 les avertissements en jaune et les salons silencieux en bleu. Il se met à
@@ -228,8 +230,9 @@ adresse, `/c/<salon>/t/<id>`, et un lien vers un ancien message du fil
 Sur téléphone, un glissement du doigt vers la droite, n'importe où sur
 l'écran, remonte d'un niveau : du fil au salon, du salon (ou des réglages)
 à la liste des salons. Vers la gauche depuis la liste, il rouvre le
-dernier salon, ou son fil s'il était ouvert : le salon revient par la
-droite, par-dessus la liste. L'écran suit le doigt :
+dernier salon, ou son fil s'il était ouvert, ou l'accueil si c'était la
+dernière page affichée (ou si rien n'était encore ouvert) : il revient
+par la droite, par-dessus la liste. L'écran suit le doigt :
 relâché avant le tiers de la largeur, sans élan, il revient en place. Les
 blocs de code et tableaux qui défilent de côté gardent leur geste.
 

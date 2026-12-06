@@ -43,9 +43,10 @@ The Android app does not need the provider: pairing is enough (see
 
 ## The home page
 
-The home page sums up what needs attention. On a computer, it is what
-shows when Héraut opens, and the **Héraut** logo leads back to it;
-everywhere, the **Home** row, at the top of the channel list, leads to
+The home page sums up what needs attention. It is what shows when
+Héraut opens (unless a link or a notification opens a channel); on a
+phone, the channel list is beneath it, one step back. On a computer, the
+**Héraut** logo leads back to it; everywhere, the **Home** row, at the top of the channel list, leads to
 it (address `/accueil`): its badges count errors (urgent ones included)
 in red, warnings in yellow and quiet channels in blue. It updates live.
 Its header repeats the summary: errors, warnings and unread messages.
@@ -220,7 +221,8 @@ the right, as it came. The thread has its own address,
 On a phone, swiping right, anywhere on the screen, goes up one level:
 from the thread to the channel, from the channel (or the settings) to the
 channel list. Swiping left from the list reopens the last channel, or its
-thread if it was open: the channel comes back from the right, over the
+thread if it was open, or the home page if that was the last page shown
+(or if nothing was open yet): it comes back from the right, over the
 list. The screen follows the finger: let go before a third of the width,
 without momentum, it springs back. Code blocks and tables that scroll
 sideways keep their gesture.

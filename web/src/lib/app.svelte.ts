@@ -6,9 +6,10 @@ import * as model from "./model";
 import { bridge, inApp } from "./native";
 import * as offline from "./offline";
 import * as push from "./push";
-import { channelPath, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
+import { channelPath, HOME_PATH, parseRoute, settingsPath, type Route, type SettingsTab } from "./router";
 import { EVENT_TYPES, type ChannelState, type HerautEvent, type Message, type MessageAction, type ThreadMode } from "./types";
 import { actionKey } from "./actions";
+import { PHONE } from "./swipe";
 
 export type Phase = "loading" | "login" | "ready" | "error";
 export type Link = "connecting" | "live" | "offline";
@@ -64,6 +65,10 @@ class App {
       if (d?.type === "navigate" && typeof d.url === "string" && d.url.startsWith("/")) this.navigate(d.url);
     });
     void push.registerWorker();
+    // A phone opened on "/" starts on the home page, its recap; back (or
+    // a swipe) still leads to the channel list beneath. A link or a
+    // notification opens its own page.
+    if (location.pathname === "/" && matchMedia(PHONE).matches) this.navigate(HOME_PATH);
     // The app calls it when a notification is tapped while it is open.
     if (inApp) window.herautNavigate = (path) => path.startsWith("/") && this.navigate(path);
     // Keep a copy of the state for offline starts (debounced).
