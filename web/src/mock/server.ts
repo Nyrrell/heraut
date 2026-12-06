@@ -38,6 +38,17 @@ type Listener = (e: StoredEvent) => void;
 
 const DAY = 24 * 3600_000;
 
+// The senders' avatars, as their tokens' default avatar would give them:
+// the icons the demo has (demo-public/demo-icons).
+const AVATARS: Record<string, string> = {
+  "Home Assistant": "sh-home-assistant",
+  Radarr: "sh-radarr",
+  Sonarr: "sh-sonarr",
+  qBittorrent: "sh-qbittorrent",
+  "Uptime Kuma": "sh-uptime-kuma",
+  pve: "si-proxmox",
+};
+
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -120,7 +131,16 @@ export class DemoServer {
   // supersedes the thread's previous message, and a success ending a run
   // of alerts records how long it lasted.
   post(channelId: number, d: Draft, at: number, live = true): Message {
-    const m: Message = { content_format: "markdown", embeds: null, ...d, id: this.#nextId++, channel_id: channelId, created_at: at };
+    const avatar = !d.author_emoji && !d.author_icon && d.author_name ? AVATARS[d.author_name] : undefined;
+    const m: Message = {
+      content_format: "markdown",
+      embeds: null,
+      ...(avatar ? { author_emoji: avatar } : {}),
+      ...d,
+      id: this.#nextId++,
+      channel_id: channelId,
+      created_at: at,
+    };
     if (m.thread_key) {
       const replaced: number[] = [];
       for (const o of this.messages) {

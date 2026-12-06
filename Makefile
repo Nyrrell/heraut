@@ -26,7 +26,7 @@ GO = $(CONTAINER) run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-demo web-check web-test tools-test docs docs-serve icons android-image android-keystore android android-secrets android-debug dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-demo screenshots web-check web-test tools-test docs docs-serve icons android-image android-keystore android android-secrets android-debug dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -70,6 +70,17 @@ web-build: web/node_modules
 # The online demo (src/mock): web/dist-demo, a static site.
 web-demo: web/node_modules
 	$(NPM) run build:demo
+
+# The documentation's screenshots (docs/*/screenshots), from the demo, in
+# a headless Chromium (web/scripts/screenshots.mjs). The image's version
+# follows playwright in web/package.json.
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.2-noble
+# The version shown: the last tag.
+screenshots: web/node_modules
+	VITE_DEMO_VERSION=$(shell git describe --tags --abbrev=0) $(CONTAINER) run --rm -v $(CURDIR)/web:/web:Z -v heraut-npmcache:/root/.npm \
+		-w /web -e VITE_DEMO_VERSION $(NODE_IMAGE) npm run build:demo
+	$(CONTAINER) run --rm --ipc=host -v $(CURDIR)/web:/web:Z -v $(CURDIR)/docs:/docs:Z -w /web \
+		$(PLAYWRIGHT_IMAGE) node scripts/screenshots.mjs /web/dist-demo /docs
 
 web-check: web/node_modules
 	$(NPM) run check

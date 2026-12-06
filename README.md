@@ -144,6 +144,7 @@ make check      # gofmt, go vet, Go tests, svelte-check, web and tools tests
 make build      # binary in bin/heraut
 make docs-serve # documentation site on :8000 (make docs: strict build)
 make web-demo   # the online demo in web/dist-demo (web/src/mock)
+make screenshots # the documentation's screenshots, from the demo (docs/*/screenshots)
 ```
 
 - **Docker** works too: `make CONTAINER=docker check`. A rootful Docker

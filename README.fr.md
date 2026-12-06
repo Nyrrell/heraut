@@ -144,6 +144,7 @@ make check      # gofmt, go vet, tests Go, svelte-check, tests web et outils
 make build      # binaire dans bin/heraut
 make docs-serve # site de la doc sur :8000 (make docs : construction stricte)
 make web-demo   # la démo en ligne dans web/dist-demo (web/src/mock)
+make screenshots # les captures de la doc, depuis la démo (docs/*/screenshots)
 ```
 
 - **Docker** marche aussi : `make CONTAINER=docker check`. Un Docker
