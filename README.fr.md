@@ -61,8 +61,10 @@ Discord n'a qu'à changer d'URL.
 
 ## Démarrage rapide
 
-Héraut tourne derrière un reverse proxy qui termine le TLS (Web Push et la
-connexion exigent HTTPS). Chaque release publie l'image
+Héraut sert du HTTP simple et a besoin de HTTPS devant lui (Web Push, le
+cookie de connexion et la PWA l'exigent) : un reverse proxy (Caddy,
+Traefik…), `tailscale serve`, ou un tunnel. `http://localhost` suffit pour
+un essai rapide. Chaque release publie l'image
 `ghcr.io/nyrrell/heraut` :
 
 <details open>

@@ -9,8 +9,10 @@ fichier. L'utilisation de l'application est décrite dans
 
 ## Déploiement
 
-Héraut tourne derrière un reverse proxy qui termine le TLS (Web Push et la
-connexion exigent HTTPS). Chaque release publie l'image
+Héraut sert du HTTP simple et a besoin de HTTPS devant lui (Web Push, le
+cookie de connexion et la PWA l'exigent) : un reverse proxy (Caddy,
+Traefik…), `tailscale serve`, ou un tunnel. `http://localhost` suffit pour
+un essai rapide. Chaque release publie l'image
 `ghcr.io/nyrrell/heraut` (`:vX.Y.Z` et `:latest`, linux/amd64). Pour
 l'essayer :
 
@@ -77,7 +79,7 @@ Tout passe par des variables d'environnement :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `HERAUT_PUBLIC_URL` | — | URL publique (obligatoire) |
+| `HERAUT_PUBLIC_URL` | — | URL publique (obligatoire), en `https://` ; `http://` seulement pour `localhost` |
 | `HERAUT_LISTEN` | `:8080` | Adresse d'écoute |
 | `HERAUT_DATA_DIR` | `/data` | Dossier des données |
 | `HERAUT_TRUSTED_PROXIES` | — | Réseaux dont on accepte `X-Forwarded-For` : **obligatoire derrière un reverse proxy** (son adresse ou son réseau), sinon tous les clients partagent une seule limite de tentatives de connexion, que n'importe qui peut épuiser |

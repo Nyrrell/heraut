@@ -8,8 +8,10 @@ Using the application is described in [Using Héraut](using-heraut.md).
 
 ## Deployment
 
-Héraut runs behind a reverse proxy that terminates TLS (Web Push and the
-login need HTTPS). Each release publishes the image
+Héraut serves plain HTTP and needs HTTPS in front of it (Web Push, the
+login cookie and the PWA require it): a reverse proxy (Caddy, Traefik…),
+`tailscale serve`, or a tunnel. Plain `http://localhost` works for a quick
+try. Each release publishes the image
 `ghcr.io/nyrrell/heraut` (`:vX.Y.Z` and `:latest`, linux/amd64). To try
 it:
 
@@ -74,7 +76,7 @@ Everything goes through environment variables:
 
 | Variable | Default | Role |
 |---|---|---|
-| `HERAUT_PUBLIC_URL` | — | Public URL (required) |
+| `HERAUT_PUBLIC_URL` | — | Public URL (required), in `https://`; `http://` only for `localhost` |
 | `HERAUT_LISTEN` | `:8080` | Listen address |
 | `HERAUT_DATA_DIR` | `/data` | Data folder |
 | `HERAUT_TRUSTED_PROXIES` | — | Networks whose `X-Forwarded-For` is trusted: **required behind a reverse proxy** (its address or network), or every client shares one limit of login attempts that anyone can use up |

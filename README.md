@@ -61,8 +61,10 @@ Discord only has to change its URL.
 
 ## Quick start
 
-Héraut runs behind a reverse proxy that terminates TLS (Web Push and the
-login need HTTPS). Each release publishes the image
+Héraut serves plain HTTP and needs HTTPS in front of it (Web Push, the
+login cookie and the PWA require it): a reverse proxy (Caddy, Traefik…),
+`tailscale serve`, or a tunnel. Plain `http://localhost` works for a quick
+try. Each release publishes the image
 `ghcr.io/nyrrell/heraut`:
 
 <details open>
