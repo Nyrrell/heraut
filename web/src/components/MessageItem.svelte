@@ -10,8 +10,9 @@
   import Embed from "./Embed.svelte";
   import MessageActions from "./MessageActions.svelte";
   import Icon from "./Icon.svelte";
-  import ContextMenu from "./ContextMenu.svelte";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import { channelById, threadMode } from "../lib/model";
+  import { messageSource } from "../lib/source";
   import { threadModeInfo, threadModeItems } from "../lib/threadmode";
   import type { Snippet } from "svelte";
 
@@ -80,7 +81,7 @@
   const LONG_PRESS = 500; // ms
   const sheetChannel = $derived(channelById(app.state, m.channel_id));
   let sheet = $state(false);
-  let copied = $state(false);
+  let copied = $state<"text" | "json" | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let origin = { x: 0, y: 0 };
   // The click that ends a long press must not follow a link.
@@ -89,7 +90,7 @@
   function openSheet() {
     cancel();
     confirming = false;
-    copied = false;
+    copied = null;
     sheet = true;
     swallow = true;
   }
@@ -124,18 +125,41 @@
     e.preventDefault();
     e.stopPropagation();
   }
-  async function copy() {
-    const text = [m.title, m.content, ...(m.embeds ?? []).flatMap((e) => [e.title, e.description])]
-      .filter(Boolean)
-      .join("\n");
+  const plainText = () =>
+    [m.title, m.content, ...(m.embeds ?? []).flatMap((e) => [e.title, e.description])].filter(Boolean).join("\n");
+  const jsonText = () => messageSource(m, channelById(app.state, m.channel_id)?.slug);
+  // From the sheet: says so on its button, then closes it.
+  async function copy(what: "text" | "json") {
     try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
+      await navigator.clipboard.writeText(what === "text" ? plainText() : jsonText());
+      copied = what;
       setTimeout(closeSheet, 600);
     } catch {
-      copied = false;
+      copied = null;
     }
   }
+
+  // More actions (computer): a menu under "⋯", whose icon turns to a check
+  // for a moment once something is copied.
+  let moreMenu = $state<{ x: number; y: number } | null>(null);
+  let moreCopied = $state(false);
+  function openMoreMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    moreMenu = { x: r.left, y: r.bottom + 4 };
+  }
+  async function copyFromMenu(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    moreCopied = true;
+    setTimeout(() => (moreCopied = false), 1500);
+  }
+  const moreItems = $derived<MenuItem[]>([
+    { label: t("message.copyText"), icon: "copy", action: (): void => void copyFromMenu(plainText()) },
+    { label: t("message.copyJson"), icon: "braces", action: (): void => void copyFromMenu(jsonText()) },
+  ]);
 </script>
 
 <!-- The sender: its avatar (image, icon, emoji or initial on a colour
@@ -271,6 +295,18 @@
           </button>
         {/if}
       {/if}
+      {#if !confirming}
+        <button
+          class="act"
+          class:copied={moreCopied}
+          onclick={openMoreMenu}
+          title={moreCopied ? t("common.copied") : t("message.more")}
+          aria-label={moreCopied ? t("common.copied") : t("message.more")}
+          aria-haspopup="menu"
+        >
+          <Icon name={moreCopied ? "check" : "more"} size={16} />
+        </button>
+      {/if}
     </div>
   {/if}
 </article>
@@ -318,7 +354,12 @@
         }}><Icon name="unread" />{t("message.markUnread")}</button
       >
     {/if}
-    <button class="sheet-btn" onclick={copy}><Icon name="copy" />{copied ? t("common.copied") : t("message.copyText")}</button>
+    <button class="sheet-btn" onclick={() => copy("text")}
+      ><Icon name="copy" />{copied === "text" ? t("common.copied") : t("message.copyText")}</button
+    >
+    <button class="sheet-btn" onclick={() => copy("json")}
+      ><Icon name="braces" />{copied === "json" ? t("common.copied") : t("message.copyJson")}</button
+    >
     {#if clickUrl}
       <a class="sheet-btn" href={clickUrl} target="_blank" rel="noopener noreferrer" onclick={closeSheet}>
         <Icon name="external" />{t("message.openLink")}
@@ -344,6 +385,10 @@
     items={threadModeItems(tmode, setMode)}
     close={() => (modeMenu = null)}
   />
+{/if}
+
+{#if moreMenu}
+  <ContextMenu {...moreMenu} items={moreItems} close={() => (moreMenu = null)} />
 {/if}
 
 <svelte:window onkeydown={(e) => sheet && e.key === "Escape" && closeSheet()} />
@@ -707,6 +752,9 @@
   }
   .act.on {
     color: var(--text-strong);
+  }
+  .act.copied {
+    color: var(--ok);
   }
   .act.danger:hover {
     color: var(--danger);

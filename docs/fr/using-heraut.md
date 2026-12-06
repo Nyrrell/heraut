@@ -175,7 +175,11 @@ Actions sur un message, au survol sur ordinateur ou par un appui long sur
 téléphone :
 
 - **ouvrir le lien** du message, s'il en a un (`click_url`) ;
-- **copier le texte** ;
+- **copier le texte**, ou **copier le JSON** : le message au format
+  d'envoi de l'API, à renvoyer tel quel pour tester ou rejouer une
+  alerte (voir [Envoyer des messages](sending-messages.md)). D'un bouton
+  `http`, le serveur ne donne que l'hôte : son adresse est à compléter
+  (`https://ha.lan/…`). Sur ordinateur, ces deux copies sont sous **⋯** ;
 - **notifications du fil**, sur un message qui appartient à un fil :
   Défaut, Silencieux ou Muet, pour tous les appareils (voir
   [Le mode d'un fil](#le-mode-dun-fil)) ;

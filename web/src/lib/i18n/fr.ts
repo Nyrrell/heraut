@@ -234,6 +234,8 @@ export const fr: Record<Key, Message> = {
   "message.open": "Ouvrir {url}",
   "message.openLink": "Ouvrir le lien",
   "message.copyText": "Copier le texte",
+  "message.copyJson": "Copier le JSON",
+  "message.more": "Plus d'actions",
   "message.deleteAsk": "Supprimer ?",
   "message.delete": "Supprimer ce message",
   "message.confirmDelete": "Confirmer la suppression",

@@ -167,7 +167,11 @@ Actions on a message, on hover on a computer or by a long press on a
 phone:
 
 - **open the link** of the message, if it has one (`click_url`);
-- **copy the text**;
+- **copy the text**, or **copy the JSON**: the message in the API's
+  sending format, to send again as is to test or replay an alert (see
+  [Sending messages](sending-messages.md)). Of an `http` button, the
+  server gives only the host: its address is to fill in
+  (`https://ha.lan/…`). On a computer, both copies are under **⋯**;
 - **thread notifications**, on a message that belongs to a thread:
   Default, Silent or Muted, for all devices (see
   [A thread's mode](#a-threads-mode));

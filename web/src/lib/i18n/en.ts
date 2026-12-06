@@ -247,6 +247,8 @@ export const en = {
   "message.open": "Open {url}",
   "message.openLink": "Open the link",
   "message.copyText": "Copy the text",
+  "message.copyJson": "Copy the JSON",
+  "message.more": "More actions",
   "message.deleteAsk": "Delete?",
   "message.delete": "Delete this message",
   "message.confirmDelete": "Confirm deletion",
