@@ -33,9 +33,7 @@ Settings of a token:
   without adding anything to the URL.
 
 A token can be **regenerated** (new secret, the old one is refused at
-once) or **revoked** at any time, from Settings → Tokens. An old token
-imported from Gotify (marked "refused") no longer works: regenerate it,
-it becomes a Héraut token, in the same channel.
+once) or **revoked** at any time, from Settings → Tokens.
 
 ## The API
 
@@ -495,10 +493,3 @@ Examples, to check on a first message of your tool:
 | Uptime Kuma (Discord webhook) | `?thread_from=field:Service%20Name` |
 | Beszel (Discord webhook) | `?thread_from=title&tone=auto` ("… above threshold" then "… below threshold") |
 | Beszel (shoutrrr generic, native API) | `thread_from: title` and `tone: auto` in the body; with shoutrrr, `$thread_from=title&$tone=auto` in the URL |
-
-## Gotify format (removed)
-
-The Gotify format (`POST /message`), used for the migration, was removed
-in v0.6.0: a script that still uses it gets a `404`. It moves to
-`POST /api/v1/messages` or to `notify`, with its token regenerated as a
-Héraut token.

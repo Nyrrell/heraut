@@ -20,13 +20,12 @@ heraut.example.org {
 	log {
 		output stdout
 		format filter {
-			# Old Gotify scripts may still pass ?token=... (refused, but
-			# logged): hide it, and their own header.
+			# A script may put its token in the URL (?token=..., refused,
+			# but logged): hide it. Caddy already redacts Authorization
+			# and Cookie.
 			request>uri query {
 				replace token REDACTED
 			}
-			# Caddy already redacts Authorization and Cookie.
-			request>headers>X-Gotify-Key delete
 		}
 	}
 }

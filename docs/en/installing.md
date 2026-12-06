@@ -198,13 +198,3 @@ podman exec -i heraut /heraut admin apply - < heraut.yaml
 - `apply` is first tried on a copy of the database: a file with an error
   changes nothing. `--dry-run` shows the changes without making them. Run
   again without changes, it does nothing.
-
-## Former Gotify compatibility
-
-It was used for the migration and was removed in v0.6.0: no more import,
-no more sending in the Gotify format (`POST /message`), no more Gotify
-Android app. Imported messages stay. A Gotify-kind token still present
-is refused: at startup, Héraut reports it in its logs, and "Regenerate"
-(Settings, Tokens) makes it a Héraut token, with the same channel and
-settings. The `blob.key` file of the data folder is no longer used and
-can be deleted.

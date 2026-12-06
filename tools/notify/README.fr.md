@@ -17,12 +17,11 @@ install -m 600 /dev/null ~/.config/heraut/notify.conf
 $EDITOR ~/.config/heraut/notify.conf
 ```
 
-Chaque release du dépôt porte `notify` et `notify.py` : un déploiement
-peut les télécharger à la version du serveur, plutôt que d'en garder une
-copie qui prend du retard.
+Chaque release du dépôt porte `notify` et `notify.py` ; ce lien prend
+toujours la dernière :
 
 ```sh
-gh release download v0.3.0 --repo Nyrrell/heraut --pattern notify --dir ~/.local/bin --clobber
+curl -fLo ~/.local/bin/notify https://github.com/Nyrrell/heraut/releases/latest/download/notify
 chmod 755 ~/.local/bin/notify
 ```
 

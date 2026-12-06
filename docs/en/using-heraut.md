@@ -355,7 +355,6 @@ to the channel that received it.
 - **Type**: Héraut for the API and `notify`; **Discord webhook** for the
   third-party tools that can write to a Discord webhook (see
   [Third-party tools](sending-messages.md#third-party-tools-the-discord-webhook)).
-  An old Gotify token is marked "refused": regenerate it.
 - **Default channel** and **allowed channels**: where the token may
   write.
 - **Maximum rate**: messages per minute.
@@ -376,8 +375,7 @@ The secret is shown only once, at creation: copy it right away.
   The old one is refused from the next request; the name, channels, rate
   and messages do not change. For a Discord webhook token, the **Make it
   a Héraut token** box converts it on the way: it then reaches the whole
-  native API, but the webhook's URL no longer works. An old Gotify token
-  always becomes a Héraut token.
+  native API, but the webhook's URL no longer works.
 - **Revoke** cuts the token at once. A revoked token can then be deleted
   from the list.
 
@@ -646,10 +644,6 @@ The **Settings → App** tab, which exists only in the app, shows:
 - **Android settings of the app** (permissions, storage…);
 - **Disconnect this phone**, after a confirmation: it is also revoked on
   the server, and the app goes back to the pairing screen.
-
-An app older than v0.6.1 does not have this tab yet: its **Connection,
-battery and sounds** button opens its old screen. It updates itself,
-after which the tab shows.
 
 ### Updates
 

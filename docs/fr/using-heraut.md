@@ -368,7 +368,6 @@ salon qui l'a reçu.
 - **Type** : Héraut pour l'API et `notify` ; **webhook Discord** pour
   les outils tiers qui savent écrire à un webhook Discord (voir
   [Outils tiers](sending-messages.md#outils-tiers--le-webhook-discord)).
-  Un ancien token Gotify est marqué « refusé » : régénère-le.
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.
 - **Débit maximal** : messages par minute.
 - **Valeurs par défaut des messages** : expéditeur, avatar, priorité et
@@ -389,8 +388,7 @@ Le secret n'est montré qu'une fois, à la création : copie-le tout de suite.
   fuite. L'ancien est refusé dès la requête suivante ; le nom, les salons,
   le débit et les messages ne changent pas. Pour un token webhook Discord,
   la case **En faire un token Héraut** le convertit au passage : il accède
-  alors à toute l'API native, mais l'URL du webhook ne marche plus. Un
-  ancien token Gotify devient toujours un token Héraut.
+  alors à toute l'API native, mais l'URL du webhook ne marche plus.
 - **Révoquer** coupe le token immédiatement. Un token révoqué peut ensuite
   être supprimé de la liste.
 
@@ -665,10 +663,6 @@ L'onglet **Réglages → App**, qui n'existe que dans l'app, montre :
 - **Réglages Android de l'app** (autorisations, stockage…) ;
 - **Déconnecter ce téléphone**, après confirmation : il est aussi révoqué
   sur le serveur, et l'app revient à l'écran d'appairage.
-
-Une app antérieure à la v0.6.1 n'a pas encore cet onglet : son bouton
-**Connexion, batterie et sons** ouvre son ancien écran. Elle se met à jour
-seule, après quoi l'onglet apparaît.
 
 ### Mises à jour
 
