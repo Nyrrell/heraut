@@ -67,22 +67,7 @@ Traefik…), `tailscale serve`, ou un tunnel. `http://localhost` suffit pour
 un essai rapide. Chaque release publie l'image
 `ghcr.io/nyrrell/heraut` :
 
-<details open>
-<summary>Docker</summary>
-
-```sh
-docker run -d --name heraut -p 127.0.0.1:8080:8080 \
-  -v heraut-data:/data \
-  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
-  ghcr.io/nyrrell/heraut:latest
-docker exec heraut /heraut admin login-link   # ouvre une première session
-docker exec heraut /heraut admin channel create sauvegardes --name "Sauvegardes"
-docker exec heraut /heraut admin token create sauvegarde-nas --channel sauvegardes
-```
-
-</details>
-<details>
-<summary>Podman</summary>
+**Podman**
 
 ```sh
 podman run -d --name heraut -p 127.0.0.1:8080:8080 \
@@ -94,7 +79,17 @@ podman exec heraut /heraut admin channel create sauvegardes --name "Sauvegardes"
 podman exec heraut /heraut admin token create sauvegarde-nas --channel sauvegardes
 ```
 
-</details>
+**Docker**
+
+```sh
+docker run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+docker exec heraut /heraut admin login-link   # ouvre une première session
+docker exec heraut /heraut admin channel create sauvegardes --name "Sauvegardes"
+docker exec heraut /heraut admin token create sauvegarde-nas --channel sauvegardes
+```
 
 Puis envoie un message avec le token :
 

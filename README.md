@@ -67,22 +67,7 @@ login cookie and the PWA require it): a reverse proxy (Caddy, Traefik…),
 try. Each release publishes the image
 `ghcr.io/nyrrell/heraut`:
 
-<details open>
-<summary>Docker</summary>
-
-```sh
-docker run -d --name heraut -p 127.0.0.1:8080:8080 \
-  -v heraut-data:/data \
-  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
-  ghcr.io/nyrrell/heraut:latest
-docker exec heraut /heraut admin login-link   # opens a first session
-docker exec heraut /heraut admin channel create backups --name "Backups"
-docker exec heraut /heraut admin token create backup-nas --channel backups
-```
-
-</details>
-<details>
-<summary>Podman</summary>
+**Podman**
 
 ```sh
 podman run -d --name heraut -p 127.0.0.1:8080:8080 \
@@ -94,7 +79,17 @@ podman exec heraut /heraut admin channel create backups --name "Backups"
 podman exec heraut /heraut admin token create backup-nas --channel backups
 ```
 
-</details>
+**Docker**
+
+```sh
+docker run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+docker exec heraut /heraut admin login-link   # opens a first session
+docker exec heraut /heraut admin channel create backups --name "Backups"
+docker exec heraut /heraut admin token create backup-nas --channel backups
+```
 
 Then send a message with the token:
 

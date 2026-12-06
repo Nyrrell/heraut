@@ -15,20 +15,7 @@ try. Each release publishes the image
 `ghcr.io/nyrrell/heraut` (`:vX.Y.Z` and `:latest`, linux/amd64). To try
 it:
 
-<details open>
-<summary>Docker</summary>
-
-```sh
-docker run -d --name heraut -p 127.0.0.1:8080:8080 \
-  -v heraut-data:/data \
-  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
-  ghcr.io/nyrrell/heraut:latest
-docker exec heraut /heraut admin login-link   # opens a first session
-```
-
-</details>
-<details>
-<summary>Podman</summary>
+**Podman**
 
 ```sh
 podman run -d --name heraut -p 127.0.0.1:8080:8080 \
@@ -38,7 +25,15 @@ podman run -d --name heraut -p 127.0.0.1:8080:8080 \
 podman exec heraut /heraut admin login-link   # opens a first session
 ```
 
-</details>
+**Docker**
+
+```sh
+docker run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+docker exec heraut /heraut admin login-link   # opens a first session
+```
 
 To log in from any browser, set a password (`admin password`, typed in
 the terminal) or add an OIDC client; without either, only rescue links

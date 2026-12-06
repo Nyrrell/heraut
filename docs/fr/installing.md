@@ -16,20 +16,7 @@ un essai rapide. Chaque release publie l'image
 `ghcr.io/nyrrell/heraut` (`:vX.Y.Z` et `:latest`, linux/amd64). Pour
 l'essayer :
 
-<details open>
-<summary>Docker</summary>
-
-```sh
-docker run -d --name heraut -p 127.0.0.1:8080:8080 \
-  -v heraut-data:/data \
-  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
-  ghcr.io/nyrrell/heraut:latest
-docker exec heraut /heraut admin login-link   # ouvre une première session
-```
-
-</details>
-<details>
-<summary>Podman</summary>
+**Podman**
 
 ```sh
 podman run -d --name heraut -p 127.0.0.1:8080:8080 \
@@ -39,7 +26,15 @@ podman run -d --name heraut -p 127.0.0.1:8080:8080 \
 podman exec heraut /heraut admin login-link   # ouvre une première session
 ```
 
-</details>
+**Docker**
+
+```sh
+docker run -d --name heraut -p 127.0.0.1:8080:8080 \
+  -v heraut-data:/data \
+  -e HERAUT_PUBLIC_URL=https://heraut.example.org \
+  ghcr.io/nyrrell/heraut:latest
+docker exec heraut /heraut admin login-link   # ouvre une première session
+```
 
 Pour te connecter depuis n'importe quel navigateur, définis un mot de
 passe (`admin password`, saisi dans le terminal) ou ajoute un client
