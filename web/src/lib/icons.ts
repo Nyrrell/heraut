@@ -3,6 +3,8 @@
 // icons) and sonarr (dashboard-icons). The server downloads them once and
 // serves its copy (internal/icons); this mirrors its rules.
 
+import { DEMO } from "./demo";
+
 export interface IconRef {
   family: "mdi" | "si" | "sh" | "dashboard";
   name: string;
@@ -36,6 +38,8 @@ export function isMono(r: IconRef): boolean {
 }
 
 export function iconURL(r: IconRef): string {
+  // The online demo has no server: copies of its few icons (demo-public).
+  if (DEMO) return `/demo-icons/${iconKey(r)}.${isMono(r) ? "svg" : "png"}`;
   return "/api/v1/icons/" + encodeURIComponent(iconKey(r));
 }
 

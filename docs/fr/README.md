@@ -3,7 +3,9 @@
 *[English](../en/README.md) · Français*
 
 Héraut reçoit les messages de tes scripts et services, les range dans des
-salons et te notifie sur tes appareils.
+salons et te notifie sur tes appareils. Pour le voir avant de
+l'installer, ouvre la [démo en ligne](https://heraut-demo.pages.dev) : des données fictives, dans
+le navigateur.
 
 | Page | Contenu |
 |---|---|

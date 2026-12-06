@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build -c vite.sw.config.ts && node scripts/check-sw.mjs && node -e \"require('fs').writeFileSync('dist/.gitkeep', '')\"",
+    "build:demo": "vite build --mode demo && node -e \"require('fs').cpSync('demo-public', 'dist-demo', {recursive: true})\"",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run"
   },

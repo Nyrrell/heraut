@@ -3,6 +3,7 @@
 
 import { t } from "./i18n.svelte";
 import { api } from "./api";
+import { DEMO } from "./demo";
 import type { PayloadMode, Transport } from "./types";
 
 // This browser's choice, kept across sessions: "on" or "off".
@@ -34,7 +35,8 @@ export function supported(): boolean {
 // registerWorker installs /sw.js. Only in a build: the dev server does not
 // serve it (test push with `make build` and the binary).
 export async function registerWorker(): Promise<void> {
-  if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
+  // Nor in the online demo: no push without a server.
+  if (!("serviceWorker" in navigator) || !import.meta.env.PROD || DEMO) return;
   try {
     await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   } catch {

@@ -1,5 +1,7 @@
 <script lang="ts">
   import ConfirmButton from "../components/ConfirmButton.svelte";
+  import DemoUnavailable from "../components/DemoUnavailable.svelte";
+  import { DEMO } from "../lib/demo";
   import ConfirmText from "../components/ConfirmText.svelte";
   // Devices: rename, revoke, and pair heraut's Android app.
   import { onMount } from "svelte";
@@ -249,6 +251,9 @@
 {#if !inApp}
   <section>
     <h2 class="settings-h2">{t("devices.app.title")}</h2>
+    {#if DEMO}
+      <DemoUnavailable glyph="phone" text={t("demo.unavailable.app")} />
+    {:else}
     <div class="pair-card">
       <div class="pair-about">
         <p>{t("devices.app.hint")}</p>
@@ -297,10 +302,16 @@
         {/if}
       </div>
     </div>
+    {/if}
   </section>
 {/if}
 
-{#if hasPassword !== null}
+{#if DEMO}
+  <section>
+    <h2 class="settings-h2">{t("password.title")}</h2>
+    <DemoUnavailable glyph="key" text={t("demo.unavailable.password")} />
+  </section>
+{:else if hasPassword !== null}
   <section>
     <h2 class="settings-h2">{t("password.title")}</h2>
     {#if hasPassword}

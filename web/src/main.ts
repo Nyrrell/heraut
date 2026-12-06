@@ -16,6 +16,10 @@ initLanguage();
 // /demo (reference rendering) is loaded on demand and needs no session.
 if (location.pathname === "/demo") {
   void import("./demo/Demo.svelte").then((m) => mount(m.default, { target }));
+} else if (import.meta.env.MODE === "demo") {
+  // The online demo: its simulated server first (src/mock). The test is
+  // written out so that other builds leave src/mock out.
+  void import("./mock/install").then((m) => m.start(target, App, import.meta.env.VITE_DEMO_VERSION || "demo"));
 } else {
   mount(App, { target });
 }

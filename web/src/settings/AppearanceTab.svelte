@@ -1,6 +1,7 @@
 <script lang="ts">
   // The look of the interface on this device: applied at once, kept in
   // this browser (lib/appearance.ts).
+  import { DEMO, demoData } from "../lib/demo";
   import {
     apply,
     DEFAULT_APPEARANCE,
@@ -164,6 +165,12 @@
         onchange={(v) => setLanguage(v)}
       />
       <small>{autoHint}</small>
+      {#if DEMO}
+        <small>{t("demo.language.note")}</small>
+        {#if i18n.lang !== demoData.lang}
+          <button class="btn restart" onclick={() => location.reload()}>{t("demo.language.restart")}</button>
+        {/if}
+      {/if}
     </div>
   </div>
   <div class="frow">

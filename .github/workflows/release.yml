@@ -9,11 +9,13 @@
 # and publishes the server's image: ghcr.io/nyrrell/heraut:<tag>, and
 # :latest for a pushed tag (not for a rebuild of an older one), once the
 # image has started and taken a message (smoke test). The release itself
-# waits for the image: a failed smoke test publishes nothing.
+# waits for the image: a failed smoke test publishes nothing. A pushed tag
+# also publishes the online demo to Cloudflare Pages (demo.yml).
 #
 # Repository secrets (make android-secrets prints them):
 #   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64
 #   ANDROID_KEYSTORE_PASSWORD  its password (store and key)
+# and for the demo, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (demo.yml).
 name: release
 
 on:
@@ -87,6 +89,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" "$RUNNER_TEMP/out/heraut.apk" "$RUNNER_TEMP/out/version.json" --clobber
+
+  # The online demo (demo.yml). Only for a pushed tag: rebuilding an
+  # older one does not take the demo back.
+  demo:
+    needs: image
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/demo.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   image:
     runs-on: ubuntu-24.04

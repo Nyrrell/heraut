@@ -2,6 +2,8 @@
   // Push notifications of this browser: subscribe, pause, test, and the
   // payload mode (content in the push, or only a signal).
   import { onMount } from "svelte";
+  import DemoUnavailable from "../components/DemoUnavailable.svelte";
+  import { DEMO } from "../lib/demo";
   import { api } from "../lib/api";
   import { app } from "../lib/app.svelte";
   import * as push from "../lib/push";
@@ -67,7 +69,9 @@
 <section class="push" class:on={!!wp?.enabled}>
   <h2><span class="bell" aria-hidden="true"><Icon name={wp?.enabled ? "bell" : "bellOff"} size={18} /></span>{t("push.title")}</h2>
   <div class="body">
-  {#if !supported}
+  {#if DEMO}
+    <DemoUnavailable glyph="bellOff" text={t("demo.unavailable.push")} />
+  {:else if !supported}
     <p class="hint-text">{t("push.unsupported")}</p>
   {:else if dev}
     <p class="form-warn">

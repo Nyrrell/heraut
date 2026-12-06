@@ -11,6 +11,10 @@ envoient des messages dans des **salons** thématiques ; on les lit dans
 l'application web (PWA) ou dans l'app Android, avec des notifications sur
 chaque appareil. L'interface existe en anglais et en français.
 
+**À essayer** : la [démo en ligne](https://heraut-demo.pages.dev) tourne dans le navigateur, sur
+un homelab fictif dont les notifications arrivent en direct. Rien à
+installer, rien n'est enregistré.
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/fr/screenshots/home-light.png"><img src="docs/fr/screenshots/home-dark.png" alt="Accueil : à traiter, problèmes récents, salons silencieux, non-lus" width="100%"></picture>
 </p>
@@ -139,6 +143,7 @@ make dev-admin ARGS='login-link'
 make check      # gofmt, go vet, tests Go, svelte-check, tests web et outils
 make build      # binaire dans bin/heraut
 make docs-serve # site de la doc sur :8000 (make docs : construction stricte)
+make web-demo   # la démo en ligne dans web/dist-demo (web/src/mock)
 ```
 
 - **Docker** marche aussi : `make CONTAINER=docker check`. Un Docker
@@ -160,7 +165,7 @@ Organisation du code :
 | `internal/store` | SQLite et migrations |
 | `internal/api`, `internal/auth` | API du client, OIDC, sessions |
 | `internal/lang` | Langue des textes écrits par le serveur (`HERAUT_LANGUAGE`, langue du navigateur) |
-| `web/` | Client Svelte 5 + TypeScript (PWA) |
+| `web/` | Client Svelte 5 + TypeScript (PWA) ; `web/src/mock`, le serveur simulé de la démo en ligne |
 | `android/` | App Android |
 | `tools/heraut-notify` | Envoi depuis un script |
 | `docs/`, `mkdocs.yml`, `site-docs/` | Documentation, et son site sur GitHub Pages |
@@ -168,7 +173,8 @@ Organisation du code :
 Les releases sont construites et signées par GitHub Actions à chaque tag
 `v*` ([.github/workflows/release.yml](.github/workflows/release.yml)) :
 l'image, l'APK Android, ainsi que `heraut-notify` et `heraut_notify.py`, pour qu'un
-déploiement récupère l'outil à la version du serveur. Les cibles
+déploiement récupère l'outil à la version du serveur ; la démo en ligne
+part en même temps sur Cloudflare Pages. Les cibles
 `make android-*` servent aux essais en local et à la gestion de la clé de
 signature : voir les commentaires du [Makefile](Makefile).
 

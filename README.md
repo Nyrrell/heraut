@@ -11,6 +11,10 @@ messages to themed **channels**; you read them in the web application
 (PWA) or in the Android app, with notifications on each device. The
 interface is in English and French.
 
+**Try it**: the [online demo](https://heraut-demo.pages.dev) runs in the browser, on a made-up
+homelab with notifications arriving live. Nothing to install, nothing
+kept.
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/screenshots/home-light.png"><img src="docs/en/screenshots/home-dark.png" alt="Home page: to do, recent problems, quiet channels, unread messages" width="100%"></picture>
 </p>
@@ -139,6 +143,7 @@ make dev-admin ARGS='login-link'
 make check      # gofmt, go vet, Go tests, svelte-check, web and tools tests
 make build      # binary in bin/heraut
 make docs-serve # documentation site on :8000 (make docs: strict build)
+make web-demo   # the online demo in web/dist-demo (web/src/mock)
 ```
 
 - **Docker** works too: `make CONTAINER=docker check`. A rootful Docker
@@ -159,7 +164,7 @@ Code layout:
 | `internal/store` | SQLite and migrations |
 | `internal/api`, `internal/auth` | Client API, OIDC, sessions |
 | `internal/lang` | Language of the texts the server writes (`HERAUT_LANGUAGE`, browser's language) |
-| `web/` | Svelte 5 + TypeScript client (PWA) |
+| `web/` | Svelte 5 + TypeScript client (PWA); `web/src/mock`, the online demo's simulated server |
 | `android/` | Android app |
 | `tools/heraut-notify` | Sending from a script |
 | `docs/`, `mkdocs.yml`, `site-docs/` | Documentation, and its site on GitHub Pages |
@@ -167,7 +172,8 @@ Code layout:
 Releases are built and signed by GitHub Actions at each `v*` tag
 ([.github/workflows/release.yml](.github/workflows/release.yml)): the
 image, the Android APK, and `heraut-notify` and `heraut_notify.py`, so a deployment can
-fetch the tool at the server's version. The `make android-*` targets are
+fetch the tool at the server's version; the online demo goes to
+Cloudflare Pages at the same time. The `make android-*` targets are
 for local tries and for managing the signing key: see the comments of the
 [Makefile](Makefile).
 

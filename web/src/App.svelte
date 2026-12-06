@@ -15,6 +15,9 @@
   import MessageItem from "./components/MessageItem.svelte";
   import Home from "./components/Home.svelte";
   import EmptyState from "./components/EmptyState.svelte";
+  import DemoBanner from "./components/DemoBanner.svelte";
+  import DemoInvite from "./components/DemoInvite.svelte";
+  import { DEMO } from "./lib/demo";
   import { swipe } from "./lib/swipe";
   import { channelPath, HOME_PATH, itemPath, NEW_ITEM, parseRoute } from "./lib/router";
   import { channelColor } from "./lib/format";
@@ -173,7 +176,8 @@
     </div>
   </div>
 {:else}
-  <div class="layout" class:in-settings={!!app.route.settings} class:has-channel={!!current || !!app.route.settings || app.route.home} class:peek={app.peek}>
+  {#if DEMO}<DemoBanner />{/if}
+  <div class="layout" class:demo={DEMO} class:in-settings={!!app.route.settings} class:has-channel={!!current || !!app.route.settings || app.route.home} class:peek={app.peek}>
     <!-- On a computer, the settings put their sections in place of the
          channel list; a phone keeps the list, under a swipe back. -->
     {#if app.route.settings}<SettingsNav />{/if}
@@ -242,6 +246,7 @@
   {#if app.searchOpen}
     <Search />
   {/if}
+  {#if DEMO}<DemoInvite />{/if}
   {#if app.updateAvailable}
     <div class="update" role="status">
       <span class="update-icon"><Icon name="download" size={16} /></span>
@@ -354,6 +359,14 @@
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+  }
+  /* The online demo's band takes its height (DemoBanner). */
+  .layout.demo {
+    height: calc(100vh - var(--demo-bar));
+    height: calc(100dvh - var(--demo-bar));
+  }
+  :global(:root) {
+    --demo-bar: 30px;
   }
   .layout > :global(.sidebar),
   .layout > :global(.settings-nav.side) {

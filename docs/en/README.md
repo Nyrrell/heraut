@@ -3,7 +3,8 @@
 *English · [Français](../fr/README.md)*
 
 Héraut receives the messages of your scripts and services, files them in
-channels and notifies you on your devices.
+channels and notifies you on your devices. To see it before installing,
+open the [online demo](https://heraut-demo.pages.dev): made-up data, in the browser.
 
 | Page | Content |
 |---|---|

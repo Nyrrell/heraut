@@ -702,6 +702,23 @@ export const en = {
   "password.wrong": "The current password is wrong.",
   "password.short": "The new password must have 8 characters at least.",
   "password.changed": { one: "Password changed; {count} other browser logged out.", other: "Password changed; {count} other browsers logged out." },
+  "demo.banner": "Demo · fictitious data, nothing is kept",
+  "demo.install": "Install Héraut",
+  "demo.unavailable": "Not available in the demo",
+  "demo.unavailable.push": "In Héraut, this card turns on push notifications for this browser.",
+  "demo.unavailable.app": "In Héraut, this is where you download the Android app and pair it with a code.",
+  "demo.invite": "Enjoying the demo? Install Héraut at home.",
+  "demo.invite.link": "See it on GitHub",
+  "demo.welcome.title": "Online demo",
+  "demo.welcome.text": "A made-up homelab, with notifications arriving live. Nothing is kept: a reload starts over.",
+  "demo.welcome.language": "Language of the demo",
+  "demo.welcome.languageHint": "The interface, the channels and the made-up messages will be in this language.",
+  "demo.welcome.languageAuto": "Automatic follows this browser's language: {language}.",
+  "demo.welcome.open": "Open the demo",
+  "demo.welcome.repo": "Source code and install guide on GitHub",
+  "demo.language.note": "Demo: the messages and channel names already received stay in their language.",
+  "demo.language.restart": "Restart the demo in this language",
+  "demo.unavailable.password": "In Héraut, this is where you change the password used to log in.",
 } satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

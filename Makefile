@@ -26,7 +26,7 @@ GO = $(CONTAINER) run --rm \
 	-e GOMODCACHE=/root/.cache/go-mod \
 	$(GO_IMAGE) go
 
-.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-check web-test tools-test docs docs-serve icons android-image android-keystore android android-secrets android-debug dev dev-admin
+.PHONY: test vet fmt-check check tidy build image clean web-install web-build web-demo web-check web-test tools-test docs docs-serve icons android-image android-keystore android android-secrets android-debug dev dev-admin
 
 test:
 	$(GO) test ./...
@@ -66,6 +66,10 @@ web-install:
 
 web-build: web/node_modules
 	$(NPM) run build
+
+# The online demo (src/mock): web/dist-demo, a static site.
+web-demo: web/node_modules
+	$(NPM) run build:demo
 
 web-check: web/node_modules
 	$(NPM) run check
