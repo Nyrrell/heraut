@@ -6,6 +6,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # v6 moved its caching into a proprietary component (gradle-actions-caching):
+      # stay on v5 unless that changes.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns: ["*"]
