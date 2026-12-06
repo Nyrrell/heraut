@@ -104,11 +104,11 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" \
      https://heraut.example.org/api/v1/messages
 ```
 
-ou avec l'outil [notify](tools/notify/README.fr.md) (bash + curl, ou
+ou avec l'outil [heraut-notify](tools/heraut-notify/README.fr.md) (bash + curl, ou
 Python sans dépendance) :
 
 ```sh
-notify -c sauvegardes -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
+heraut-notify -c sauvegardes -t "Sauvegarde NAS" -d "Terminée en **3 min**" \
        --tone success --field "Taille=12 Go" --field "Durée=3m"
 ```
 
@@ -124,7 +124,7 @@ donne un fichier Docker Compose et un Quadlet Podman.
 | Page | Contenu |
 |---|---|
 | [Installer et administrer](docs/fr/installing.md) | Reverse proxy, Docker Compose, Quadlet Podman, OIDC, variables d'environnement, commandes `heraut admin`, déclarer salons et tokens dans un fichier |
-| [Envoyer des messages](docs/fr/sending-messages.md) | L'API et ses champs, messages liés, boutons, outil `notify`, outils tiers par webhook Discord |
+| [Envoyer des messages](docs/fr/sending-messages.md) | L'API et ses champs, messages liés, boutons, outil `heraut-notify`, outils tiers par webhook Discord |
 | [Formater un message](docs/fr/formatting.md) | Markdown, embeds, couleurs, images, dates, tonalité, expéditeur et avatar |
 | [Venir d'un autre outil](docs/fr/migrating.md) | Depuis ntfy, Gotify, Pushover, Apprise, shoutrrr ou un webhook Discord |
 | [Utiliser Héraut](docs/fr/using-heraut.md) | Accueil, lecture et recherche, salons, tokens, appareils, notifications, PWA et app Android |
@@ -153,11 +153,11 @@ Organisation du code :
 | `internal/lang` | Langue des textes écrits par le serveur (`HERAUT_LANGUAGE`, langue du navigateur) |
 | `web/` | Client Svelte 5 + TypeScript (PWA) |
 | `android/` | App Android |
-| `tools/notify` | Envoi depuis un script |
+| `tools/heraut-notify` | Envoi depuis un script |
 
 Les releases sont construites et signées par GitHub Actions à chaque tag
 `v*` ([.github/workflows/release.yml](.github/workflows/release.yml)) :
-l'image, l'APK Android, ainsi que `notify` et `notify.py`, pour qu'un
+l'image, l'APK Android, ainsi que `heraut-notify` et `heraut_notify.py`, pour qu'un
 déploiement récupère l'outil à la version du serveur. Les cibles
 `make android-*` servent aux essais en local et à la gestion de la clé de
 signature : voir les commentaires du [Makefile](Makefile).

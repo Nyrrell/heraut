@@ -148,9 +148,9 @@ le nouveau message **remplace** les précédents de même clé dans le salon.
   autres continuent d'écrire.
 
 ```sh
-notify --thread disk-nas --tone error -p urgent -t "Disque plein" -m "/srv à 97 %"
+heraut-notify --thread disk-nas --tone error -p urgent -t "Disque plein" -m "/srv à 97 %"
 # plus tard
-notify --thread disk-nas --tone success -t "Disque revenu sous le seuil" -m "/srv à 71 %"
+heraut-notify --thread disk-nas --tone success -t "Disque revenu sous le seuil" -m "/srv à 71 %"
 ```
 
 Contrairement à `dedupe_key`, qui ignore le second message, `thread_key`
@@ -348,13 +348,13 @@ Une erreur `4xx` vient du message : le renvoyer tel quel échouera encore.
 Une erreur `5xx`, un `429` ou un serveur injoignable valent une nouvelle
 tentative un peu plus tard.
 
-## L'outil `notify`
+## L'outil `heraut-notify`
 
-Pour les scripts shell, [tools/notify](../../tools/notify/README.fr.md) évite
-d'écrire du JSON. Deux versions aux mêmes options : `notify` (bash et
-curl) et `notify.py` (Python 3, bibliothèque standard seulement).
+Pour les scripts shell, [tools/heraut-notify](../../tools/heraut-notify/README.fr.md) évite
+d'écrire du JSON. Deux versions aux mêmes options : `heraut-notify` (bash et
+curl) et `heraut_notify.py` (Python 3, bibliothèque standard seulement).
 
-Configuration, dans `~/.config/heraut/notify.conf` (mode `600`
+Configuration, dans `~/.config/heraut/heraut-notify.conf` (mode `600`
 obligatoire) :
 
 ```sh
@@ -365,18 +365,18 @@ HERAUT_TOKEN=nt_xxxxxxxx_...
 Exemples :
 
 ```sh
-notify "Sauvegarde terminée"
+heraut-notify "Sauvegarde terminée"
 
-notify -c backups -p silent --tone success -t "Sauvegarde NAS" \
+heraut-notify -c backups -p silent --tone success -t "Sauvegarde NAS" \
        -d "Terminée en **3 min**" --color green \
        --field "Taille=12 Go:inline" --field "Durée=3 min:inline"
 
-journalctl -u restic --since today | tail -20 | notify -c backups -t "Log restic" -m -
+journalctl -u restic --since today | tail -20 | heraut-notify -c backups -t "Log restic" -m -
 
-notify -c maison -p urgent -t "Portail ouvert" \
+heraut-notify -c maison -p urgent -t "Portail ouvert" \
        --confirm-action "Fermer=http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2"
 
-notify -p urgent --tone error --sender nas --avatar 💾 \
+heraut-notify -p urgent --tone error --sender nas --avatar 💾 \
        -t "Disque plein" -m "/srv à **97 %**" --dedupe-key "disk-full-$(date +%F)"
 ```
 
@@ -406,22 +406,22 @@ Une des options d'embed (`-d`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer`, `--timestamp`) produit un message
 riche, dont le titre est celui de `-t`.
 
-`notify` réessaie 3 fois (après 5, 15 et 40 s) si le serveur est
+`heraut-notify` réessaie 3 fois (après 5, 15 et 40 s) si le serveur est
 injoignable, en erreur `5xx` ou limité. Code de sortie : `0` envoyé, `1`
 non envoyé, `2` erreur d'option ou de configuration.
 
 En Python :
 
 ```python
-import notify
-notify.send(title="Sauvegarde terminée", message="Durée : **3 min**", tone="success")
+import heraut_notify
+heraut_notify.send(title="Sauvegarde terminée", message="Durée : **3 min**", tone="success")
 ```
 
 Les boutons s'écrivent comme dans l'API, ou `"LIBELLÉ=URL"` pour un
 bouton `http` simple :
 
 ```python
-notify.send(title="Portail ouvert", priority="urgent", actions=[
+heraut_notify.send(title="Portail ouvert", priority="urgent", actions=[
     {"label": "Fermer", "url": "http://homeassistant.lan:8123/api/webhook/heraut-portail-8f3k2", "confirm": True},
     "Allumer l'éclairage=http://homeassistant.lan:8123/api/webhook/heraut-eclairage-2m9q7",
     {"label": "Caméra", "type": "view", "url": "https://homeassistant.example.org/dashboard-cameras"},

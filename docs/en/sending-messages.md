@@ -145,9 +145,9 @@ message **replaces** the earlier ones with the same key in the channel.
   writing.
 
 ```sh
-notify --thread disk-nas --tone error -p urgent -t "Disk full" -m "/srv at 97%"
+heraut-notify --thread disk-nas --tone error -p urgent -t "Disk full" -m "/srv at 97%"
 # later
-notify --thread disk-nas --tone success -t "Disk back below the threshold" -m "/srv at 71%"
+heraut-notify --thread disk-nas --tone success -t "Disk back below the threshold" -m "/srv at 71%"
 ```
 
 Unlike `dedupe_key`, which ignores the second message, `thread_key` keeps
@@ -342,13 +342,13 @@ A `4xx` error comes from the message: sending it again as is will fail
 again. A `5xx` error, a `429` or an unreachable server are worth another
 try a bit later.
 
-## The `notify` tool
+## The `heraut-notify` tool
 
-For shell scripts, [tools/notify](../../tools/notify/README.md) saves
-writing JSON. Two versions with the same options: `notify` (bash and
-curl) and `notify.py` (Python 3, standard library only).
+For shell scripts, [tools/heraut-notify](../../tools/heraut-notify/README.md) saves
+writing JSON. Two versions with the same options: `heraut-notify` (bash and
+curl) and `heraut_notify.py` (Python 3, standard library only).
 
-Configuration, in `~/.config/heraut/notify.conf` (mode `600` required):
+Configuration, in `~/.config/heraut/heraut-notify.conf` (mode `600` required):
 
 ```sh
 HERAUT_URL=https://heraut.example.org
@@ -358,18 +358,18 @@ HERAUT_TOKEN=nt_xxxxxxxx_...
 Examples:
 
 ```sh
-notify "Backup done"
+heraut-notify "Backup done"
 
-notify -c backups -p silent --tone success -t "NAS backup" \
+heraut-notify -c backups -p silent --tone success -t "NAS backup" \
        -d "Done in **3 min**" --color green \
        --field "Size=12 GB:inline" --field "Duration=3 min:inline"
 
-journalctl -u restic --since today | tail -20 | notify -c backups -t "restic log" -m -
+journalctl -u restic --since today | tail -20 | heraut-notify -c backups -t "restic log" -m -
 
-notify -c home -p urgent -t "Gate open" \
+heraut-notify -c home -p urgent -t "Gate open" \
        --confirm-action "Close=http://homeassistant.lan:8123/api/webhook/heraut-gate-8f3k2"
 
-notify -p urgent --tone error --sender nas --avatar 💾 \
+heraut-notify -p urgent --tone error --sender nas --avatar 💾 \
        -t "Disk full" -m "/srv at **97%**" --dedupe-key "disk-full-$(date +%F)"
 ```
 
@@ -399,22 +399,22 @@ Any of the embed options (`-d`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer`, `--timestamp`) makes a rich
 message, whose title is that of `-t`.
 
-`notify` retries 3 times (after 5, 15 and 40 s) if the server is
+`heraut-notify` retries 3 times (after 5, 15 and 40 s) if the server is
 unreachable, answers a `5xx` error or is rate limited. Exit code: `0`
 sent, `1` not sent, `2` option or configuration error.
 
 In Python:
 
 ```python
-import notify
-notify.send(title="Backup done", message="Duration: **3 min**", tone="success")
+import heraut_notify
+heraut_notify.send(title="Backup done", message="Duration: **3 min**", tone="success")
 ```
 
 Buttons are written as in the API, or `"LABEL=URL"` for a simple `http`
 button:
 
 ```python
-notify.send(title="Gate open", priority="urgent", actions=[
+heraut_notify.send(title="Gate open", priority="urgent", actions=[
     {"label": "Close", "url": "http://homeassistant.lan:8123/api/webhook/heraut-gate-8f3k2", "confirm": True},
     "Turn the lights on=http://homeassistant.lan:8123/api/webhook/heraut-lights-2m9q7",
     {"label": "Camera", "type": "view", "url": "https://homeassistant.example.org/dashboard-cameras"},

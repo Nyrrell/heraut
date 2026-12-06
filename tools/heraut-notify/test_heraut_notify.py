@@ -1,6 +1,6 @@
-"""Tests of notify (bash) and notify.py against a fake heraut server.
+"""Tests of heraut-notify (bash) and heraut_notify.py against a fake heraut server.
 
-    python3 -m unittest discover -s tools/notify
+    python3 -m unittest discover -s tools/heraut-notify
 """
 
 import json
@@ -15,8 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = {
-    "bash": ["bash", os.path.join(HERE, "notify")],
-    "python": [sys.executable, os.path.join(HERE, "notify.py")],
+    "bash": ["bash", os.path.join(HERE, "heraut-notify")],
+    "python": [sys.executable, os.path.join(HERE, "heraut_notify.py")],
 }
 TOKEN = "nt_abcdefgh_secret"
 
@@ -212,9 +212,9 @@ class NotifyTest(unittest.TestCase):
 
     def test_python_buttons(self):
         sys.path.insert(0, HERE)
-        import notify
+        import heraut_notify
 
-        body = notify.build(title="Portail", actions=[
+        body = heraut_notify.build(title="Portail", actions=[
             {"label": "Fermer", "url": "http://ha.lan:8123/api/webhook/x", "confirm": True},
             "Allumer=http://ha.lan:8123/y",
             ("view", "Caméra=https://cam.lan/"),
@@ -224,8 +224,8 @@ class NotifyTest(unittest.TestCase):
             {"label": "Allumer", "url": "http://ha.lan:8123/y"},
             {"label": "Caméra", "url": "https://cam.lan/", "type": "view"},
         ])
-        with self.assertRaises(notify.UsageError):
-            notify.build(title="x", actions=[{"label": "Sans URL"}])
+        with self.assertRaises(heraut_notify.UsageError):
+            heraut_notify.build(title="x", actions=[{"label": "Sans URL"}])
 
     def test_usage_errors(self):
         cases = [
@@ -250,7 +250,7 @@ class NotifyTest(unittest.TestCase):
                 self.assertEqual(self.server.requests, [])
 
     def test_config_file(self):
-        conf = os.path.join(self.home.name, ".config", "heraut", "notify.conf")
+        conf = os.path.join(self.home.name, ".config", "heraut", "heraut-notify.conf")
         os.makedirs(os.path.dirname(conf))
         with open(conf, "w") as f:
             f.write(f'# heraut\nHERAUT_URL="{self.server.url}"\nHERAUT_TOKEN = {TOKEN}\n')

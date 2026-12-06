@@ -84,7 +84,7 @@ Avec `1795267800` (21 novembre 2026, 14 h 30 à Paris) :
 | `R` | il y a 3 heures, dans 2 jours… |
 
 ```sh
-notify -t "Certificat" -m "Expire <t:$(date -d '+30 days' +%s):R>"
+heraut-notify -t "Certificat" -m "Expire <t:$(date -d '+30 days' +%s):R>"
 ```
 
 ## Embeds
@@ -133,7 +133,7 @@ pour Discord l'est pour Héraut.
   [Images](sending-messages.md#images).
 - Les champs inconnus de Discord (`video`, `provider`…) sont ignorés.
 
-Avec `notify`, les options `-d`, `--color`, `--field`, `--image`,
+Avec `heraut-notify`, les options `-d`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer` et `--timestamp` construisent un
 embed sans écrire de JSON.
 

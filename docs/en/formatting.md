@@ -85,7 +85,7 @@ English with a 24-hour clock:
 | `R` | 3 hours ago, in 2 days… |
 
 ```sh
-notify -t "Certificate" -m "Expires <t:$(date -d '+30 days' +%s):R>"
+heraut-notify -t "Certificate" -m "Expires <t:$(date -d '+30 days' +%s):R>"
 ```
 
 ## Embeds
@@ -134,7 +134,7 @@ Héraut.
   [Images](sending-messages.md#images).
 - Discord fields Héraut does not know (`video`, `provider`…) are ignored.
 
-With `notify`, the options `-d`, `--color`, `--field`, `--image`,
+With `heraut-notify`, the options `-d`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer` and `--timestamp` build an embed
 without writing JSON.
 

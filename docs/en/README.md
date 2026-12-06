@@ -8,7 +8,7 @@ channels and notifies you on your devices.
 | Page | Content |
 |---|---|
 | [Installing and administering](installing.md) | Deployment, upgrading, environment variables, `heraut admin` commands, declaring channels and tokens in a file |
-| [Sending messages](sending-messages.md) | Tokens, the `POST /api/v1/messages` API, every field, linked messages, buttons (Home Assistant example), answers and errors, the `notify` tool, third-party tools through the Discord webhook |
+| [Sending messages](sending-messages.md) | Tokens, the `POST /api/v1/messages` API, every field, linked messages, buttons (Home Assistant example), answers and errors, the `heraut-notify` tool, third-party tools through the Discord webhook |
 | [Formatting a message](formatting.md) | Markdown, embeds, colours, images, dates, tone, sender and avatar |
 | [Coming from another tool](migrating.md) | ntfy, Gotify, Pushover, Apprise, shoutrrr and Discord webhook calls, and their Héraut equivalent |
 | [Using Héraut](using-heraut.md) | The home page (quiet channels, problems, unread), reading and searching messages, channels and categories, tokens, message preview, devices, appearance, notifications, PWA and Android app |

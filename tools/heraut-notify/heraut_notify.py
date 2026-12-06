@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""notify.py: send a message to heraut from Python. Standard library only.
+"""heraut_notify.py: send a message to heraut from Python. Standard library only.
 
-    notify.py --channel alerts --priority urgent --title "Disque plein" \\
+    heraut_notify.py --channel alerts --priority urgent --title "Disque plein" \\
               --description "/srv à 97 %" --field "Hôte=nas:inline"
 
 Configuration: HERAUT_URL and HERAUT_TOKEN (a native token, nt_...), or the
-same KEY=VALUE lines in ~/.config/heraut/notify.conf (mode 0600; a file
+same KEY=VALUE lines in ~/.config/heraut/heraut-notify.conf (mode 0600; a file
 readable by others is refused). The environment wins over the file.
 
-Same options and exit status as the bash version (tools/notify/notify).
-It can also be imported: notify.send(title=..., message=...).
+Same options and exit status as the bash version (tools/heraut-notify/heraut-notify).
+It can also be imported: heraut_notify.send(title=..., message=...).
 """
 
 import argparse
@@ -53,7 +53,7 @@ def config_path():
     if os.environ.get("HERAUT_NOTIFY_CONF"):
         return os.environ["HERAUT_NOTIFY_CONF"]
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-    return os.path.join(base, "heraut", "notify.conf")
+    return os.path.join(base, "heraut", "heraut-notify.conf")
 
 
 def load_config():
@@ -263,7 +263,7 @@ def retry_delays():
 
 def main(argv=None):
     p = argparse.ArgumentParser(
-        prog="notify.py",
+        prog="heraut_notify.py",
         description="Send a message to heraut.",
         epilog="Any of --description, --color, --field, --image, --thumbnail, --author, --footer or "
         "--timestamp makes a rich message (embed) whose title is --title. Exit status: 0 sent, "
@@ -325,12 +325,12 @@ def main(argv=None):
         )
         base, token = load_config()
     except UsageError as e:
-        print(f"notify: {e}", file=sys.stderr)
+        print(f"heraut-notify: {e}", file=sys.stderr)
         return 2
     try:
         resp = post(base, token, body, retry_delays())
     except SendError as e:
-        print(f"notify: {e}", file=sys.stderr)
+        print(f"heraut-notify: {e}", file=sys.stderr)
         return 1
     if not args.quiet:
         print(f"sent (id {resp.get('id', '?')})")

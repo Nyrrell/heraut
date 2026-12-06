@@ -1,32 +1,32 @@
-# notify
+# heraut-notify
 
 *English · [Français](README.fr.md)*
 
 Send a message to Héraut from a script. Two versions, same options:
 
-- `notify`: bash and curl;
-- `notify.py`: Python 3, standard library only (also importable:
-  `notify.send(title=..., message=...)`).
+- `heraut-notify`: bash and curl;
+- `heraut_notify.py`: Python 3, standard library only (also importable:
+  `heraut_notify.send(title=..., message=...)`).
 
 ## Installation
 
 ```sh
-install -m 755 tools/notify/notify ~/.local/bin/notify
+install -m 755 tools/heraut-notify/heraut-notify ~/.local/bin/heraut-notify
 mkdir -p ~/.config/heraut
-install -m 600 /dev/null ~/.config/heraut/notify.conf
-$EDITOR ~/.config/heraut/notify.conf
+install -m 600 /dev/null ~/.config/heraut/heraut-notify.conf
+$EDITOR ~/.config/heraut/heraut-notify.conf
 ```
 
-Each release of the repository carries `notify` and `notify.py`; this
+Each release of the repository carries `heraut-notify` and `heraut_notify.py`; this
 link always takes the latest:
 
 ```sh
-curl -fLo ~/.local/bin/notify https://github.com/Nyrrell/heraut/releases/latest/download/notify
-chmod 755 ~/.local/bin/notify
+curl -fLo ~/.local/bin/heraut-notify https://github.com/Nyrrell/heraut/releases/latest/download/heraut-notify
+chmod 755 ~/.local/bin/heraut-notify
 ```
 
 ```sh
-# ~/.config/heraut/notify.conf (mode 600 required)
+# ~/.config/heraut/heraut-notify.conf (mode 600 required)
 HERAUT_URL=https://heraut.example.org
 HERAUT_TOKEN=nt_xxxxxxxx_...   # heraut admin token create <name> --channel <channel>
 ```
@@ -37,11 +37,11 @@ over the file. The token never appears on curl's command line.
 ## Examples
 
 ```sh
-notify "Backup done"
-notify -c backups -p silent -t "NAS backup" -d "Done in **3 min**" \
+heraut-notify "Backup done"
+heraut-notify -c backups -p silent -t "NAS backup" -d "Done in **3 min**" \
        --color green --field "Size=12 GB" --field "Duration=3m" --url https://nas.lan
-journalctl -u restic --since today | tail -20 | notify -c backups -t "restic log" -m -
-notify.py --channel alerts --priority urgent --title "Disk full" \
+journalctl -u restic --since today | tail -20 | heraut-notify -c backups -t "restic log" -m -
+heraut_notify.py --channel alerts --priority urgent --title "Disk full" \
           --description "/srv at 97%" --field "Host=nas:inline"
 ```
 
@@ -57,7 +57,7 @@ replaces it along with its notification. `--action "LABEL=URL"` adds a
 button that makes the Héraut server call the URL (POST),
 `--confirm-action` the same with a confirmation, `--link` a button that
 opens a link; three at most (see
-[Buttons](../../docs/en/sending-messages.md#buttons)). `notify --help` lists
+[Buttons](../../docs/en/sending-messages.md#buttons)). `heraut-notify --help` lists
 all the options. Any of `--description`, `--color`, `--field`, `--image`,
 `--thumbnail`, `--author`, `--footer` or `--timestamp` makes a rich
 message (embed).

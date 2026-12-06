@@ -354,7 +354,7 @@ to the channel that received it.
 **Settings → Tokens**. A token lets a script send messages (see
 [Sending messages](sending-messages.md#the-sending-token)).
 
-- **Type**: Héraut for the API and `notify`; **Discord webhook** for the
+- **Type**: Héraut for the API and `heraut-notify`; **Discord webhook** for the
   third-party tools that can write to a Discord webhook (see
   [Third-party tools](sending-messages.md#third-party-tools-the-discord-webhook)).
 - **Default channel** and **allowed channels**: where the token may

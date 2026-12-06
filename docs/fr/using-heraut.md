@@ -367,7 +367,7 @@ salon qui l'a reçu.
 **Réglages → Tokens**. Un token permet à un script d'envoyer des messages
 (voir [Envoyer des messages](sending-messages.md#le-token-denvoi)).
 
-- **Type** : Héraut pour l'API et `notify` ; **webhook Discord** pour
+- **Type** : Héraut pour l'API et `heraut-notify` ; **webhook Discord** pour
   les outils tiers qui savent écrire à un webhook Discord (voir
   [Outils tiers](sending-messages.md#outils-tiers--le-webhook-discord)).
 - **Salon par défaut** et **salons autorisés** : où le token peut écrire.

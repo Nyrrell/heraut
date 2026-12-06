@@ -21,8 +21,8 @@ Before starting:
 - **Alert and recovery**: with a `thread_key`, a recovery folds into its
   alert's thread (see [Linked messages](sending-messages.md#linked-messages)).
 
-For shell scripts, [`notify`](sending-messages.md#the-notify-tool) saves
-writing JSON: each example gives its `notify` line too.
+For shell scripts, [`heraut-notify`](sending-messages.md#the-heraut-notify-tool) saves
+writing JSON: each example gives its `heraut-notify` line too.
 
 ## From ntfy
 
@@ -42,7 +42,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
           "priority": "silent", "tone": "success", "click_url": "https://nas.lan/backups"}' \
      https://heraut.example.org/api/v1/messages
 
-notify -c backups -p silent --tone success --url https://nas.lan/backups -t "NAS backup" "Done in 3 min"
+heraut-notify -c backups -p silent --tone success --url https://nas.lan/backups -t "NAS backup" "Done in 3 min"
 ```
 
 | ntfy | Héraut |
@@ -79,7 +79,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
      -d '{"title": "Disk full", "content": "/srv at **97%**", "priority": "urgent", "tone": "error"}' \
      https://heraut.example.org/api/v1/messages
 
-notify -p urgent --tone error -t "Disk full" "/srv at **97%**"
+heraut-notify -p urgent --tone error -t "Disk full" "/srv at **97%**"
 ```
 
 | Gotify | Héraut |
@@ -115,7 +115,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
           "actions": [{"label": "Camera", "type": "view", "url": "https://ha.example.org/cameras"}]}' \
      https://heraut.example.org/api/v1/messages
 
-notify -p urgent --tone warning --link "Camera=https://ha.example.org/cameras" -t "Gate open" "Open for 20 min"
+heraut-notify -p urgent --tone warning --link "Camera=https://ha.example.org/cameras" -t "Gate open" "Open for 20 min"
 ```
 
 | Pushover | Héraut |
@@ -209,7 +209,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
                       "color": 15105570, "fields": [{"name": "Host", "value": "nas", "inline": true}]}]}' \
      https://heraut.example.org/api/v1/messages
 
-notify --sender Scrutiny --tone warning -t "SMART warning" --color orange \
+heraut-notify --sender Scrutiny --tone warning -t "SMART warning" --color orange \
        -d "**12** reallocated sectors on \`/dev/sdc\`" --field "Host=nas:inline" "Disk 3 needs attention"
 ```
 

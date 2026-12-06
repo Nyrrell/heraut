@@ -124,9 +124,9 @@ icons:
 		rsvg-convert -w $${d#*:} -h $${d#*:} web/icons/badge.svg -o $(ANDROID_RES)/drawable-$${d%:*}/ic_notification.png; \
 	done
 
-# tools/notify against a fake server: needs bash, curl and python3 on the host.
+# tools/heraut-notify against a fake server: needs bash, curl and python3 on the host.
 tools-test:
-	python3 -m unittest discover -s tools/notify
+	python3 -m unittest discover -s tools/heraut-notify
 
 # --- development ---
 

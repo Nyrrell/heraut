@@ -104,11 +104,11 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" \
      https://heraut.example.org/api/v1/messages
 ```
 
-or with the [notify](tools/notify/README.md) tool (bash + curl, or Python
+or with the [heraut-notify](tools/heraut-notify/README.md) tool (bash + curl, or Python
 without dependencies):
 
 ```sh
-notify -c backups -t "NAS backup" -d "Done in **3 min**" \
+heraut-notify -c backups -t "NAS backup" -d "Done in **3 min**" \
        --tone success --field "Size=12 GB" --field "Duration=3m"
 ```
 
@@ -124,7 +124,7 @@ a Docker Compose file and a Podman Quadlet.
 | Page | Content |
 |---|---|
 | [Installing and administering](docs/en/installing.md) | Reverse proxy, Docker Compose, Podman Quadlet, OIDC, environment variables, `heraut admin` commands, declaring channels and tokens in a file |
-| [Sending messages](docs/en/sending-messages.md) | The API and its fields, linked messages, buttons, the `notify` tool, third-party tools through the Discord webhook |
+| [Sending messages](docs/en/sending-messages.md) | The API and its fields, linked messages, buttons, the `heraut-notify` tool, third-party tools through the Discord webhook |
 | [Formatting a message](docs/en/formatting.md) | Markdown, embeds, colours, images, dates, tone, sender and avatar |
 | [Coming from another tool](docs/en/migrating.md) | From ntfy, Gotify, Pushover, Apprise, shoutrrr or a Discord webhook |
 | [Using Héraut](docs/en/using-heraut.md) | Home page, reading and searching, channels, tokens, devices, notifications, PWA and Android app |
@@ -153,11 +153,11 @@ Code layout:
 | `internal/lang` | Language of the texts the server writes (`HERAUT_LANGUAGE`, browser's language) |
 | `web/` | Svelte 5 + TypeScript client (PWA) |
 | `android/` | Android app |
-| `tools/notify` | Sending from a script |
+| `tools/heraut-notify` | Sending from a script |
 
 Releases are built and signed by GitHub Actions at each `v*` tag
 ([.github/workflows/release.yml](.github/workflows/release.yml)): the
-image, the Android APK, and `notify` and `notify.py`, so a deployment can
+image, the Android APK, and `heraut-notify` and `heraut_notify.py`, so a deployment can
 fetch the tool at the server's version. The `make android-*` targets are
 for local tries and for managing the signing key: see the comments of the
 [Makefile](Makefile).

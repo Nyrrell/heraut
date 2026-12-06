@@ -23,8 +23,8 @@ Avant de commencer :
   la normale se range dans le fil de son alerte (voir
   [Messages liés](sending-messages.md#messages-liés)).
 
-Pour les scripts shell, [`notify`](sending-messages.md#loutil-notify)
-évite d'écrire du JSON : chaque exemple donne aussi sa ligne `notify`.
+Pour les scripts shell, [`heraut-notify`](sending-messages.md#loutil-heraut-notify)
+évite d'écrire du JSON : chaque exemple donne aussi sa ligne `heraut-notify`.
 
 ## Depuis ntfy
 
@@ -44,7 +44,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
           "priority": "silent", "tone": "success", "click_url": "https://nas.lan/backups"}' \
      https://heraut.example.org/api/v1/messages
 
-notify -c backups -p silent --tone success --url https://nas.lan/backups -t "Sauvegarde NAS" "Terminée en 3 min"
+heraut-notify -c backups -p silent --tone success --url https://nas.lan/backups -t "Sauvegarde NAS" "Terminée en 3 min"
 ```
 
 | ntfy | Héraut |
@@ -81,7 +81,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
      -d '{"title": "Disque plein", "content": "/srv à **97 %**", "priority": "urgent", "tone": "error"}' \
      https://heraut.example.org/api/v1/messages
 
-notify -p urgent --tone error -t "Disque plein" "/srv à **97 %**"
+heraut-notify -p urgent --tone error -t "Disque plein" "/srv à **97 %**"
 ```
 
 | Gotify | Héraut |
@@ -117,7 +117,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
           "actions": [{"label": "Caméra", "type": "view", "url": "https://ha.example.org/cameras"}]}' \
      https://heraut.example.org/api/v1/messages
 
-notify -p urgent --tone warning --link "Caméra=https://ha.example.org/cameras" -t "Portail ouvert" "Ouvert depuis 20 min"
+heraut-notify -p urgent --tone warning --link "Caméra=https://ha.example.org/cameras" -t "Portail ouvert" "Ouvert depuis 20 min"
 ```
 
 | Pushover | Héraut |
@@ -212,7 +212,7 @@ curl -H "Authorization: Bearer $HERAUT_TOKEN" -H "Content-Type: application/json
                       "color": 15105570, "fields": [{"name": "Hôte", "value": "nas", "inline": true}]}]}' \
      https://heraut.example.org/api/v1/messages
 
-notify --sender Scrutiny --tone warning -t "Alerte SMART" --color orange \
+heraut-notify --sender Scrutiny --tone warning -t "Alerte SMART" --color orange \
        -d "**12** secteurs réalloués sur \`/dev/sdc\`" --field "Hôte=nas:inline" "Le disque 3 demande attention"
 ```
 

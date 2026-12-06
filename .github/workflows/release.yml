@@ -1,6 +1,6 @@
 # For each version tag, writes the tag's message (after its first line) as
 # the release notes, and attaches to the release:
-#   notify, notify.py           the sending tools (tools/notify), so that a
+#   heraut-notify, heraut_notify.py           the sending tools (tools/heraut-notify), so that a
 #                               deployment fetches them at the version it runs
 #   heraut.apk, version.json    the Android app, built and signed. A
 #                               deployment downloads them into
@@ -57,7 +57,7 @@ jobs:
           git tag -l --format='%(contents:body)' "$TAG" > "$RUNNER_TEMP/notes.md"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-          gh release upload "$TAG" tools/notify/notify tools/notify/notify.py --clobber
+          gh release upload "$TAG" tools/heraut-notify/heraut-notify tools/heraut-notify/heraut_notify.py --clobber
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
