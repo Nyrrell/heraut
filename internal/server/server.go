@@ -19,6 +19,7 @@ import (
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/transport/native"
+	"github.com/nyrrell/heraut/internal/update"
 	"github.com/nyrrell/heraut/web"
 )
 
@@ -29,6 +30,7 @@ type options struct {
 	media   *media.Fetcher
 	icons   *icons.Service
 	push    *api.Push
+	updates *update.Checker
 }
 
 // Option changes how New builds the handler.
@@ -56,6 +58,9 @@ func WithPush(p *api.Push) Option { return func(o *options) { o.push = p } }
 
 // WithVersion sets the build version, shown in the client's settings.
 func WithVersion(v string) Option { return func(o *options) { o.version = v } }
+
+// WithUpdates gives the newer release, if one is out, to the clients.
+func WithUpdates(c *update.Checker) Option { return func(o *options) { o.updates = c } }
 
 // New returns the root HTTP handler. It registers the hub as the store's
 // event notifier.
@@ -91,6 +96,7 @@ func New(cfg config.Config, logger *slog.Logger, st *store.Store, opts ...Option
 	clientAPI.SetIcons(ic)
 	clientAPI.SetPush(o.push)
 	clientAPI.SetVersion(o.version)
+	clientAPI.SetUpdates(o.updates)
 	clientAPI.SetActions(actions.NewRunner(cfg.ActionHosts, cfg.Language))
 	clientAPI.Register(mux)
 	nativeApp := native.New(st, authSvc, o.hub, logger, cfg.DataDir)

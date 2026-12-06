@@ -42,6 +42,20 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.MediaMaxSize != 2<<30 {
 		t.Errorf("MediaMaxSize = %d, want 2 GiB", cfg.MediaMaxSize)
 	}
+	if !cfg.UpdateCheck {
+		t.Error("UpdateCheck = false, want on by default")
+	}
+}
+
+func TestUpdateCheck(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"HERAUT_PUBLIC_URL": "https://h.example", "HERAUT_UPDATE_CHECK": "false"}))
+	if err != nil || cfg.UpdateCheck {
+		t.Errorf("false: UpdateCheck = %v, %v", cfg.UpdateCheck, err)
+	}
+	_, err = Load(env(map[string]string{"HERAUT_PUBLIC_URL": "https://h.example", "HERAUT_UPDATE_CHECK": "nope"}))
+	if err == nil || !strings.Contains(err.Error(), "HERAUT_UPDATE_CHECK") {
+		t.Errorf("nope: err = %v", err)
+	}
 }
 
 func TestParseSize(t *testing.T) {

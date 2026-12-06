@@ -31,6 +31,7 @@ import (
 	"github.com/nyrrell/heraut/internal/server"
 	"github.com/nyrrell/heraut/internal/store"
 	"github.com/nyrrell/heraut/internal/transport/webpush"
+	"github.com/nyrrell/heraut/internal/update"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -115,6 +116,11 @@ func serve() int {
 
 	realtime := hub.New()
 	go jobs.RunRetention(ctx, st, fetcher, logger, jobs.RetentionEvery)
+	var updates *update.Checker
+	if cfg.UpdateCheck {
+		updates = update.New(version, logger)
+		go updates.Run(ctx, update.Every)
+	}
 	// New messages wake the worker through the hub, like the streams.
 	wake, unsubscribe := realtime.Subscribe()
 	defer unsubscribe()
@@ -122,7 +128,7 @@ func serve() int {
 
 	srv := &http.Server{
 		Addr: cfg.Listen,
-		Handler: server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version),
+		Handler: server.New(cfg, logger, st, server.WithHub(realtime), server.WithVersion(version), server.WithUpdates(updates),
 			server.WithMedia(fetcher),
 			server.WithPush(&api.Push{Sender: sender, Worker: worker, Presence: presence})),
 		ReadHeaderTimeout: 10 * time.Second,

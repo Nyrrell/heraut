@@ -123,8 +123,12 @@ On the left, the sidebar lists the channels, sorted by category:
 - a bell with a "−" marks a channel with silent notifications on this
   device, a crossed-out bell a muted channel (the same icons as for
   threads);
-- at the top, the server's version next to **Héraut**; **Search** opens
-  the [search](#searching) (also Ctrl+K);
+- at the top, the server's version next to **Héraut**. A click on it
+  opens the documentation, the release notes of this version and the
+  source code. When a newer release is out, a dot marks the version
+  until this menu is opened, which then names it first (see
+  `HERAUT_UPDATE_CHECK` in [Installing](installing.md#configuration));
+- **Search** opens the [search](#searching) (also Ctrl+K);
 - **Mark all as read**, in the menu of the **Home** row (right click, or
   long press on a phone), resets all the counters;
 - at the bottom, the connection state (a green dot when live; its state

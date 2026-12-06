@@ -60,6 +60,10 @@ type Config struct {
 	// (HERAUT_LANGUAGE, en by default). Pages and notifications follow
 	// each browser or phone instead.
 	Language lang.Lang
+	// UpdateCheck: once a day, ask GitHub whether a newer release is out,
+	// shown on the version in the clients (HERAUT_UPDATE_CHECK, on by
+	// default).
+	UpdateCheck bool
 	// OIDC is the login through an OpenID Connect provider. When it is not configured, only
 	// the rescue login link (heraut admin login-link) can open a session.
 	OIDC OIDC
@@ -145,6 +149,15 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, fmt.Errorf("HERAUT_LANGUAGE: %w", err))
 	}
 	cfg.Language = language
+
+	cfg.UpdateCheck = true
+	if raw := getenv("HERAUT_UPDATE_CHECK"); raw != "" {
+		on, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, errors.New("HERAUT_UPDATE_CHECK: expected true or false"))
+		}
+		cfg.UpdateCheck = on || err != nil
+	}
 
 	if raw := getenv("HERAUT_LOG_LEVEL"); raw != "" {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {

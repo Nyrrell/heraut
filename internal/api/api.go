@@ -22,6 +22,7 @@ import (
 	"github.com/nyrrell/heraut/internal/icons"
 	"github.com/nyrrell/heraut/internal/media"
 	"github.com/nyrrell/heraut/internal/store"
+	"github.com/nyrrell/heraut/internal/update"
 )
 
 const (
@@ -44,6 +45,7 @@ type Handler struct {
 	icons     *icons.Service
 	push      *Push
 	version   string // build version, given to the client
+	updates   *update.Checker
 	actions   *actions.Runner
 }
 
@@ -57,6 +59,10 @@ func (h *Handler) SetPingInterval(d time.Duration) { h.pingEvery = d }
 
 // SetVersion sets the build version that the bootstrap gives.
 func (h *Handler) SetVersion(v string) { h.version = v }
+
+// SetUpdates sets where the bootstrap learns of a newer release (nil:
+// never).
+func (h *Handler) SetUpdates(c *update.Checker) { h.updates = c }
 
 // Register adds the client API routes to mux.
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -168,6 +174,8 @@ func (h *Handler) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		// The threads quieted for every device (thread_mode.updated after).
 		"thread_modes": threadModes,
 		"version":      h.version,
+		// A newer release, if one is out ("" otherwise).
+		"latest_version": h.updates.Latest(),
 	})
 }
 

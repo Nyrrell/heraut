@@ -91,6 +91,7 @@ Tout passe par des variables d'environnement :
 | `HERAUT_ACTION_HOSTS` | — | Hôtes que les [boutons des messages](sending-messages.md#boutons) peuvent appeler (`ha.lan:8123,nas.lan`) ; vide : boutons http désactivés |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact donné aux services Web Push |
 | `HERAUT_LANGUAGE` | `en` | Langue des textes que Héraut enregistre lui-même (`en` ou `fr`) : le « Fait : … » d'un bouton, la raison d'un échec, le nom par défaut d'un nouveau navigateur. L'interface, les pages de connexion et les notifications suivent la langue de chaque navigateur ou téléphone |
+| `HERAUT_UPDATE_CHECK` | `true` | Une fois par jour, demander à GitHub si une version plus récente est sortie (une requête à `api.github.com`, rien d'autre n'est envoyé) ; un point sur la version, dans la barre latérale, la signale. Sans accès à Internet, la vérification échoue sans bruit (journal `debug`) et ne change rien. `false` : aucune requête |
 | `HERAUT_LOG_LEVEL` | `info` | Niveau de log |
 
 ## Administration

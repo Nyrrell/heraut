@@ -69,6 +69,12 @@
       "M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49M14.08 14.16a3 3 0 0 1-4.24-4.24M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14M2 2l20 20",
     // Search: magnifying glass.
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
+    // Héraut's pages: the documentation (a book), release notes (a page
+    // of text), the code (brackets), a newer release (an arrow up).
+    book: "M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20",
+    notes: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
+    code: "m16 18 6-6-6-6M8 6l-6 6 6 6",
+    upgrade: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM16 12l-4-4-4 4M12 16V8",
   } as const;
   export type IconName = keyof typeof PATHS;
 

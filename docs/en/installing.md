@@ -88,6 +88,7 @@ Everything goes through environment variables:
 | `HERAUT_ACTION_HOSTS` | — | Hosts the [buttons of messages](sending-messages.md#buttons) may call (`ha.lan:8123,nas.lan`); empty: http buttons turned off |
 | `HERAUT_VAPID_CONTACT` | `mailto:push@heraut.invalid` | Contact given to Web Push services |
 | `HERAUT_LANGUAGE` | `en` | Language of the texts Héraut stores itself (`en` or `fr`): a button's "Done: …", the reason of a failure, the default name of a new browser. The interface, login pages and notifications follow the language of each browser or phone |
+| `HERAUT_UPDATE_CHECK` | `true` | Once a day, ask GitHub whether a newer release is out (one request to `api.github.com`, nothing else sent); shown by a dot on the version, in the sidebar. Without internet access, the check fails quietly (`debug` log) and changes nothing. `false`: no request |
 | `HERAUT_LOG_LEVEL` | `info` | Log level |
 
 ## Administration

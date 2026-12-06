@@ -2,7 +2,8 @@
   import IconGlyph from "./IconGlyph.svelte";
   import { app } from "../lib/app.svelte";
   import { effectiveMode, groups, levelLabel, totalUnread } from "../lib/model";
-  import { t } from "../lib/i18n.svelte";
+  import { i18n, t } from "../lib/i18n.svelte";
+  import { REPO_URL, docsUrl, markReleaseSeen, notesUrl, openExternal, seenRelease } from "../lib/about";
   import { channelColor } from "../lib/format";
   import { channelPath, HOME_PATH, itemPath, NEW_ITEM, SETTINGS_PATH } from "../lib/router";
   import EmptyState from "./EmptyState.svelte";
@@ -297,6 +298,32 @@
   }
 
 
+  // The version: a menu of Héraut's pages, and a newer release if the
+  // server saw one, marked by a dot until the menu is opened once.
+  let seen = $state(seenRelease());
+  const newerUnseen = $derived(!!app.latestVersion && seen !== app.latestVersion);
+  function openAbout(e: MouseEvent): void {
+    const items: MenuItem[] = [];
+    if (app.latestVersion) {
+      const v = app.latestVersion;
+      items.push({ label: t("sidebar.about.newer", { version: v }), icon: "upgrade", action: () => openExternal(notesUrl(v)) });
+      markReleaseSeen(v);
+      seen = v;
+    }
+    items.push(
+      { label: t("sidebar.about.docs"), icon: "book", separator: items.length > 0, action: () => openExternal(docsUrl(i18n.lang)) },
+      { label: t("sidebar.about.notes"), icon: "notes", action: () => openExternal(notesUrl(app.serverVersion)) },
+      { label: t("sidebar.about.code"), icon: "code", action: () => openExternal(REPO_URL) },
+    );
+    const title = t("sidebar.about", { version: app.serverVersion });
+    if (matchMedia("(hover: none)").matches) {
+      menu = { x: 0, y: 0, items, sheet: true, title };
+      return;
+    }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { x: r.left, y: r.bottom + 4, items };
+  }
+
   // A channel's form, a new one (in a category or not): their screen in
   // the settings.
   function editChannel(ch: ChannelState): void {
@@ -463,7 +490,16 @@
         /></svg
       >Héraut</a
     >
-    {#if app.serverVersion}<span class="version" title={t("sidebar.serverVersion")}>{app.serverVersion}</span>{/if}
+    {#if app.serverVersion}
+      <button
+        class="version"
+        class:newer={newerUnseen}
+        onclick={openAbout}
+        title={app.latestVersion ? t("sidebar.about.newerHint", { version: app.latestVersion }) : t("sidebar.serverVersion")}
+        aria-haspopup="menu"
+        ><span class="version-text">{app.serverVersion}</span>{#if newerUnseen}<span class="dot" aria-hidden="true"></span>{/if}</button
+      >
+    {/if}
   </header>
 
   <div class="top-links">
@@ -688,18 +724,38 @@
   .brand:hover {
     text-decoration: none;
   }
+  /* The version opens a menu; a dot marks a newer release not seen yet. */
   .version {
     margin-left: auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    margin-right: -6px;
+    border-radius: 6px;
     font-size: 0.6875rem;
     line-height: 0.875rem;
     color: var(--text-muted);
   }
+  .version:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+  .version-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--info);
+  }
 
-  /* Home and search, then the channels: rows alike. */
   /* Home and search, set apart from the channels by a hairline across the
      sidebar, halfway through the gap between the blocks. */
   .top-links {

@@ -31,6 +31,8 @@ class App {
   // The server's build version, shown in the settings; read with each
   // bootstrap.
   serverVersion = $state("");
+  // A newer release of heraut, if the server saw one (HERAUT_UPDATE_CHECK).
+  latestVersion = $state("");
   // A newer server than the one this page was loaded from (heraut was
   // redeployed): the page offers to reload, for the new interface.
   updateAvailable = $state(false);
@@ -95,6 +97,7 @@ class App {
       const b = await api.bootstrap();
       model.load(this.state, b);
       this.serverVersion = b.version ?? "";
+      this.latestVersion = b.latest_version ?? "";
       this.#loadedVersion ??= this.serverVersion;
       this.cached = false;
       this.phase = "ready";
@@ -278,6 +281,7 @@ class App {
       const b = await api.bootstrap();
       model.refreshChannels(this.state, b);
       this.serverVersion = b.version ?? "";
+      this.latestVersion = b.latest_version ?? "";
       // Its messages were dropped (merge): reload the channel on screen.
       const ch = this.current;
       if (ch) void this.open(ch.id);

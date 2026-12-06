@@ -127,8 +127,12 @@ l'administrateur (`expect_every`, `grace` et `threads`, voir le
 - une cloche avec un « − » signale un salon en notifications silencieuses
   sur cet appareil, une cloche barrée un salon muet (les mêmes icônes que
   pour les fils) ;
-- en haut, la version du serveur à côté de **Héraut** ; **Rechercher**
-  ouvre la [recherche](#rechercher) (aussi Ctrl+K) ;
+- en haut, la version du serveur à côté de **Héraut**. Un clic dessus
+  ouvre la documentation, les notes de cette version et le code source.
+  Quand une version plus récente est sortie, un point marque la version
+  jusqu'à l'ouverture de ce menu, qui la nomme alors en premier (voir
+  `HERAUT_UPDATE_CHECK` dans [Installer](installing.md#configuration)) ;
+- **Rechercher** ouvre la [recherche](#rechercher) (aussi Ctrl+K) ;
 - **Tout marquer comme lu**, dans le menu de la ligne **Accueil** (clic
   droit, ou appui long sur téléphone), remet tous les compteurs à zéro ;
 - en bas, l'état de la connexion (un point vert en temps réel ; l'état à

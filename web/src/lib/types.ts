@@ -208,6 +208,7 @@ export interface Bootstrap {
   channel_settings: Record<string, Mode>;
   thread_modes?: ThreadMode[]; // missing before v0.6.11
   version?: string; // the server's build version (missing before v0.4.1)
+  latest_version?: string; // a newer release, if one is out (since v0.7.7)
 }
 
 export interface MessagePage {
