@@ -297,6 +297,7 @@ export interface HomeData {
   quiet: Quiet[];
   problems: Problem[];
   unread: UnreadGroup[];
+  recent?: Message[]; // the latest received, read or not, newest first
 }
 
 // The notification mode of a thread, for every device: it only quiets

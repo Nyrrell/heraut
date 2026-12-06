@@ -31,6 +31,17 @@
       return ch && ch.unread > 0 && effectiveMode(app.state, ch) !== "mute";
     }),
   );
+  // The latest messages, read or not: the page is not empty when all is
+  // well. Muted channels left out, as for the unread.
+  const RECENT = 10;
+  const recent = $derived(
+    (data?.recent ?? [])
+      .filter((m) => {
+        const ch = chan(m.channel_id);
+        return ch && effectiveMode(app.state, ch) !== "mute";
+      })
+      .slice(0, RECENT),
+  );
   const unreadTotal = $derived(unread.reduce((n, g) => n + (chan(g.channel_id)?.unread ?? 0), 0));
   let showResolved = $state(false);
   // The five latest problems; a line unfolds the others.
@@ -294,6 +305,31 @@
           </div>
         {/if}
       </section>
+
+      {#if recent.length > 0}
+        <section>
+          <h2>{t("home.recent.title")}</h2>
+          <ul class="card msgs recent">
+            {#each recent as m (m.id)}
+              {@const ch = chan(m.channel_id)!}
+              {@const tone = toneOf(m)}
+              <li>
+                <a class="msg" href={messagePath(m)} onclick={(e) => follow(e, messagePath(m))}>
+                  <time datetime={new Date(m.created_at).toISOString()}>{when(m.created_at)}</time>
+                  <span class="msg-tone {tone ?? ''}" role="img" aria-label={t(tone ? `tone.${tone}` : "tone.none")}
+                    >{#if tone}<Icon name={TONE_ICON[tone]} size={16} />{:else}<span class="dot"></span>{/if}</span
+                  >
+                  <span class="title">{summary(m)}</span>
+                  {#if m.priority === "urgent"}<span class="pill danger small">{t("common.urgent")}</span>{/if}
+                  <span class="recent-ch"
+                    ><span class="ch-glyph" style:color={channelColor(ch.color, "inherit")}><IconGlyph icon={ch.icon} fallback="#" /></span><span class="recent-name">{ch.name}</span></span
+                  >
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
     {/if}
   </div>
 </div>
@@ -628,6 +664,28 @@
   }
   .msg .pill {
     grid-column: 4;
+  }
+  /* The latest messages: their channel in a fifth column. */
+  .msgs.recent {
+    grid-template-columns: max-content 16px minmax(0, 1fr) auto minmax(0, max-content);
+  }
+  .recent-ch {
+    grid-column: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 12rem;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+  .recent-ch .ch-glyph {
+    flex: none;
+  }
+  .recent-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   li + li .msg {
     border-top: 1px solid var(--border);

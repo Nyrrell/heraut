@@ -263,3 +263,27 @@ func (s *Store) UnreadPreviews(ctx context.Context) ([]UnreadGroup, error) {
 	}
 	return out, nil
 }
+
+// recentLength is how many of the latest messages the home page gets: it
+// shows ten, once the channels muted on the device are left out.
+const recentLength = 50
+
+// Recent lists the latest messages, read or not, newest first, a thread's
+// earlier ones included.
+func (s *Store) Recent(ctx context.Context) ([]Message, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+` FROM messages
+		ORDER BY id DESC LIMIT ?`, recentLength)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Message{}
+	for rows.Next() {
+		m, err := scanMessage(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}

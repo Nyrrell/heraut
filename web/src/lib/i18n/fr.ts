@@ -191,6 +191,7 @@ export const fr: Record<Key, Message> = {
   "home.unread.title": "À lire",
   "home.unread.messages": { one: "{count} message", other: "{count} messages" },
   "home.unread.none": "Tout est lu.",
+  "home.recent.title": "Derniers messages",
   "home.openChannel": { one: "Ouvrir le salon ({count} autre)", other: "Ouvrir le salon ({count} autres)" },
   "rhythm.month": "chaque mois",
   "rhythm.months": "tous les {n} mois",

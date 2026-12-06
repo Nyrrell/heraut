@@ -203,6 +203,7 @@ export const en = {
   "home.unread.title": "To read",
   "home.unread.messages": { one: "{count} message", other: "{count} messages" },
   "home.unread.none": "All read.",
+  "home.recent.title": "Latest messages",
   "home.openChannel": { one: "Open the channel ({count} more)", other: "Open the channel ({count} more)" },
   "rhythm.month": "every month",
   "rhythm.months": "every {n} months",

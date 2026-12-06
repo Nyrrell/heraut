@@ -53,7 +53,7 @@ la ligne **Accueil**, en tête de la liste des salons, y mène (adresse
 `/accueil`) : ses badges comptent les erreurs (urgents compris) en rouge,
 les avertissements en jaune et les salons silencieux en bleu. Il se met à
 jour en direct. Son en-tête répète ce résumé : erreurs, avertissements
-et messages non lus. Quatre parties :
+et messages non lus. Cinq parties :
 
 - **À traiter** : les messages que tu as mis de côté pour plus tard (voir
   les actions sur un message, dans [Lire les messages](#lire-les-messages)),
@@ -76,6 +76,9 @@ et messages non lus. Quatre parties :
 - **À lire** : les salons qui ont des non-lus (hors salons muets), avec
   leurs trois derniers messages, le plus récent de chaque fil. Un clic
   ouvre le message ; **Marquer comme lu** vide le salon sans l'ouvrir.
+- **Derniers messages** : les dix derniers messages reçus, lus ou non
+  (hors salons muets), avec leur salon : la page montre quelque chose
+  même quand tout va bien. Un clic ouvre le message.
 
 ### Le rythme d'un salon
 

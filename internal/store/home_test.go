@@ -174,6 +174,14 @@ func TestHome(t *testing.T) {
 	if unread[1].ChannelID != reports || len(unread[1].Messages) != 2 {
 		t.Errorf("reports preview: %d messages", len(unread[1].Messages))
 	}
+	// The latest messages, read or not, newest first.
+	recent, err := s.Recent(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recent) < 3 || recent[0].ID != disk.ID || recent[1].Title != "Sonde OK" || recent[2].Title != "Sonde KO" {
+		t.Errorf("recent: %+v", recent)
+	}
 }
 
 // TestQuietProblems: an error repeated every hour, then fixed, is not a

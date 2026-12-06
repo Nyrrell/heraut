@@ -46,11 +46,11 @@ The Android app does not need the provider: pairing is enough (see
 The home page sums up what needs attention. It is what shows when
 Héraut opens (unless a link or a notification opens a channel); on a
 phone, the channel list is beneath it, one step back. On a computer, the
-**Héraut** logo leads back to it; everywhere, the **Home** row, at the top of the channel list, leads to
-it (address `/accueil`): its badges count errors (urgent ones included)
+**Héraut** logo leads back to it; everywhere, the **Home** row, at the
+top of the channel list, leads to it (address `/accueil`): its badges count errors (urgent ones included)
 in red, warnings in yellow and quiet channels in blue. It updates live.
 Its header repeats the summary: errors, warnings and unread messages.
-Four parts:
+Five parts:
 
 - **To do**: the messages you put aside for later (see the actions on a
   message, in [Reading messages](#reading-messages)), the latest put aside
@@ -72,6 +72,9 @@ Four parts:
   aside), with their last three messages, the latest of each thread. A
   click opens the message; **Mark as read** empties the channel without
   opening it.
+- **Latest messages**: the last ten messages received, read or not
+  (muted channels aside), with their channel, so that the page still
+  shows something when all is well. A click opens the message.
 
 ### The rhythm of a channel
 
