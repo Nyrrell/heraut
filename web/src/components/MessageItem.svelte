@@ -218,16 +218,18 @@
       {#if resolvedAt}<span class="resolved" title={t("message.resolvedOn", { date: fullDate(resolvedAt) })}
           ><Icon name="check" size={13} />{t("message.resolved")}</span
         >{/if}
-      <span class="head-end">
-        {#if todoAt}
-          {#if readonly}
-            <span class="todo-tag"><Icon name="bookmark" size={13} />{t("message.todo")}</span>
-          {:else}
-            <button class="todo-tag" onclick={toggleTodo} title={t("message.todoOn", { date: fullDate(todoAt) })}
-              ><Icon name="bookmark" size={13} />{t("message.todo")}</button
-            >
-          {/if}
+      <!-- After the other labels, not in the corner: the hover actions sit
+           there. -->
+      {#if todoAt}
+        {#if readonly}
+          <span class="todo-tag"><Icon name="bookmark" size={13} />{t("message.todo")}</span>
+        {:else}
+          <button class="todo-tag" onclick={toggleTodo} title={t("message.todoOn", { date: fullDate(todoAt) })}
+            ><Icon name="bookmark" size={13} />{t("message.todo")}</button
+          >
         {/if}
+      {/if}
+      <span class="head-end">
         <time class="when-inline" datetime={new Date(m.created_at).toISOString()} title={fullDate(m.created_at)}>{clock}</time>
       </span>
     </div>
