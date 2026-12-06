@@ -324,6 +324,12 @@
     menu = { x: r.left, y: r.bottom + 4, items };
   }
 
+  // Whether a category shows any channel: folded, only the one open and
+  // those with unread messages (not muted) stay.
+  function shownChannels(chs: ChannelState[], folded: boolean | undefined): boolean {
+    return chs.some((ch) => !folded || app.route.channel === ch.slug || (ch.unread > 0 && effectiveMode(app.state, ch) !== "mute"));
+  }
+
   // A channel's form, a new one (in a category or not): their screen in
   // the settings.
   function editChannel(ch: ChannelState): void {
@@ -539,6 +545,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="category"
+          class:bare={!shownChannels(g.channels, collapsed[id])}
           class:drop-into={drop && !drop.top && drop.row === undefined && drop.category === id}
           class:moving={drag?.cat?.id === id}
           class:held={held?.cat?.id === id}
@@ -862,7 +869,8 @@
     margin-top: 2px;
   }
   /* On a computer, a category's channels hang from a line that starts under
-     its icon, as a thread's messages hang from their rail. */
+     its icon, as a thread's messages hang from their rail. On a phone, a
+     hairline under the category's heading sets it apart instead. */
   @media (min-width: 761px) {
     .channel.in-cat {
       position: relative;
@@ -877,6 +885,28 @@
       left: -3.5px; /* centre under the category's icon (10 + 17 / 2 px) */
       width: 2px;
       background: var(--border);
+    }
+  }
+  @media (max-width: 760px) {
+    .category {
+      position: relative;
+      margin-bottom: 4px;
+    }
+    .category::after {
+      content: "";
+      position: absolute;
+      left: 12px; /* from the category's icon to the edge */
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--border);
+    }
+    /* Folded with nothing left under it, or empty: no line. */
+    .category.bare {
+      margin-bottom: 0;
+    }
+    .category.bare::after {
+      display: none;
     }
   }
   /* A category: a section heading (small capitals, muted), folded by a
