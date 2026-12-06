@@ -443,6 +443,12 @@
   .column {
     container-type: inline-size;
   }
+  /* The width of the messages' column: 900 px, growing with the window
+     past 2570 px up to 1200 px (ultrawide). The window decides, not the
+     channel's room: opening a thread does not narrow the column. */
+  .scroller {
+    --col: clamp(900px, 35vw, 1200px);
+  }
   header {
     display: flex;
     align-items: center;
@@ -562,14 +568,16 @@
     overflow-y: auto;
     overflow-anchor: none;
   }
-  /* The messages: a column of readable width, the rail's line linking
-     them. */
+  /* The messages: a column of readable width, centred, the rail's line
+     linking them. */
   .scroller {
     container-type: inline-size;
-    padding: 22px 32px 24px;
+    /* The padding centres the column, so that the scrollbar stays at the
+       edge of the window. */
+    padding: 22px max(32px, calc((100% - var(--col)) / 2)) 24px;
   }
   .scroller > :global(*) {
-    max-width: 900px;
+    max-width: var(--col);
   }
   .hint {
     color: var(--text-muted);

@@ -100,9 +100,11 @@
 </div>
 
 <style>
-  /* A framed block, its colour on the left edge. */
+  /* A framed block, its colour on the left edge. 560 px, growing with
+     the window past 2550 px up to 750 px, as the channel's column
+     (ChannelView). */
   .embed {
-    max-width: 560px;
+    max-width: clamp(560px, 22vw, 750px);
     margin-top: 4px;
     border: 1px solid var(--border);
     border-left: 3px solid;
